@@ -1,14 +1,7 @@
 import { minBreakInDelayMs } from "@repo/flexlib";
 import type { EqualizerBand } from "@repo/flexlib/flex/state/equalizer";
 import { debounce } from "@solid-primitives/scheduled";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, For, onCleanup, Show } from "solid-js";
 import {
   Accordion,
   AccordionContent,
@@ -19,6 +12,7 @@ import { Sidebar, SidebarContent } from "~/components/ui/sidebar";
 import { useAudio } from "~/context/audio";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createSignal } from "~/lib/solid2";
 import { createStreamLevel } from "~/lib/stream-level";
 import { dbmToWatts, roundToDecimals } from "~/lib/utils";
 import MaterialSymbolsMoreVert from "~icons/material-symbols/more-vert";
@@ -76,7 +70,9 @@ const COMMAND_DEBOUNCE_MS = 200;
 
 function TxSection() {
   const { state, radio } = useFlexRadio();
-  const [rawRfPower, setRawRfPower] = createSignal(0);
+  const [rawRfPower, setRawRfPower] = createSignal(
+    () => state.status.radio.rfPower,
+  );
   const [fwdPwrWatts, setFwdPwrWatts] = createSignal(0);
   const [refPwrWatts, setRefPwrWatts] = createSignal(0);
   const [createProfile, setCreateProfile] = createSignal(false);
@@ -88,8 +84,6 @@ function TxSection() {
   };
 
   const debouncedSetRfPower = debounce(setRfPower, 200);
-
-  createEffect(() => setRawRfPower(state.status.radio.rfPower));
 
   createEffect(() => {
     if (rawRfPower() === state.status.radio.rfPower) return;
@@ -736,13 +730,15 @@ function CwSection() {
   const { state, radio } = useFlexRadio();
   const [createProfile, setCreateProfile] = createSignal(false);
 
-  const [rawPitch, setRawPitch] = createSignal(state.status.radio.cwPitchHz);
-  const [rawDelay, setRawDelay] = createSignal(
-    state.status.radio.cwBreakInDelayMs,
+  const [rawPitch, setRawPitch] = createSignal(
+    () => state.status.radio.cwPitchHz,
   );
-  const [rawSpeed, setRawSpeed] = createSignal(state.status.radio.cwSpeedWpm);
-
-  createEffect(() => setRawPitch(state.status.radio.cwPitchHz));
+  const [rawDelay, setRawDelay] = createSignal(
+    () => state.status.radio.cwBreakInDelayMs,
+  );
+  const [rawSpeed, setRawSpeed] = createSignal(
+    () => state.status.radio.cwSpeedWpm,
+  );
 
   const applyPitch = () =>
     rawPitch() !== state.status.radio.cwPitchHz
@@ -757,9 +753,6 @@ function CwSection() {
   const minDelay = createMemo(() =>
     minBreakInDelayMs(state.status.radio.cwSpeedWpm),
   );
-
-  createEffect(() => setRawDelay(state.status.radio.cwBreakInDelayMs));
-  createEffect(() => setRawSpeed(state.status.radio.cwSpeedWpm));
 
   const applyDelay = (value: number) => {
     if (value === state.status.radio.cwBreakInDelayMs) return;
@@ -995,14 +988,11 @@ function PhoneSection() {
   const { state, radio } = useFlexRadio();
 
   const [rawFilterLow, setRawFilterLow] = createSignal(
-    state.status.radio.txFilterLowHz,
+    () => state.status.radio.txFilterLowHz,
   );
   const [rawFilterHigh, setRawFilterHigh] = createSignal(
-    state.status.radio.txFilterHighHz,
+    () => state.status.radio.txFilterHighHz,
   );
-
-  createEffect(() => setRawFilterLow(state.status.radio.txFilterLowHz));
-  createEffect(() => setRawFilterHigh(state.status.radio.txFilterHighHz));
 
   const applyFilterLow = () =>
     rawFilterLow() !== state.status.radio.txFilterLowHz

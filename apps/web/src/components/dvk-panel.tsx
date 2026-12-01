@@ -1,9 +1,10 @@
 import { type DvkRecording, validateDvkWavFile } from "@repo/flexlib";
 import { Key } from "@solid-primitives/keyed";
-import { createEffect, createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, onCleanup, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createSignal } from "~/lib/solid2";
 import IconTransmit from "~icons/mdi/access-point";
 import IconDotsVertical from "~icons/mdi/dots-vertical";
 import IconDownload from "~icons/mdi/download";
@@ -224,9 +225,7 @@ function SlotRow(props: {
 }) {
   const { dvk, status, activeId, busy, txAllowed, stopActive } = useDvk();
 
-  const [rawName, setRawName] = createSignal(props.slot.name);
-
-  createEffect(() => setRawName(props.slot.name));
+  const [rawName, setRawName] = createSignal(() => props.slot.name);
 
   const changeName = () => {
     let opening = true;

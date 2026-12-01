@@ -11,14 +11,14 @@ import {
   type RadioOscillatorSetting,
 } from "@repo/flexlib";
 import type { Mutable } from "@repo/flexlib/flex/state/common";
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, For, Show } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio, {
   type FilterPresetState,
   type NtpSourceState,
 } from "~/context/flexradio";
-import { onSettled } from "~/lib/solid2";
+import { createSignal, onSettled } from "~/lib/solid2";
 import CheckIcon from "~icons/material-symbols/check";
 import CircleIcon from "~icons/material-symbols/circle";
 import CircleOutlineIcon from "~icons/material-symbols/circle-outline";
@@ -281,7 +281,7 @@ function NetworkSettings(props: { radio: Radio }) {
   const { state } = useFlexRadio();
   const { preferences, setPreferences } = usePreferences();
   const [rawNetworkMtu, setRawNetworkMtu] = createSignal(
-    preferences.networkMtu,
+    () => preferences.networkMtu,
   );
   const [staticNetwork, setStaticNetwork] = createStore({
     ip: state.status.radio.staticIp ?? "",
@@ -301,11 +301,8 @@ function NetworkSettings(props: { radio: Radio }) {
   );
 
   const [rawNetworkMode, setRawNetworkMode] = createSignal<"static" | "dhcp">(
-    networkMode(),
+    () => networkMode(),
   );
-
-  createEffect(() => setRawNetworkMode(networkMode()));
-  createEffect(() => setRawNetworkMtu(preferences.networkMtu));
 
   createEffect(() => {
     const desiredMtu = rawNetworkMtu();
@@ -892,8 +889,12 @@ function NtpSourceCard(props: { radio: Radio; source: NtpSourceState }) {
 
 function RadioSettingsInner(props: { radio: Radio }) {
   const { state } = useFlexRadio();
-  const [nickname, setNickname] = createSignal(state.status.radio.nickname);
-  const [callsign, setCallsign] = createSignal(state.status.radio.callsign);
+  const [nickname, setNickname] = createSignal(
+    () => state.status.radio.nickname,
+  );
+  const [callsign, setCallsign] = createSignal(
+    () => state.status.radio.callsign,
+  );
   const { preferences, setPreferences } = usePreferences();
   const [txProfiles, setTxProfiles] = createStore<string[]>([]);
   const [filterModeGroup, setFilterModeGroup] =
@@ -911,8 +912,6 @@ function RadioSettingsInner(props: { radio: Radio }) {
     );
   });
 
-  createEffect(() => setNickname(state.status.radio.nickname));
-  createEffect(() => setCallsign(state.status.radio.callsign));
   createEffect(() => setTxProfiles(state?.status?.radio?.profileTxList ?? []));
   createEffect(() => {
     if (state.status.radio.pllDone) setCalibrationEnabled(true);

@@ -1,15 +1,9 @@
 import { debounce } from "@solid-primitives/scheduled";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, For, onCleanup, Show } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createSignal } from "~/lib/solid2";
 import IconSend from "~icons/mdi/send";
 import IconStop from "~icons/mdi/stop-circle-outline";
 import { Button } from "./ui/button";
@@ -178,11 +172,8 @@ export function CwxPanel() {
    * these straight from state made them lag or sit still depending on whether
    * the value happened to be valid for cw.
    */
-  const [rawDelay, setRawDelay] = createSignal(state.status.cwx.delay);
-  const [rawSpeed, setRawSpeed] = createSignal(state.status.cwx.speed);
-
-  createEffect(() => setRawDelay(state.status.cwx.delay));
-  createEffect(() => setRawSpeed(state.status.cwx.speed));
+  const [rawDelay, setRawDelay] = createSignal(() => state.status.cwx.delay);
+  const [rawSpeed, setRawSpeed] = createSignal(() => state.status.cwx.speed);
 
   const applyDelay = (value: number) => {
     if (value === state.status.cwx.delay) return;
@@ -764,8 +755,7 @@ function MacroEditor(props: {
   onCapture: () => string;
   onSend: () => void;
 }) {
-  const [value, setValue] = createSignal(props.text);
-  createEffect(() => setValue(props.text));
+  const [value, setValue] = createSignal(() => props.text);
 
   const commit = () => {
     if (value() !== props.text) props.onSave(value());

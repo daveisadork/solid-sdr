@@ -2,7 +2,7 @@ import {
   filterPresetModeGroupFromSliceMode,
   type SliceController,
 } from "@repo/flexlib";
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import {
   NumberField,
   NumberFieldDecrementTrigger,
@@ -20,6 +20,7 @@ import {
 } from "~/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import useFlexRadio, { type SliceState } from "~/context/flexradio";
+import { createSignal } from "~/lib/solid2";
 import { SlicePopoverContent } from "./slice-popover-content";
 
 const FILTER_MAX_HZ = 12_000;
@@ -53,20 +54,17 @@ export function FilterControls(props: {
   const { state } = useFlexRadio();
 
   const [rawDiglOffset, setRawDiglOffset] = createSignal(
-    props.slice.diglOffsetHz,
+    () => props.slice.diglOffsetHz,
   );
   const [rawDiguOffset, setRawDiguOffset] = createSignal(
-    props.slice.diguOffsetHz,
+    () => props.slice.diguOffsetHz,
   );
-  const [rawFilterLow, setRawFilterLow] = createSignal(props.slice.filterLowHz);
+  const [rawFilterLow, setRawFilterLow] = createSignal(
+    () => props.slice.filterLowHz,
+  );
   const [rawFilterHigh, setRawFilterHigh] = createSignal(
-    props.slice.filterHighHz,
+    () => props.slice.filterHighHz,
   );
-
-  createEffect(() => setRawDiglOffset(props.slice.diglOffsetHz));
-  createEffect(() => setRawDiguOffset(props.slice.diguOffsetHz));
-  createEffect(() => setRawFilterLow(props.slice.filterLowHz));
-  createEffect(() => setRawFilterHigh(props.slice.filterHighHz));
 
   const recenterFilter = (offset: number, mode: string) => {
     const halfWidth = Math.floor(

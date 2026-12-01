@@ -1,5 +1,5 @@
 import type { SliceController } from "@repo/flexlib";
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import { LicenseGate } from "~/components/license-gate";
 import {
   NumberField,
@@ -31,6 +31,7 @@ import { SimpleSwitch } from "~/components/ui/simple-switch";
 import { SliderToggle } from "~/components/ui/slider-toggle";
 import useFlexRadio, { type SliceState } from "~/context/flexradio";
 import { toneValues } from "~/lib/fm-tones";
+import { createSignal } from "~/lib/solid2";
 import { SlicePopoverContent } from "./slice-popover-content";
 
 export const OptDspControls = (props: {
@@ -38,10 +39,10 @@ export const OptDspControls = (props: {
   controller: SliceController;
 }) => {
   const { radio } = useFlexRadio();
-  const [rawRepeaterOffset, setRawRepeaterOffset] = createSignal(0);
+  const [rawRepeaterOffset, setRawRepeaterOffset] = createSignal(
+    () => props.slice.fmRepeaterOffsetMHz,
+  );
   const [tuneToOffset, setTuneToOffset] = createSignal(false);
-
-  createEffect(() => setRawRepeaterOffset(props.slice.fmRepeaterOffsetMHz));
 
   return (
     <>

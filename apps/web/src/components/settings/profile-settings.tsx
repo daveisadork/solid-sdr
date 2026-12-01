@@ -2,9 +2,9 @@ import type * as DialogPrimitive from "@kobalte/core/dialog";
 import { createDisclosureState } from "@kobalte/core/primitives/create-disclosure-state";
 import { RadioGroup } from "@kobalte/core/radio-group";
 import type { Radio } from "@repo/flexlib";
-import { createEffect, createSignal, For, type JSX, Show } from "solid-js";
+import { createSignal, For, type JSX, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
-import { omit } from "~/lib/solid2";
+import { createEffect, omit } from "~/lib/solid2";
 import MaterialSymbolsDelete from "~icons/material-symbols/delete";
 import MaterialSymbolsDeviceReset from "~icons/material-symbols/device-reset";
 import MaterialSymbolsSave from "~icons/material-symbols/save";
@@ -62,9 +62,12 @@ export function CreateProfileDialog(
     onOpenChange: (isOpen) => props.onOpenChange?.(isOpen),
   });
 
-  createEffect(() => {
-    if (!disclosureState.isOpen()) setName("");
-  });
+  createEffect(
+    () => disclosureState.isOpen(),
+    (isOpen) => {
+      if (!isOpen) setName("");
+    },
+  );
 
   return (
     <Dialog

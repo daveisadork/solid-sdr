@@ -1,10 +1,11 @@
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import { createMicrophones, createSpeakers } from "@solid-primitives/devices";
-import { createEffect, Match, Show, Switch } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { useAudio } from "~/context/audio";
 import useFlexRadio from "~/context/flexradio";
 import { createPermission } from "~/lib/permission";
+import { createEffect } from "~/lib/solid2";
 import MaterialSymbolsMic from "~icons/material-symbols/mic";
 import MaterialSymbolsSpeaker from "~icons/material-symbols/speaker";
 import MdiHeadphones from "~icons/mdi/headphones";
@@ -177,8 +178,8 @@ export function AudioSettings() {
   const { radio, state } = useFlexRadio();
   const audioPermission = createPermission("microphone");
 
-  createEffect(() => {
-    if (audioPermission() === "prompt") {
+  createEffect(audioPermission, (permission) => {
+    if (permission === "prompt") {
       navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
         for (const track of stream.getTracks()) {
           track.stop();

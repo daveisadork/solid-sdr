@@ -1,8 +1,8 @@
 import { createPresence } from "@solid-primitives/presence";
 import gt from "semver/functions/gt";
-import { createEffect, createResource, createSignal, Show } from "solid-js";
+import { createResource, createSignal, Show } from "solid-js";
 import { Portal } from "solid-js/web";
-import { onSettled } from "~/lib/solid2";
+import { createEffect, onSettled } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
 import MaterialSymbolsOpenInNew from "~icons/material-symbols/open-in-new";
 import { Button } from "./ui/button";
@@ -28,11 +28,13 @@ export function ReleaseNotification() {
     return await response.json();
   });
 
-  createEffect(() => {
-    const currentVersion = currentRelease()?.tag_name;
-    if (!currentVersion) return;
-    setHasNewVersion(gt(currentVersion, APP_VERSION));
-  });
+  createEffect(
+    () => currentRelease()?.tag_name,
+    (currentVersion) => {
+      if (!currentVersion) return;
+      setHasNewVersion(gt(currentVersion, APP_VERSION));
+    },
+  );
 
   onSettled(() => {
     const interval = setInterval(refetch, 300_000);

@@ -1,7 +1,8 @@
 import { createSpeakers } from "@solid-primitives/devices";
-import { createEffect, For, Match, Show, Switch } from "solid-js";
+import { For, Match, Show, Switch } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { createPermission } from "~/lib/permission";
+import { createEffect } from "~/lib/solid2";
 import { usePreferences } from "../../context/preferences";
 import { Callout, CalloutContent, CalloutTitle } from "../ui/callout";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -133,8 +134,8 @@ export function InnerDaxIqSettings() {
 export function DaxIqSettings() {
   const audioPermission = createPermission("microphone");
 
-  createEffect(() => {
-    if (audioPermission() === "prompt")
+  createEffect(audioPermission, (permission) => {
+    if (permission === "prompt")
       navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
         for (const track of stream.getTracks()) {
           track.stop();

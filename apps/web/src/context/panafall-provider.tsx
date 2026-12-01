@@ -1,7 +1,6 @@
 import { createElementSize } from "@solid-primitives/resize-observer";
 import { debounce } from "@solid-primitives/scheduled";
 import {
-  createEffect,
   createMemo,
   createSignal,
   on,
@@ -11,6 +10,7 @@ import {
 } from "solid-js";
 import { ALL_EDGES, type CellEdges } from "~/lib/panafall-layout";
 import * as panMath from "~/lib/panafall-math";
+import { createEffect } from "~/lib/solid2";
 import { roundToDevicePixels } from "~/lib/utils";
 import { CHROME_TRANSITION_MS, useChromeInsets } from "./chrome-insets";
 import useFlexRadio, { type SliceState } from "./flexradio";
@@ -98,7 +98,7 @@ export const PanafallProvider: ParentComponent<{
     (insets: VisibleInsets) => setSettledInsets(insets),
     CHROME_TRANSITION_MS,
   );
-  createEffect(() => applySettledInsets(visibleInsets()));
+  createEffect(visibleInsets, (value) => applySettledInsets(value));
   onCleanup(() => applySettledInsets.clear());
 
   const pxPerMHz = createMemo(() => panMath.pxPerMHz(scale()));

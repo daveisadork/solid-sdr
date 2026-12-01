@@ -1,12 +1,6 @@
 import { createElementSize } from "@solid-primitives/resize-observer";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-} from "solid-js";
-import { merge } from "~/lib/solid2";
+import { createMemo, createSignal, For, type JSX } from "solid-js";
+import { createEffect, merge } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 export type LinearScaleProps = {
@@ -102,8 +96,7 @@ export function LinearScale(props: LinearScaleProps) {
     return ticks.filter((tick) => tick.value % modulo === 0);
   });
 
-  createEffect(() => {
-    const next = ticks();
+  createEffect(ticks, (next) => {
     merged.onTicksChange?.(next);
   });
 

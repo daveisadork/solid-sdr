@@ -1,10 +1,11 @@
 import { createMicrophones, createSpeakers } from "@solid-primitives/devices";
-import { createEffect, For, Match, Show, Switch } from "solid-js";
+import { For, Match, Show, Switch } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { useAudio } from "~/context/audio";
 import useFlexRadio from "~/context/flexradio";
 import type { DaxChannelMode } from "~/lib/dax-audio-sink/types";
 import { createPermission } from "~/lib/permission";
+import { createEffect } from "~/lib/solid2";
 import Stereo from "~icons/qlementine-icons/stereo-16";
 import Left from "~icons/qlementine-icons/stereo-left-16";
 import Right from "~icons/qlementine-icons/stereo-right-16";
@@ -302,8 +303,8 @@ function InnerDaxSettings() {
 export function DaxSettings() {
   const audioPermission = createPermission("microphone");
 
-  createEffect(() => {
-    if (audioPermission() === "prompt")
+  createEffect(audioPermission, (permission) => {
+    if (permission === "prompt")
       navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
         for (const track of stream.getTracks()) track.stop();
       });

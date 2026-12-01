@@ -2,14 +2,9 @@ import type { PolymorphicProps } from "@kobalte/core";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { TooltipTriggerProps } from "@kobalte/core/tooltip";
 import { createFullscreen } from "@solid-primitives/fullscreen";
-import {
-  createEffect,
-  createSignal,
-  Show,
-  type ValidComponent,
-} from "solid-js";
+import { createSignal, Show, type ValidComponent } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { omit } from "~/lib/solid2";
+import { createEffect, omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import Fullscreen from "~icons/material-symbols/fullscreen";
 import FullscreenExit from "~icons/material-symbols/fullscreen-exit";
@@ -28,7 +23,9 @@ export function FullscreenButton(props: FullscreenButtonProps) {
   });
 
   // If fullscreen state changes outside of this component, keep the signal in sync.
-  createEffect(() => setFullscreen(fullscreen()));
+  createEffect(fullscreen, (value) => {
+    setFullscreen(value);
+  });
 
   const label = () => (fullscreen() ? "Exit Fullscreen" : "Enter Fullscreen");
 

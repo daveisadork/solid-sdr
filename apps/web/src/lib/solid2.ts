@@ -1,15 +1,20 @@
 import {
   type Context as Context1,
   createComponent,
+  createComputed,
   createContext as createContext1,
   createEffect as createEffect1,
+  createSignal as createSignal1,
   ErrorBoundary,
   type JSX,
   mergeProps,
   on,
   onCleanup,
   onMount,
+  type Signal,
+  type SignalOptions,
   splitProps,
+  untrack,
   useContext as useContext1,
 } from "solid-js";
 import {
@@ -38,6 +43,33 @@ export function reconcile<T>(value: T, key: string | null = "id") {
 }
 
 export const snapshot = unwrap;
+
+// A function argument always means a writable derived signal, as in 2.0: a
+// write overrides the value until something `fn` reads changes, then `fn`
+// re-runs (receiving the current value, written or derived, as `prev`).
+export function createSignal<T>(): Signal<T | undefined>;
+export function createSignal<T>(
+  value: Exclude<T, (...args: never) => unknown>,
+  options?: SignalOptions<T>,
+): Signal<T>;
+export function createSignal<T>(
+  fn: (prev: T | undefined) => T,
+  options?: SignalOptions<T>,
+): Signal<T>;
+export function createSignal<T>(
+  init?: unknown,
+  options?: SignalOptions<T>,
+): Signal<T> {
+  if (typeof init !== "function") return createSignal1(init as T, options);
+  const fn = init as (prev: T | undefined) => T;
+  // Placeholder only: createComputed below runs synchronously and sets it.
+  const [get, set] = createSignal1<T>(undefined as T, options);
+  createComputed(() => {
+    const next = fn(untrack(get));
+    set(() => next);
+  });
+  return [get, set];
+}
 
 export function createEffect<T>(
   compute: (prev: T | undefined) => T,

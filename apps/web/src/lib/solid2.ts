@@ -41,16 +41,15 @@ export const snapshot = unwrap;
 
 export function createEffect<T>(
   compute: (prev: T | undefined) => T,
-  effect: (value: T, prev?: T) => undefined | (() => void),
+  // biome-ignore lint/suspicious/noConfusingVoidType: matches the 2.0 signature
+  effect: (value: T, prev?: T) => void | (() => void),
   options?: { defer?: boolean },
 ): void {
   let prev: T | undefined;
   createEffect1(
     on(
-      () => compute(prev),
-      (value) => {
-        const last = prev;
-        prev = value;
+      () => (prev = compute(prev)),
+      (value, last) => {
         const cleanup = effect(value, last);
         if (cleanup) onCleanup(cleanup);
       },
@@ -59,7 +58,10 @@ export function createEffect<T>(
   );
 }
 
-export function onSettled(callback: () => undefined | (() => void)): void {
+export function onSettled(
+  // biome-ignore lint/suspicious/noConfusingVoidType: matches the 2.0 signature
+  callback: () => void | (() => void),
+): void {
   onMount(() => {
     const cleanup = callback();
     if (cleanup) onCleanup(cleanup);

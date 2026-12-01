@@ -2,7 +2,6 @@ import * as NumberFieldPrimitive from "@kobalte/core/number-field";
 import * as TextFieldPrimitive from "@kobalte/core/text-field";
 import {
   type ApdSamplerPort,
-  type FilterPresetEntry,
   type FlexCommandRejectedError,
   isValidNtpAddress,
   isValidNtpDescription,
@@ -10,7 +9,6 @@ import {
   type Radio,
   type RadioOscillatorSetting,
 } from "@repo/flexlib";
-import type { Mutable } from "@repo/flexlib/flex/state/common";
 import { For, Show } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import { Dynamic } from "solid-js/web";
@@ -22,7 +20,9 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  createStore as createStore2,
   onSettled,
+  reconcile as reconcile2,
 } from "~/lib/solid2";
 import CheckIcon from "~icons/material-symbols/check";
 import CircleIcon from "~icons/material-symbols/circle";
@@ -907,20 +907,15 @@ function RadioSettingsInner(props: { radio: Radio }) {
   const { preferences, setPreferences } = usePreferences();
   const [filterModeGroup, setFilterModeGroup] =
     createSignal<keyof FilterPresetState>("ssb");
-  const [filterPresets, setFilterPresets] = createStore<
-    Mutable<FilterPresetEntry>[]
-  >([]);
-
-  const [calibrationEnabled, setCalibrationEnabled] = createSignal(true);
-
-  createEffect(
+  const [filterPresets, setFilterPresets] = createStore2(
     () =>
       state.status.filterPreset[filterModeGroup()]?.map((p) => ({ ...p })) ??
       [],
-    (presets) => {
-      setFilterPresets(presets);
-    },
+    [],
+    { key: "index" },
   );
+
+  const [calibrationEnabled, setCalibrationEnabled] = createSignal(true);
 
   createEffect(
     () => state.status.radio.pllDone,
@@ -1839,7 +1834,9 @@ function RadioSettingsInner(props: { radio: Radio }) {
                               value={preset.name}
                               onChange={(name) => {
                                 if (name.length > 4) return;
-                                setFilterPresets(preset.index, "name", name);
+                                setFilterPresets((draft) => {
+                                  draft[preset.index].name = name;
+                                });
                               }}
                             >
                               <TextFieldPrimitive.Input size={4} class="px-1" />
@@ -1849,11 +1846,9 @@ function RadioSettingsInner(props: { radio: Radio }) {
                             <NumberFieldPrimitive.Root
                               rawValue={preset.filterLowHz}
                               onRawValueChange={(filterLowHz) =>
-                                setFilterPresets(
-                                  preset.index,
-                                  "filterLowHz",
-                                  filterLowHz,
-                                )
+                                setFilterPresets((draft) => {
+                                  draft[preset.index].filterLowHz = filterLowHz;
+                                })
                               }
                               minValue={0}
                               maxValue={preset.filterHighHz}
@@ -1869,11 +1864,10 @@ function RadioSettingsInner(props: { radio: Radio }) {
                             <NumberFieldPrimitive.Root
                               rawValue={preset.filterHighHz}
                               onRawValueChange={(filterHighHz) =>
-                                setFilterPresets(
-                                  preset.index,
-                                  "filterHighHz",
-                                  filterHighHz,
-                                )
+                                setFilterPresets((draft) => {
+                                  draft[preset.index].filterHighHz =
+                                    filterHighHz;
+                                })
                               }
                               minValue={preset.filterLowHz}
                               maxValue={12_000}
@@ -1900,10 +1894,15 @@ function RadioSettingsInner(props: { radio: Radio }) {
                   .filterPresets()
                   .reset(filterModeGroup())
                   .then(() =>
+                    // Force the refresh: if the reset values match what the
+                    // radio already had, nothing re-runs and unsaved edits stay.
                     setFilterPresets(
-                      state.status.filterPreset[filterModeGroup()].map((p) => ({
-                        ...p,
-                      })),
+                      reconcile2(
+                        state.status.filterPreset[filterModeGroup()].map(
+                          (p) => ({ ...p }),
+                        ),
+                        "index",
+                      ),
                     ),
                   )
               }

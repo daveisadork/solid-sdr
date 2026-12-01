@@ -1,9 +1,9 @@
 import { useRegisterSW } from "virtual:pwa-register/solid";
 import { createPageVisibility } from "@solid-primitives/page-visibility";
 import { createPresence } from "@solid-primitives/presence";
-import { createEffect, onCleanup, Show } from "solid-js";
+import { onCleanup, Show } from "solid-js";
 import { Portal } from "solid-js/web";
-import { onSettled } from "~/lib/solid2";
+import { createEffect, onSettled } from "~/lib/solid2";
 import RefreshIcon from "~icons/material-symbols/refresh";
 import { Button } from "./ui/button";
 import { Callout, CalloutContent, CalloutTitle } from "./ui/callout";
@@ -38,12 +38,8 @@ export function ReloadPrompt() {
     if (updateTimer !== undefined) window.clearInterval(updateTimer);
   });
 
-  createEffect((wasVisible?: boolean) => {
-    const isVisible = !!visible();
-    if (isVisible && wasVisible === false) {
-      void registration?.update();
-    }
-    return isVisible;
+  createEffect(visible, (isVisible, wasVisible) => {
+    if (isVisible && !wasVisible) registration?.update();
   });
 
   const reloadToNewVersion = () => {

@@ -1,8 +1,8 @@
 import { useMatch, useNavigate } from "@solidjs/router";
-import { createEffect, createMemo, lazy, Show } from "solid-js";
+import { createMemo, lazy, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
-import { Errored, onSettled } from "~/lib/solid2";
+import { createEffect, Errored, onSettled } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
 import AreaChartIcon from "~icons/material-symbols/area-chart";
 import BookmarksIcon from "~icons/material-symbols/bookmarks";
@@ -232,9 +232,12 @@ export function Settings() {
     return tab != null && tab in tabs ? (tab as keyof typeof tabs) : null;
   };
   const setActiveTab = (tab: keyof typeof tabs) => navigate(`/settings/${tab}`);
-  createEffect(() => {
-    if (match() && activeTab() === null) navigate("/", { replace: true });
-  });
+  createEffect(
+    () => match() && activeTab() === null,
+    (unknownTab) => {
+      if (unknownTab) navigate("/", { replace: true });
+    },
+  );
   const shownTab = createMemo<keyof typeof tabs | null>(
     (prev) => activeTab() ?? prev,
     null,

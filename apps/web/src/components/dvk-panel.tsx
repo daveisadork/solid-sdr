@@ -1,10 +1,10 @@
 import { type DvkRecording, validateDvkWavFile } from "@repo/flexlib";
 import { Key } from "@solid-primitives/keyed";
-import { createEffect, onCleanup, Show } from "solid-js";
+import { Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
-import { createSignal } from "~/lib/solid2";
+import { createEffect, createSignal } from "~/lib/solid2";
 import IconTransmit from "~icons/mdi/access-point";
 import IconDotsVertical from "~icons/mdi/dots-vertical";
 import IconDownload from "~icons/mdi/download";
@@ -146,28 +146,33 @@ export function DvkPanel() {
     );
   };
 
-  createEffect(() => {
-    if (!preferences.dvk.playbackHotkeys) return;
-    if (!preferences.toolsPanelOpen || preferences.toolsPanel !== "dvk") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.key === "Escape") {
-        if (!busy()) return;
+  createEffect(
+    () =>
+      preferences.dvk.playbackHotkeys &&
+      preferences.toolsPanelOpen &&
+      preferences.toolsPanel === "dvk",
+    (active) => {
+      if (!active) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.defaultPrevented) return;
+        if (event.key === "Escape") {
+          if (!busy()) return;
+          event.preventDefault();
+          stopActive();
+          return;
+        }
+        if (!event.altKey || event.ctrlKey || event.metaKey) return;
+        const index = SLOT_HOTKEYS.findIndex((key) => key.code === event.code);
+        if (index === -1) return;
         event.preventDefault();
-        stopActive();
-        return;
-      }
-      if (!event.altKey || event.ctrlKey || event.metaKey) return;
-      const index = SLOT_HOTKEYS.findIndex((key) => key.code === event.code);
-      if (index === -1) return;
-      event.preventDefault();
-      const slot = recordings()[index];
-      if (!slot || slot.durationMs === 0) return;
-      stopActive().then(() => dvk()?.startPlayback(slot.id));
-    };
-    window.addEventListener("keydown", onKeyDown);
-    onCleanup(() => window.removeEventListener("keydown", onKeyDown));
-  });
+        const slot = recordings()[index];
+        if (!slot || slot.durationMs === 0) return;
+        stopActive().then(() => dvk()?.startPlayback(slot.id));
+      };
+      window.addEventListener("keydown", onKeyDown);
+      return () => window.removeEventListener("keydown", onKeyDown);
+    },
+  );
 
   return (
     <div class="flex min-h-0 flex-1 flex-col gap-3 text-sm">

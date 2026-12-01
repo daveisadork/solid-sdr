@@ -1,5 +1,6 @@
-import { createEffect, createMemo, type ParentComponent } from "solid-js";
+import { createMemo, type ParentComponent } from "solid-js";
 import { SIDEBAR_WIDTH_PX, useIsMobile } from "~/components/ui/sidebar";
+import { createEffect } from "~/lib/solid2";
 import { ChromeInsetsContext } from "./chrome-insets";
 import { usePreferences } from "./preferences";
 
@@ -25,10 +26,12 @@ export const ChromeInsetsProvider: ParentComponent = (props) => {
       : 0,
   );
 
-  createEffect(() => {
-    const root = document.documentElement.style;
-    root.setProperty("--inset-left", `${left()}px`);
-    root.setProperty("--inset-right", `${right()}px`);
+  const root = document.documentElement.style;
+  createEffect(left, (px) => {
+    root.setProperty("--inset-left", `${px}px`);
+  });
+  createEffect(right, (px) => {
+    root.setProperty("--inset-right", `${px}px`);
   });
 
   return (

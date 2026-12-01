@@ -1,14 +1,7 @@
-import {
-  type Component,
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  on,
-  Show,
-} from "solid-js";
+import { type Component, createMemo, createSignal, For, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { useRuntime } from "~/context/runtime";
+import { createEffect } from "~/lib/solid2";
 import MaterialSymbolsKeyboardArrowDown from "~icons/material-symbols/keyboard-arrow-down";
 import MaterialSymbolsKeyboardArrowUp from "~icons/material-symbols/keyboard-arrow-up";
 import { Button } from "./ui/button";
@@ -45,12 +38,14 @@ export const TuningPanel: Component = () => {
     const slice = activeSlice();
     setValueHz(slice ? Math.round(slice.frequencyMHz * 1e6) : 0);
   };
-  createEffect(on(activeId, seed));
+  createEffect(activeId, () => {
+    seed();
+  });
   createEffect(
-    on(
-      () => runtime.tuningPanelOpen,
-      (open) => open && seed(),
-    ),
+    () => runtime.tuningPanelOpen,
+    (open) => {
+      if (open) seed();
+    },
   );
 
   // Column count is stable across slices: the model's native ceiling, widened

@@ -1,9 +1,10 @@
 import { getModelInfo } from "@repo/flexlib";
 import { Key } from "@solid-primitives/keyed";
 import { useMatch, useNavigate } from "@solidjs/router";
-import { type ComponentProps, createEffect, For, Show } from "solid-js";
+import { type ComponentProps, For, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio, { ConnectionState } from "~/context/flexradio";
+import { createEffect } from "~/lib/solid2";
 import MdiCheckNetworkOutline from "~icons/mdi/check-network-outline";
 import MdiCloseNetworkOutline from "~icons/mdi/close-network-outline";
 import MdiMinusNetworkOutline from "~icons/mdi/minus-network-outline";
@@ -48,12 +49,9 @@ export default function Connect() {
   // Opening the dialog acts as "disconnect" when a connection is live; the
   // RouteGuard in app.tsx handles navigating here on connection loss and
   // away again once connected.
-  createEffect((lastOpen) => {
-    if (open() && !lastOpen) {
-      disconnect();
-    }
-    return open();
-  }, open());
+  createEffect(open, (isOpen, wasOpen) => {
+    if (isOpen && !wasOpen) disconnect();
+  });
 
   const label = () =>
     state.clientHandle ? "Disconnect from radio" : "Connect to radio";

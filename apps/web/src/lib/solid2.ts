@@ -33,12 +33,58 @@ import {
 export type Store<T> = T;
 export type StoreSetter<T> = (fn: (draft: T) => void) => void;
 
+// biome-ignore lint/suspicious/noConfusingVoidType: matches the 2.0 signature
+type DeriveFn<T> = (draft: T) => T | void;
+type DeriveOptions = { key?: string | null };
+
+// Function form (2.0's seeded derive): `derive` runs against a draft of the
+// store, starting from `seed`, and re-runs whenever something it reads
+// changes. It can mutate the draft, or return a replacement that is
+// reconciled in by `key` (default "id"). Writes through the setter stick
+// until the next re-run, as with createSignal(fn).
 export function createStore<T extends object>(
   initialValue: T,
+): [get: Store<T>, set: StoreSetter<T>];
+export function createStore<T extends object>(
+  derive: DeriveFn<T>,
+  seed: T,
+  options?: DeriveOptions,
+): [get: Store<T>, set: StoreSetter<T>];
+export function createStore<T extends object>(
+  init: T | DeriveFn<T>,
+  seed?: T,
+  options?: DeriveOptions,
 ): [get: Store<T>, set: StoreSetter<T>] {
-  const [store, setStore] = createStore1<T>(initialValue);
+  const derive = typeof init === "function" ? (init as DeriveFn<T>) : null;
+  const [store, setStore] = createStore1<T>(derive ? (seed as T) : (init as T));
   // biome-ignore lint/suspicious/noExplicitAny: 1.x setter overloads
-  return [store, (fn) => (setStore as any)(produce(fn))];
+  const set: StoreSetter<T> = (fn) => (setStore as any)(produce(fn));
+  if (derive) {
+    const key = options?.key === undefined ? "id" : options.key;
+    // produce's draft reads are untracked, so only what `derive` reads from
+    // elsewhere makes this re-run.
+    createComputed(() => {
+      let replacement: T | undefined;
+      set((draft) => {
+        const result = derive(draft);
+        if (result !== undefined) replacement = result as T;
+      });
+      if (replacement !== undefined) {
+        // biome-ignore lint/suspicious/noExplicitAny: 1.x setter overloads
+        (setStore as any)(reconcile1(replacement, { key }));
+      }
+    });
+  }
+  return [store, set];
+}
+
+// Read-only derived store: createStore(fn, seed) without the setter.
+export function createProjection<T extends object>(
+  derive: DeriveFn<T>,
+  seed: T,
+  options?: DeriveOptions,
+): Store<T> {
+  return createStore(derive, seed, options)[0];
 }
 
 export function reconcile<T>(value: T, key: string | null = "id") {

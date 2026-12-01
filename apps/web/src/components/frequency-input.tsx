@@ -1,5 +1,5 @@
-import { type Component, createEffect, createSignal, type JSX } from "solid-js";
-import { omit } from "~/lib/solid2";
+import { type Component, createSignal, type JSX } from "solid-js";
+import { createEffect, omit } from "~/lib/solid2";
 
 type FrequencyInputProps = Omit<
   JSX.InputHTMLAttributes<HTMLInputElement>,
@@ -352,6 +352,12 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
     }
   };
 
+  // TODO: Blur is meant to abandon the edit (only Enter commits), but this
+  // calls commitDigits(). It only abandons today because setEditing(false)
+  // synchronously runs the valueHz effect, which resets digitString/baselineHz
+  // before commitDigits() reads them. In Solid 2.0 writes apply on a microtask,
+  // so blur would start committing. Make it reset to baselineHz explicitly
+  // instead of committing.
   const handleBlur: JSX.EventHandler<HTMLInputElement, FocusEvent> = async (
     event,
   ) => {
@@ -366,17 +372,17 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
     currentTarget.setSelectionRange(0, 0);
   };
 
-  const valueHzEffect = () => {
-    const hz = Math.max(0, Math.round(props.valueHz ?? 0));
-    if (editing()) {
-      return;
-    }
-    const canonical = canonicalDigitsFromHz(hz);
-    setDigitString(canonical);
-    baselineHz = hz;
-  };
-
-  createEffect(valueHzEffect);
+  createEffect(
+    () => ({
+      hz: Math.max(0, Math.round(props.valueHz ?? 0)),
+      editing: editing(),
+    }),
+    ({ hz, editing }) => {
+      if (editing) return;
+      setDigitString(canonicalDigitsFromHz(hz));
+      baselineHz = hz;
+    },
+  );
 
   return (
     <input

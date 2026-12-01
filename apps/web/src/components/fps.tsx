@@ -1,10 +1,11 @@
 import { createPointerListeners } from "@solid-primitives/pointer";
-import { createEffect, createSignal, For, onCleanup } from "solid-js";
+import { createSignal, For } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import { Portal } from "solid-js/web";
 import { Card, CardContent } from "~/components/ui/card";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
+import { onSettled } from "~/lib/solid2";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -64,9 +65,9 @@ export function FPSCounter() {
 
   const refreshLoop = () => window.requestAnimationFrame(handleFrame);
 
-  createEffect(() => {
+  onSettled(() => {
     refreshLoop();
-    onCleanup(() => setRunning(false));
+    return () => setRunning(false);
   });
 
   return (

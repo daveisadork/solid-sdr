@@ -5,14 +5,7 @@ import type { Radio } from "@repo/flexlib";
 import type { MemoryController } from "@repo/flexlib/flex/memory";
 import { Key } from "@solid-primitives/keyed";
 import { ReactiveSet } from "@solid-primitives/set";
-import {
-  createEffect,
-  createMemo,
-  For,
-  type JSX,
-  type Setter,
-  Show,
-} from "solid-js";
+import { createMemo, For, type JSX, type Setter, Show } from "solid-js";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
@@ -25,7 +18,7 @@ import {
 } from "~/components/ui/table";
 import useFlexRadio, { type MemoryState } from "~/context/flexradio";
 import { toneValues } from "~/lib/fm-tones";
-import { omit } from "~/lib/solid2";
+import { createEffect, omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import IcBaselinePlayCircleOutline from "~icons/ic/baseline-play-circle-outline";
 import { ConfirmButton } from "../ui/confirm-button";
@@ -335,13 +328,12 @@ function MemorySettingsInner(componentProps: { radio: Radio }) {
 
   const data = createMemo(() => Object.values(state.status.memory));
 
-  createEffect(() => {
-    for (const id of selected.difference(
-      new Set(Object.keys(state.status.memory)),
-    )) {
-      selected.delete(id);
-    }
-  });
+  createEffect(
+    () => new Set(Object.keys(state.status.memory)),
+    (existing) => {
+      for (const id of selected.difference(existing)) selected.delete(id);
+    },
+  );
 
   return (
     <>

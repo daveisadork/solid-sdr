@@ -3,16 +3,10 @@ import ResizablePrimitive, {
   type HandleProps,
 } from "@corvu/resizable";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  type ValidComponent,
-} from "solid-js";
+import { createMemo, createSignal, For, type ValidComponent } from "solid-js";
 import type { PanadapterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
-import { omit } from "~/lib/solid2";
+import { createEffect, omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const stepSizes = [
@@ -131,9 +125,12 @@ export const Scale = <T extends ValidComponent = "button">(
     });
   });
 
-  createEffect(() => {
-    props.onGridChange?.(gridFreqs());
-  });
+  createEffect(
+    () => ({ freqs: gridFreqs(), onGridChange: props.onGridChange }),
+    ({ freqs, onGridChange }) => {
+      onGridChange?.(freqs);
+    },
+  );
 
   return (
     <div class="relative overflow-visible w-full h-0">

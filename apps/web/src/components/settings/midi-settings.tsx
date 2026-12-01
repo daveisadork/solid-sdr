@@ -347,6 +347,14 @@ function sliceTargetNoun(target: string | undefined) {
   return "slice";
 }
 
+// TODO: Move everything inside <DialogContent> (form state, memos, effects,
+// header/timeline/save) into its own component. Kobalte unmounts dialog
+// content on close, so each open would get fresh state: the reset-on-close
+// effect and the `if (!open())` guard on the MIDI listener go away, and
+// inputType / behavior / selectedChoiceKey (and probably target) become
+// createSignal((prev) => ...) keep-if-still-valid signals. Keep
+// createMIDIPorts() out here and pass `inputs` down; pass an onSaved callback
+// for setOpen(false).
 function AddMappingDialog(props: {
   class?: string | undefined;
   disabled?: boolean | undefined;

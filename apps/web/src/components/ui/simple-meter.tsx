@@ -195,11 +195,9 @@ export function SimpleMeter(props: MeterProps) {
           })()}
           <Show when={Number.isFinite(props.peakValue)}>
             {(_) => {
-              const [peakOffset, setPeakOffset] = createSignal(0);
-              createEffect(() => {
+              const peakOffset = createMemo(() => {
                 const peak = props.peakValue;
-                if (peak === undefined) return setPeakOffset(0);
-                setPeakOffset(calculatePeakOffset()(peak));
+                return peak === undefined ? 0 : calculatePeakOffset()(peak);
               });
               return (
                 <div class="absolute inset-0 rounded-xl overflow-hidden">

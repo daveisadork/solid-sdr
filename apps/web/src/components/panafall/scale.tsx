@@ -3,7 +3,13 @@ import ResizablePrimitive, {
   type HandleProps,
 } from "@corvu/resizable";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { createEffect, createSignal, For, type ValidComponent } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  type ValidComponent,
+} from "solid-js";
 import type { PanadapterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
 import { omit } from "~/lib/solid2";
@@ -109,22 +115,20 @@ export const Scale = <T extends ValidComponent = "button">(
     "pan",
     "onGridChange",
   );
-  const [gridFreqs, setGridFreqs] = createSignal<FrequencyGridTick[]>([]);
   const [ref, setRef] = createSignal<HTMLDivElement>();
   const size = createElementSize(ref);
   const { preferences } = usePreferences();
 
-  createEffect(() => {
+  const gridFreqs = createMemo(() => {
     const { width } = size;
-    if (!width) return;
+    if (!width) return [];
     const { centerFrequencyMHz, bandwidthMHz } = props.pan;
-    const ticks = buildFrequencyGrid({
+    return buildFrequencyGrid({
       bandwidthMHz,
       centerFrequencyMHz,
       width,
       alignmentOffset: preferences.panadapterOffset,
     });
-    setGridFreqs(ticks);
   });
 
   createEffect(() => {

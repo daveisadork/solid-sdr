@@ -59,7 +59,13 @@ export function Waterfall(props: {
   const [autoBlackLevel, setAutoBlackLevel] = createSignal(0);
   const [black, setBlack] = createSignal("#000000");
   const [colorMin, setColorMin] = createSignal(0);
-  const [colorMax, setColorMax] = createSignal(1);
+  const colorMax = createMemo(() => {
+    // translate the configured color gain into a colorMax value
+    const colorGain = props.waterfall.colorGain;
+    const range = 1 - colorMin();
+    const gain = (1 - colorGain / 100) ** 3;
+    return colorMin() + range * gain;
+  });
 
   // 4096 colors to stay under canvas size limits on iOS
   const paletteCanvas = new OffscreenCanvas(4096, 1);
@@ -88,14 +94,6 @@ export function Waterfall(props: {
   );
 
   const frameTimes: number[] = [];
-
-  createEffect(() => {
-    // translate the configured color gain into a colorMax value
-    const colorGain = props.waterfall.colorGain;
-    const range = 1 - colorMin();
-    const gain = (1 - colorGain / 100) ** 3;
-    setColorMax(colorMin() + range * gain);
-  });
 
   createEffect(() => {
     const { autoBlackLevelEnabled, blackLevel } = props.waterfall;

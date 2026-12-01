@@ -57,12 +57,9 @@ export const FlexRadioProvider: ParentComponent = (props) => {
   const { preferences, setPreferences } = usePreferences();
   const { peerConnection, rtcState, signalingWsState } = useRtc();
   const [activeRadio, setActiveRadio] = createSignal<Radio | null>(null);
-  const [showAlert, setShowAlert] = createSignal(false);
   const [alertMessage, setAlertMessage] = createSignal("");
 
   const spots = new ReactiveMap<string, SpotState>();
-
-  createEffect(() => setShowAlert(Boolean(alertMessage())));
 
   let radioSubscriptions: Subscription[] = [];
 
@@ -591,7 +588,7 @@ export const FlexRadioProvider: ParentComponent = (props) => {
         )}
       </Show>
       <AlertDialog
-        open={showAlert()}
+        open={Boolean(alertMessage())}
         onOpenChange={(isOpen) => {
           if (!isOpen) setAlertMessage("");
         }}

@@ -6,6 +6,7 @@ import type { MemoryController } from "@repo/flexlib/flex/memory";
 import { Key } from "@solid-primitives/keyed";
 import { ReactiveSet } from "@solid-primitives/set";
 import {
+  createEffect,
   createMemo,
   For,
   type JSX,
@@ -75,13 +76,19 @@ const NumberFieldCell = (
     class?: JSX.ElementClass | undefined;
   },
 ) => {
-  const [local, others] = splitProps(props, ["class"]);
+  const [local, others] = splitProps(props, ["class", "onRawValueChange"]);
   return (
     <NumberFieldPrimitive.Root
       class={cn("flex", local.class)}
       format={false}
       changeOnWheel={false}
       {...others}
+      // Kobalte fires onRawValueChange on mount and when it syncs an external
+      // rawValue change; only forward values that differ from the prop.
+      onRawValueChange={(value) => {
+        if (Number.isNaN(value) || value === props.rawValue) return;
+        local.onRawValueChange?.(value);
+      }}
     >
       <NumberFieldPrimitive.Input
         class="field-sizing-content min-w-full px-1"
@@ -328,6 +335,14 @@ function MemorySettingsInner(componentProps: { radio: Radio }) {
 
   const data = createMemo(() => Object.values(state.status.memory));
 
+  createEffect(() => {
+    for (const id of selected.difference(
+      new Set(Object.keys(state.status.memory)),
+    )) {
+      selected.delete(id);
+    }
+  });
+
   return (
     <>
       <Table>
@@ -398,21 +413,18 @@ function MemorySettingsInner(componentProps: { radio: Radio }) {
         <ConfirmButton
           variant="destructive"
           disabled={selected.size === 0}
-          onConfirm={() => {
+          onConfirm={() =>
             Promise.all(
-              selected
-                .keys()
-                .map((id) => connectedRadio().memory(id)?.remove()),
-            ).then(() => selected.clear());
-          }}
+              Array.from(selected).map((id) =>
+                connectedRadio().memory(id)?.remove(),
+              ),
+            )
+          }
         >
           Delete Selected
         </ConfirmButton>
         <Button
-          onClick={() => {
-            console.log("Creating memory");
-            connectedRadio().createMemory().catch(console.error);
-          }}
+          onClick={() => connectedRadio().createMemory().catch(console.error)}
         >
           Add New
         </Button>

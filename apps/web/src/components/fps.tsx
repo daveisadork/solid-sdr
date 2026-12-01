@@ -1,3 +1,4 @@
+import { createPointerListeners } from "@solid-primitives/pointer";
 import { createEffect, createSignal, For, onCleanup } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import { Portal } from "solid-js/web";
@@ -11,7 +12,6 @@ import {
   ContextMenuPortal,
   ContextMenuTrigger,
 } from "./ui/context-menu";
-import { createPointerListeners } from "@solid-primitives/pointer";
 
 const COLORS = [
   "text-amber-400",

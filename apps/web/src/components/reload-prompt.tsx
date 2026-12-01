@@ -1,8 +1,8 @@
 import { useRegisterSW } from "virtual:pwa-register/solid";
 import { createPageVisibility } from "@solid-primitives/page-visibility";
-import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createPresence } from "@solid-primitives/presence";
+import { createEffect, onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
-import createPresence from "solid-presence";
 import RefreshIcon from "~icons/material-symbols/refresh";
 import { Button } from "./ui/button";
 import { Callout, CalloutContent, CalloutTitle } from "./ui/callout";
@@ -59,18 +59,15 @@ export function ReloadPrompt() {
     });
   });
 
-  const [element, setElement] = createSignal<HTMLElement | null>(null);
-  const { present } = createPresence({
-    show: needRefresh,
-    element,
+  const presence = createPresence(needRefresh, {
+    transitionDuration: 150,
   });
 
   return (
-    <Show when={present()}>
+    <Show when={presence.isMounted()}>
       <Portal>
         <Callout
-          ref={setElement}
-          class="pointer-events-auto w-max max-w-[90vw] absolute fancy-bg-info! left-1/2 bottom-24 -translate-x-1/2 shadow-black/50 shadow-lg data-expanded:animate-in data-closed:animate-out data-closed:fade-out-0 data-expanded:fade-in-0 data-closed:slide-out-to-bottom data-expanded:slide-in-from-bottom data-closed:zoom-out-50 data-expanded:zoom-in-50 z-100"
+          class="pointer-events-auto w-max max-w-[90vw] absolute fancy-bg-info! left-1/2 bottom-24 -translate-x-1/2 shadow-black/50 shadow-lg data-expanded:animate-in data-closed:animate-out data-closed:fade-out-0 data-expanded:fade-in-0 data-closed:zoom-out-80 data-expanded:zoom-in-80 z-100"
           data-closed={!needRefresh() ? "" : undefined}
           data-expanded={needRefresh() ? "" : undefined}
         >

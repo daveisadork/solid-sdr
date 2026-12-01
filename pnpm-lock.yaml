@@ -74,6 +74,9 @@ importers:
       '@solid-primitives/pointer':
         specifier: ^0.3.6
         version: 0.3.6(solid-js@1.9.19)
+      '@solid-primitives/presence':
+        specifier: ^0.1.4
+        version: 0.1.4(solid-js@1.9.19)
       '@solid-primitives/resize-observer':
         specifier: ^2.2.0
         version: 2.2.0(solid-js@1.9.19)
@@ -189,21 +192,6 @@ importers:
       vitest:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
-
-  packages/tailwind-config:
-    dependencies:
-      '@tailwindcss/vite':
-        specifier: ^4.3.5
-        version: 4.3.5(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vite:
-        specifier: ^8.3.8
-        version: 8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)
 
 packages:
 
@@ -1521,6 +1509,11 @@ packages:
 
   '@solid-primitives/pointer@0.3.6':
     resolution: {integrity: sha512-307wko5OGb2b7j1pUIRetF58atTP3wDgm+h2o6/OQBgT1z0EwMDuW7ujaqCj3iTzUS7YaWbyVQ7nC/ojXd6rKA==}
+    peerDependencies:
+      solid-js: ^1.6.12
+
+  '@solid-primitives/presence@0.1.4':
+    resolution: {integrity: sha512-bXwLsbqXngPAKQsXmVJQ2DMQzCMYFGLlggrXP9DbupuuYvFsZX0xzaIbd9UmYUw4xg8vwYyUvmUUNsfmfqkeaQ==}
     peerDependencies:
       solid-js: ^1.6.12
 
@@ -4829,6 +4822,11 @@ snapshots:
     dependencies:
       '@solid-primitives/event-listener': 2.4.6(solid-js@1.9.19)
       '@solid-primitives/rootless': 1.5.4(solid-js@1.9.19)
+      '@solid-primitives/utils': 6.4.1(solid-js@1.9.19)
+      solid-js: 1.9.19
+
+  '@solid-primitives/presence@0.1.4(solid-js@1.9.19)':
+    dependencies:
       '@solid-primitives/utils': 6.4.1(solid-js@1.9.19)
       solid-js: 1.9.19
 

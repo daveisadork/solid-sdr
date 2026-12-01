@@ -1,14 +1,8 @@
 import { useMatch, useNavigate } from "@solidjs/router";
-import {
-  createEffect,
-  createMemo,
-  ErrorBoundary,
-  lazy,
-  onMount,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, lazy, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
+import { Errored, onSettled } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
 import AreaChartIcon from "~icons/material-symbols/area-chart";
 import BookmarksIcon from "~icons/material-symbols/bookmarks";
@@ -190,7 +184,7 @@ function SettingsError(props: {
       radioModel: radioModel(),
     });
 
-  onMount(() => {
+  onSettled(() => {
     console.error("Settings window failed", props.error);
   });
 
@@ -256,13 +250,13 @@ export function Settings() {
             open dialog blank. */}
         <Show when={shownTab()} keyed>
           {(tab) => (
-            <ErrorBoundary
+            <Errored
               fallback={(error, reset) => (
-                <SettingsError error={error} reset={reset} tab={tab} />
+                <SettingsError error={error()} reset={reset} tab={tab} />
               )}
             >
               <Dynamic component={tabs[tab]} />
-            </ErrorBoundary>
+            </Errored>
           )}
         </Show>
       </Dialog>

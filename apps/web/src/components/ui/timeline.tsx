@@ -3,10 +3,10 @@ import {
   type Component,
   For,
   type JSXElement,
-  mergeProps,
   Show,
   splitProps,
 } from "solid-js";
+import { merge } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -31,7 +31,7 @@ export type TimelineProps = {
 */
 
 const Timeline: Component<TimelineProps> = (rawProps) => {
-  const props = mergeProps({ bulletSize: 16, lineSize: 2 }, rawProps);
+  const props = merge({ bulletSize: 16, lineSize: 2 }, rawProps);
 
   return (
     <ul

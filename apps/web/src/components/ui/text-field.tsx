@@ -2,7 +2,8 @@ import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as TextFieldPrimitive from "@kobalte/core/text-field";
 import { cva } from "class-variance-authority";
 import type { ValidComponent } from "solid-js";
-import { mergeProps, splitProps } from "solid-js";
+import { splitProps } from "solid-js";
+import { merge } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -54,10 +55,7 @@ type TextFieldInputProps<T extends ValidComponent = "input"> =
 const TextFieldInput = <T extends ValidComponent = "input">(
   rawProps: PolymorphicProps<T, TextFieldInputProps<T>>,
 ) => {
-  const props = mergeProps<TextFieldInputProps<T>[]>(
-    { type: "text" },
-    rawProps,
-  );
+  const props = merge<TextFieldInputProps<T>[]>({ type: "text" }, rawProps);
   const [local, others] = splitProps(props as TextFieldInputProps, [
     "type",
     "class",

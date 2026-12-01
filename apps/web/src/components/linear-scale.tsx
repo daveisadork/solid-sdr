@@ -5,8 +5,8 @@ import {
   createSignal,
   For,
   type JSX,
-  mergeProps,
 } from "solid-js";
+import { merge } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 export type LinearScaleProps = {
@@ -48,7 +48,7 @@ function defaultFormatter(value: number) {
 }
 
 export function LinearScale(props: LinearScaleProps) {
-  const merged = mergeProps(
+  const merged = merge(
     {
       format: defaultFormatter,
       tickSpacing: DEFAULT_TICK_SPACING,

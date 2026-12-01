@@ -15,7 +15,6 @@ import {
   createMemo,
   createSignal,
   Match,
-  mergeProps,
   onCleanup,
   Show,
   Switch,
@@ -33,6 +32,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
+import { merge } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const MOBILE_BREAKPOINT = 768;
@@ -90,7 +90,7 @@ type SidebarProviderProps = Omit<ComponentProps<"div">, "style"> & {
 };
 
 const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
-  const props = mergeProps(
+  const props = merge(
     { defaultOpen: true, shortcut: SIDEBAR_KEYBOARD_SHORTCUT as string | null },
     rawProps,
   );
@@ -184,7 +184,7 @@ type SidebarProps = ComponentProps<"div"> & {
 };
 
 const Sidebar: Component<SidebarProps> = (rawProps) => {
-  const props = mergeProps<SidebarProps[]>(
+  const props = merge<SidebarProps[]>(
     {
       side: "left",
       variant: "sidebar",
@@ -578,7 +578,7 @@ type SidebarMenuButtonProps<T extends ValidComponent = "button"> =
 const SidebarMenuButton = <T extends ValidComponent = "button">(
   rawProps: PolymorphicProps<T, SidebarMenuButtonProps<T>>,
 ) => {
-  const props = mergeProps(
+  const props = merge(
     { isActive: false, variant: "default", size: "default" },
     rawProps,
   );
@@ -625,7 +625,7 @@ type SidebarMenuActionProps<T extends ValidComponent = "button"> =
 const SidebarMenuAction = <T extends ValidComponent = "button">(
   rawProps: PolymorphicProps<T, SidebarMenuActionProps<T>>,
 ) => {
-  const props = mergeProps({ showOnHover: false }, rawProps);
+  const props = merge({ showOnHover: false }, rawProps);
   const [local, others] = splitProps(props as SidebarMenuActionProps, [
     "class",
     "showOnHover",
@@ -676,7 +676,7 @@ type SidebarMenuSkeletonProps = ComponentProps<"div"> & {
 };
 
 const SidebarMenuSkeleton: Component<SidebarMenuSkeletonProps> = (rawProps) => {
-  const props = mergeProps({ showIcon: false }, rawProps);
+  const props = merge({ showIcon: false }, rawProps);
   const [local, others] = splitProps(props, ["class", "showIcon"]);
 
   // Random width between 50 to 90%.
@@ -730,7 +730,7 @@ type SidebarMenuSubButtonProps<T extends ValidComponent = "a"> =
 const SidebarMenuSubButton = <T extends ValidComponent = "a">(
   rawProps: PolymorphicProps<T, SidebarMenuSubButtonProps<T>>,
 ) => {
-  const props = mergeProps({ size: "md" }, rawProps);
+  const props = merge({ size: "md" }, rawProps);
   const [local, others] = splitProps(props as SidebarMenuSubButtonProps, [
     "size",
     "isActive",

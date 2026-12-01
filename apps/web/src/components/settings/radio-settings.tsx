@@ -11,20 +11,14 @@ import {
   type RadioOscillatorSetting,
 } from "@repo/flexlib";
 import type { Mutable } from "@repo/flexlib/flex/state/common";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  onMount,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio, {
   type FilterPresetState,
   type NtpSourceState,
 } from "~/context/flexradio";
+import { onSettled } from "~/lib/solid2";
 import CheckIcon from "~icons/material-symbols/check";
 import CircleIcon from "~icons/material-symbols/circle";
 import CircleOutlineIcon from "~icons/material-symbols/circle-outline";
@@ -687,7 +681,7 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
     return address && id && description;
   });
 
-  onMount(() => syncState());
+  onSettled(() => syncState());
 
   createEffect((lastOpen) => {
     const isOpen = open();

@@ -1,5 +1,6 @@
 import type { Component, ComponentProps } from "solid-js";
-import { mergeProps, splitProps } from "solid-js";
+import { splitProps } from "solid-js";
+import { merge } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -20,7 +21,7 @@ type FlexProps = ComponentProps<"div"> & {
 };
 
 const Flex: Component<FlexProps> = (rawProps) => {
-  const props = mergeProps(
+  const props = merge(
     {
       flexDirection: "row",
       justifyContent: "between",

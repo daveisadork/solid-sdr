@@ -1,5 +1,6 @@
 import type { Component, ComponentProps } from "solid-js";
-import { mergeProps, splitProps } from "solid-js";
+import { splitProps } from "solid-js";
+import { merge } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -22,10 +23,7 @@ type ProgressCircleProps = ComponentProps<"div"> & {
 };
 
 const ProgressCircle: Component<ProgressCircleProps> = (rawProps) => {
-  const props = mergeProps(
-    { size: "md" as Size, showAnimation: true },
-    rawProps,
-  );
+  const props = merge({ size: "md" as Size, showAnimation: true }, rawProps);
   const [local, others] = splitProps(props, [
     "class",
     "children",

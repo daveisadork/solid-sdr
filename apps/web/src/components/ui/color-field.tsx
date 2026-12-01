@@ -2,7 +2,8 @@ import * as ColorFieldPrimitive from "@kobalte/core/color-field";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { cva } from "class-variance-authority";
 import type { ValidComponent } from "solid-js";
-import { mergeProps, splitProps } from "solid-js";
+import { splitProps } from "solid-js";
+import { merge } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -54,10 +55,7 @@ type ColorFieldInputProps<T extends ValidComponent = "input"> =
 const ColorFieldInput = <T extends ValidComponent = "input">(
   rawProps: PolymorphicProps<T, ColorFieldInputProps<T>>,
 ) => {
-  const props = mergeProps<ColorFieldInputProps<T>[]>(
-    { type: "text" },
-    rawProps,
-  );
+  const props = merge<ColorFieldInputProps<T>[]>({ type: "text" }, rawProps);
   const [local, others] = splitProps(props as ColorFieldInputProps, [
     "type",
     "class",

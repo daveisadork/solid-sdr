@@ -1,4 +1,5 @@
-import { createSignal, onCleanup, onMount } from "solid-js";
+import { createSignal, onCleanup } from "solid-js";
+import { onSettled } from "~/lib/solid2";
 
 const [dateNow, setDateNow] = createSignal(new Date());
 
@@ -22,7 +23,7 @@ function unsubscribe() {
 }
 
 export function createDateNow() {
-  onMount(subscribe);
+  onSettled(subscribe);
   onCleanup(unsubscribe);
   return dateNow;
 }

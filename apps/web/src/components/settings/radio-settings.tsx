@@ -11,14 +11,14 @@ import {
   type RadioOscillatorSetting,
 } from "@repo/flexlib";
 import type { Mutable } from "@repo/flexlib/flex/state/common";
-import { createEffect, createMemo, For, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio, {
   type FilterPresetState,
   type NtpSourceState,
 } from "~/context/flexradio";
-import { createSignal, onSettled } from "~/lib/solid2";
+import { createEffect, createSignal, onSettled } from "~/lib/solid2";
 import CheckIcon from "~icons/material-symbols/check";
 import CircleIcon from "~icons/material-symbols/circle";
 import CircleOutlineIcon from "~icons/material-symbols/circle-outline";
@@ -104,9 +104,14 @@ const isValidIPv4 = (ip: string) => ipv4Regex.test(ip);
 
 function TxBandSettings(props: { radio: Radio }) {
   const { state } = useFlexRadio();
-  const [txProfiles, setTxProfiles] = createStore<string[]>([]);
 
-  createEffect(() => setTxProfiles(state?.status?.radio?.profileTxList ?? []));
+  const txProfiles = createMemo(
+    () => [...(state?.status?.radio?.profileTxList ?? [])],
+    [],
+    {
+      equals: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]),
+    },
+  );
 
   return (
     <Dialog>
@@ -124,7 +129,7 @@ function TxBandSettings(props: { radio: Radio }) {
               if (!value) return;
               props.radio.loadTxProfile(value);
             }}
-            options={txProfiles}
+            options={txProfiles()}
             itemComponent={(props) => {
               return (
                 <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>
@@ -304,13 +309,15 @@ function NetworkSettings(props: { radio: Radio }) {
     () => networkMode(),
   );
 
-  createEffect(() => {
-    const desiredMtu = rawNetworkMtu();
-    if (desiredMtu === preferences.networkMtu) return;
-    props.radio
-      .setNetworkMtu(desiredMtu)
-      .then(() => setPreferences("networkMtu", desiredMtu));
-  });
+  createEffect(
+    () => ({ desiredMtu: rawNetworkMtu(), currentMtu: preferences.networkMtu }),
+    ({ desiredMtu, currentMtu }) => {
+      if (desiredMtu === currentMtu) return;
+      props.radio
+        .setNetworkMtu(desiredMtu)
+        .then(() => setPreferences("networkMtu", desiredMtu));
+    },
+  );
 
   const applyDisabled = createMemo(() =>
     rawNetworkMode() === "dhcp"
@@ -658,14 +665,16 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
   });
   const [touched, setTouched] = createStore<Record<string, boolean>>({});
 
-  const syncState = () => {
-    setState({
-      id: props.source?.id,
-      address: props.source?.address,
-      directive: props.source?.directive ?? "server",
-      description: props.source?.description,
-      prefer: props.source?.prefer,
-    });
+  const sourceFields = () => ({
+    id: props.source?.id,
+    address: props.source?.address,
+    directive: props.source?.directive ?? "server",
+    description: props.source?.description,
+    prefer: props.source?.prefer,
+  });
+
+  const syncState = (fields = sourceFields()) => {
+    setState(fields);
     setTouched(reconcile({}));
   };
 
@@ -680,11 +689,14 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
 
   onSettled(() => syncState());
 
-  createEffect((lastOpen) => {
-    const isOpen = open();
-    if (!isOpen || !lastOpen) syncState();
-    return isOpen;
-  }, false);
+  // Follow the source while closed and re-sync on open, but leave the user's
+  // edits alone while the dialog is open.
+  createEffect(
+    () => ({ isOpen: open(), fields: sourceFields() }),
+    ({ isOpen, fields }, prev) => {
+      if (!isOpen || !prev?.isOpen) syncState(fields);
+    },
+  );
 
   return (
     <Dialog open={open()} onOpenChange={setOpen}>
@@ -896,26 +908,36 @@ function RadioSettingsInner(props: { radio: Radio }) {
     () => state.status.radio.callsign,
   );
   const { preferences, setPreferences } = usePreferences();
-  const [txProfiles, setTxProfiles] = createStore<string[]>([]);
   const [filterModeGroup, setFilterModeGroup] =
     createSignal<keyof FilterPresetState>("ssb");
   const [filterPresets, setFilterPresets] = createStore<
     Mutable<FilterPresetEntry>[]
   >([]);
+  const txProfiles = createMemo(
+    () => [...(state?.status?.radio?.profileTxList ?? [])],
+    [],
+    {
+      equals: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]),
+    },
+  );
 
   const [calibrationEnabled, setCalibrationEnabled] = createSignal(true);
 
-  createEffect(() => {
-    setFilterPresets(
+  createEffect(
+    () =>
       state.status.filterPreset[filterModeGroup()]?.map((p) => ({ ...p })) ??
-        [],
-    );
-  });
+      [],
+    (presets) => {
+      setFilterPresets(presets);
+    },
+  );
 
-  createEffect(() => setTxProfiles(state?.status?.radio?.profileTxList ?? []));
-  createEffect(() => {
-    if (state.status.radio.pllDone) setCalibrationEnabled(true);
-  });
+  createEffect(
+    () => state.status.radio.pllDone,
+    (done) => {
+      if (done) setCalibrationEnabled(true);
+    },
+  );
 
   const oscillatorSources = createMemo<Record<RadioOscillatorSetting, string>>(
     () => ({
@@ -1173,7 +1195,7 @@ function RadioSettingsInner(props: { radio: Radio }) {
               if (!value) return;
               props.radio.loadTxProfile(value);
             }}
-            options={txProfiles}
+            options={txProfiles()}
             itemComponent={(props) => {
               return (
                 <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>

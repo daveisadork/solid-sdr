@@ -70,6 +70,13 @@ const COMMAND_DEBOUNCE_MS = 200;
 
 function TxSection() {
   const { state, radio } = useFlexRadio();
+  const txProfiles = createMemo(
+    () => [...state.status.radio.profileTxList],
+    [],
+    {
+      equals: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]),
+    },
+  );
   const [rawRfPower, setRawRfPower] = createSignal(
     () => state.status.radio.rfPower,
   );
@@ -235,7 +242,7 @@ function TxSection() {
                 return;
               radio()?.loadTxProfile(value);
             }}
-            options={Array.from(state.status.radio.profileTxList)}
+            options={txProfiles()}
             itemComponent={(props) => {
               return (
                 <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>
@@ -404,6 +411,13 @@ function TxSection() {
 
 function MicSection() {
   const { state, radio } = useFlexRadio();
+  const micProfiles = createMemo(
+    () => [...state.status.radio.profileMicList],
+    [],
+    {
+      equals: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]),
+    },
+  );
   const { remoteAudioTxStream } = useAudio();
   const [micPeakValue, setMicPeakValue] = createSignal(-150);
   const [compPeakValue, setCompPeakValue] = createSignal(-150);
@@ -553,7 +567,7 @@ function MicSection() {
             return;
           radio()?.loadMicProfile(value);
         }}
-        options={Array.from(state.status.radio.profileMicList)}
+        options={micProfiles()}
         itemComponent={(props) => {
           return (
             <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>
@@ -728,6 +742,13 @@ function MicSection() {
 
 function CwSection() {
   const { state, radio } = useFlexRadio();
+  const cwProfiles = createMemo(
+    () => [...state.status.radio.profileCwList],
+    [],
+    {
+      equals: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]),
+    },
+  );
   const [createProfile, setCreateProfile] = createSignal(false);
 
   const [rawPitch, setRawPitch] = createSignal(
@@ -795,7 +816,7 @@ function CwSection() {
           if (!value || value === state.status.radio.profileCwSelection) return;
           radio()?.loadCwProfile(value);
         }}
-        options={Array.from(state.status.radio.profileCwList)}
+        options={cwProfiles()}
         itemComponent={(props) => {
           return (
             <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>

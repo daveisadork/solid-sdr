@@ -2,19 +2,18 @@ import * as NumberFieldPrimitive from "@kobalte/core/number-field";
 import * as SelectPrimitive from "@kobalte/core/select";
 import * as TextFieldPrimitive from "@kobalte/core/text-field";
 import type { Radio } from "@repo/flexlib";
+import type { MemoryController } from "@repo/flexlib/flex/memory";
+import { Key } from "@solid-primitives/keyed";
+import { ReactiveSet } from "@solid-primitives/set";
 import {
-  type ColumnDef,
-  columnFilteringFeature,
-  columnVisibilityFeature,
-  createFilteredRowModel,
-  createSortedRowModel,
-  createTable,
-  FlexRender,
-  rowSelectionFeature,
-  rowSortingFeature,
-  tableFeatures,
-} from "@tanstack/solid-table";
-import { createMemo, For, type JSX, Show, splitProps } from "solid-js";
+  createEffect,
+  createMemo,
+  For,
+  type JSX,
+  type Setter,
+  Show,
+  splitProps,
+} from "solid-js";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
@@ -38,14 +37,26 @@ import {
 } from "../ui/dialog";
 import { SelectContent, SelectItem } from "../ui/select";
 
-const features = tableFeatures({
-  columnFilteringFeature,
-  columnVisibilityFeature,
-  rowSelectionFeature,
-  rowSortingFeature,
-  filteredRowModel: createFilteredRowModel(),
-  sortedRowModel: createSortedRowModel(),
-});
+const columnHeaders = [
+  "Group",
+  "Owner",
+  "Frequency",
+  "Name",
+  "Mode",
+  "Step",
+  "FM TX Offset Direction",
+  "Repeater Offset",
+  "Tone Mode",
+  "Tone Value",
+  "Squelch",
+  "Squelch Level",
+  "RX Filter Low",
+  "RX Filter High",
+  "RTTY Mark",
+  "RTTY Shift",
+  "DIGL Offset",
+  "DIGU Offset",
+];
 
 const TextFieldCell = (
   props: TextFieldPrimitive.TextFieldRootProps & {
@@ -65,13 +76,19 @@ const NumberFieldCell = (
     class?: JSX.ElementClass | undefined;
   },
 ) => {
-  const [local, others] = splitProps(props, ["class"]);
+  const [local, others] = splitProps(props, ["class", "onRawValueChange"]);
   return (
     <NumberFieldPrimitive.Root
       class={cn("flex", local.class)}
       format={false}
       changeOnWheel={false}
       {...others}
+      // Kobalte fires onRawValueChange on mount and when it syncs an external
+      // rawValue change; only forward values that differ from the prop.
+      onRawValueChange={(value) => {
+        if (Number.isNaN(value) || value === props.rawValue) return;
+        local.onRawValueChange?.(value);
+      }}
     >
       <NumberFieldPrimitive.Input
         class="field-sizing-content min-w-full px-1"
@@ -83,9 +100,220 @@ const NumberFieldCell = (
   );
 };
 
+function MemoryRow(props: {
+  memory: MemoryState;
+  isSelected?: boolean;
+  setIsSelected: Setter<boolean>;
+  controller: MemoryController;
+  modeList: string[];
+}) {
+  return (
+    <TableRow>
+      <TableCell>
+        <Checkbox
+          checked={props.isSelected}
+          onChange={props.setIsSelected}
+          aria-label="Select row"
+        />
+      </TableCell>
+      <TableCell>
+        <Button class="size-6 p-0" onClick={() => props.controller.apply()}>
+          <IcBaselinePlayCircleOutline />
+        </Button>
+      </TableCell>
+      <TableCell>
+        <TextFieldCell
+          value={props.memory.group}
+          onChange={(value) => props.controller.setGroup(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <TextFieldCell
+          value={props.memory.owner}
+          onChange={(value) => props.controller.setOwner(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.frequencyMHz}
+          onRawValueChange={(value) => props.controller.setFrequency(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <TextFieldCell
+          value={props.memory.name}
+          onChange={(value) => props.controller.setName(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <SelectPrimitive.Root
+          options={props.modeList}
+          value={props.memory.mode?.trim()}
+          onChange={(value) => {
+            if (!value || value === props.memory.mode) return;
+            props.controller.setMode(value);
+          }}
+          itemComponent={(itemProps) => (
+            <SelectItem item={itemProps.item}>
+              {itemProps.item.rawValue}
+            </SelectItem>
+          )}
+        >
+          <SelectPrimitive.Trigger class="w-full text-left">
+            <SelectPrimitive.Value<string>>
+              {(state) =>
+                state.selectedOption() ?? (
+                  <>
+                    {props.memory.mode}
+                    <span class="text-warning-foreground">⚠</span>
+                  </>
+                )
+              }
+            </SelectPrimitive.Value>
+          </SelectPrimitive.Trigger>
+          <SelectContent />
+        </SelectPrimitive.Root>
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.stepHz}
+          onRawValueChange={(value) => props.controller.setStep(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <SelectPrimitive.Root
+          options={["DOWN", "SIMPLEX", "UP"]}
+          value={props.memory.repeaterOffsetDirection}
+          onChange={(value) => {
+            if (!value || value === props.memory.repeaterOffsetDirection)
+              return;
+            props.controller.setRepeaterOffsetDirection(value);
+          }}
+          itemComponent={(itemProps) => (
+            <SelectItem item={itemProps.item}>
+              {itemProps.item.rawValue}
+            </SelectItem>
+          )}
+        >
+          <SelectPrimitive.Trigger>
+            <SelectPrimitive.Value<string>>
+              {(state) => state.selectedOption()}
+            </SelectPrimitive.Value>
+          </SelectPrimitive.Trigger>
+          <SelectContent />
+        </SelectPrimitive.Root>
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.repeaterOffsetMHz}
+          onRawValueChange={(value) =>
+            props.controller.setRepeaterOffset(value)
+          }
+        />
+      </TableCell>
+      <TableCell>
+        <SelectPrimitive.Root
+          options={["OFF", "CTCSS_TX"]}
+          value={props.memory.fmToneMode}
+          onChange={(value) => {
+            if (!value || value === props.memory.fmToneMode) return;
+            props.controller.setFmToneMode(value);
+          }}
+          itemComponent={(itemProps) => (
+            <SelectItem item={itemProps.item}>
+              {itemProps.item.rawValue}
+            </SelectItem>
+          )}
+        >
+          <SelectPrimitive.Trigger>
+            <SelectPrimitive.Value<string>>
+              {(state) => state.selectedOption()}
+            </SelectPrimitive.Value>
+          </SelectPrimitive.Trigger>
+          <SelectContent />
+        </SelectPrimitive.Root>
+      </TableCell>
+      <TableCell>
+        <SelectPrimitive.Root
+          options={toneValues.map((v) => v.hz)}
+          value={props.memory.fmToneValue}
+          onChange={(value) => {
+            if (!value || value === props.memory.fmToneValue) return;
+            props.controller.setFmToneValue(value);
+          }}
+          itemComponent={(itemProps) => (
+            <SelectItem item={itemProps.item} class="font-mono">
+              {toneValues
+                .find((v) => v.hz === itemProps.item.rawValue)
+                ?.name.replaceAll(" ", "\xA0") || "None"}
+            </SelectItem>
+          )}
+        >
+          <SelectPrimitive.Trigger aria-label="FM Tone Value">
+            <SelectPrimitive.Value<string>>
+              {(state) => state.selectedOption()}
+            </SelectPrimitive.Value>
+          </SelectPrimitive.Trigger>
+          <SelectContent />
+        </SelectPrimitive.Root>
+      </TableCell>
+      <TableCell>
+        <Checkbox
+          checked={props.memory.squelchEnabled}
+          onChange={(enabled) => props.controller.setSquelchEnabled(enabled)}
+          aria-label="Squelch"
+        />
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.squelchLevel}
+          onRawValueChange={(value) => props.controller.setSquelchLevel(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.filterLowHz}
+          onRawValueChange={(value) => props.controller.setFilterLow(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.filterHighHz}
+          onRawValueChange={(value) => props.controller.setFilterHigh(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.rttyMarkHz}
+          onRawValueChange={(value) => props.controller.setRttyMark(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.rttyShiftHz}
+          onRawValueChange={(value) => props.controller.setRttyShift(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.diglOffsetHz}
+          onRawValueChange={(value) => props.controller.setDiglOffset(value)}
+        />
+      </TableCell>
+      <TableCell>
+        <NumberFieldCell
+          rawValue={props.memory.diguOffsetHz}
+          onRawValueChange={(value) => props.controller.setDiguOffset(value)}
+        />
+      </TableCell>
+    </TableRow>
+  );
+}
+
 function MemorySettingsInner(componentProps: { radio: Radio }) {
   const { state } = useFlexRadio();
   const connectedRadio = () => componentProps.radio;
+  const selected = new ReactiveSet<string>([]);
 
   const modeList = createMemo(() => {
     return Array.from(
@@ -105,421 +333,98 @@ function MemorySettingsInner(componentProps: { radio: Radio }) {
     );
   });
 
-  const columns: ColumnDef<typeof features, MemoryState>[] = [
-    {
-      id: "select",
-      header: (props) => (
-        <Checkbox
-          checked={props.table.getIsAllPageRowsSelected()}
-          indeterminate={
-            props.table.getIsSomePageRowsSelected() &&
-            !props.table.getIsAllPageRowsSelected()
-          }
-          onChange={(value) => props.table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      ),
-      cell: (props) => (
-        <Checkbox
-          checked={props.row.getIsSelected()}
-          onChange={(value) => props.row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      ),
-      enableSorting: false,
-      enableHiding: false,
-    },
-    {
-      id: "activate",
-      enableHiding: false,
-      cell: (props) => {
-        return (
-          <Button
-            class="size-6 p-0"
-            onClick={() =>
-              connectedRadio().memory(props.row.original.id)?.apply()
-            }
-          >
-            <IcBaselinePlayCircleOutline />
-          </Button>
-        );
-      },
-    },
-    {
-      accessorKey: "group",
-      header: "Group",
-      cell: (props) => (
-        <TextFieldCell
-          value={props.row.original.group}
-          onChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setGroup(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "owner",
-      header: "Owner",
-      cell: (props) => (
-        <TextFieldCell
-          value={props.row.original.owner}
-          onChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setOwner(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "frequencyMHz",
-      header: "Frequency",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.frequencyMHz}
-          onRawValueChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setFrequency(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "name",
-      header: "Name",
-      cell: (props) => (
-        <TextFieldCell
-          value={props.row.original.name}
-          onChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setName(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "mode",
-      header: "Mode",
-      cell: (props) => (
-        <SelectPrimitive.Root
-          options={modeList()}
-          value={props.row.original.mode?.trim()}
-          onChange={(value) => {
-            if (!value || value === props.row.original.mode) return;
-            connectedRadio().memory(props.row.original.id)?.setMode(value);
-          }}
-          itemComponent={(props) => {
-            return (
-              <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>
-            );
-          }}
-        >
-          <SelectPrimitive.Trigger class="w-full text-left">
-            <SelectPrimitive.Value<string>>
-              {(state) =>
-                state.selectedOption() ?? (
-                  <>
-                    {props.row.original.mode}
-                    <span class="text-warning-foreground">⚠</span>
-                  </>
-                )
-              }
-            </SelectPrimitive.Value>
-          </SelectPrimitive.Trigger>
-
-          <SelectContent />
-        </SelectPrimitive.Root>
-      ),
-    },
-    {
-      accessorKey: "stepHz",
-      header: "Step",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.stepHz}
-          onRawValueChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setStep(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "repeaterOffsetDirection",
-      header: "FM TX Offset Direction",
-      cell: (props) => (
-        <SelectPrimitive.Root
-          options={["DOWN", "SIMPLEX", "UP"]}
-          value={props.row.original.repeaterOffsetDirection}
-          onChange={(value) => {
-            if (!value || value === props.row.original.repeaterOffsetDirection)
-              return;
-            connectedRadio()
-              .memory(props.row.original.id)
-              ?.setRepeaterOffsetDirection(value);
-          }}
-          itemComponent={(props) => {
-            return (
-              <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>
-            );
-          }}
-        >
-          <SelectPrimitive.Trigger>
-            <SelectPrimitive.Value<string>>
-              {(state) => state.selectedOption()}
-            </SelectPrimitive.Value>
-          </SelectPrimitive.Trigger>
-
-          <SelectContent />
-        </SelectPrimitive.Root>
-      ),
-    },
-    {
-      accessorKey: "repeaterOffsetMHz",
-      header: "Repeater Offset",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.repeaterOffsetMHz}
-          onRawValueChange={(value) =>
-            connectedRadio()
-              .memory(props.row.original.id)
-              ?.setRepeaterOffset(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "fmToneMode",
-      header: "Tone Mode",
-      cell: (props) => (
-        <SelectPrimitive.Root
-          options={["OFF", "CTCSS_TX"]}
-          value={props.row.original.fmToneMode}
-          onChange={(value) => {
-            if (!value || value === props.row.original.fmToneMode) return;
-            connectedRadio()
-              .memory(props.row.original.id)
-              ?.setFmToneMode(value);
-          }}
-          itemComponent={(props) => {
-            return (
-              <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>
-            );
-          }}
-        >
-          <SelectPrimitive.Trigger>
-            <SelectPrimitive.Value<string>>
-              {(state) => state.selectedOption()}
-            </SelectPrimitive.Value>
-          </SelectPrimitive.Trigger>
-
-          <SelectContent />
-        </SelectPrimitive.Root>
-      ),
-    },
-    {
-      accessorKey: "fmToneValue",
-      header: "Tone Value",
-      cell: (props) => (
-        <SelectPrimitive.Root
-          options={toneValues.map((v) => v.hz)}
-          value={props.row.original.fmToneValue}
-          onChange={(value) => {
-            if (!value || value === props.row.original.fmToneValue) return;
-            connectedRadio()
-              .memory(props.row.original.id)
-              ?.setFmToneMode(value);
-          }}
-          itemComponent={(props) => (
-            <SelectItem item={props.item} class="font-mono">
-              {toneValues
-                .find((v) => v.hz === props.item.rawValue)
-                ?.name.replaceAll(" ", "\xA0") || "None"}
-            </SelectItem>
-          )}
-        >
-          <SelectPrimitive.Trigger aria-label="FM Tone Value">
-            <SelectPrimitive.Value<string>>
-              {(state) => state.selectedOption()}
-            </SelectPrimitive.Value>
-          </SelectPrimitive.Trigger>
-          <SelectContent />
-        </SelectPrimitive.Root>
-      ),
-    },
-    {
-      accessorKey: "squelchEnabled",
-      header: "Squelch",
-      cell: (props) => (
-        <Checkbox
-          checked={props.row.original.squelchEnabled}
-          onChange={(enabled) =>
-            connectedRadio()
-              .memory(props.row.original.id)
-              ?.setSquelchEnabled(enabled)
-          }
-          aria-label="Select row"
-        />
-      ),
-    },
-    {
-      accessorKey: "squelchLevel",
-      header: "Squelch Level",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.squelchLevel}
-          onRawValueChange={(value) =>
-            connectedRadio()
-              .memory(props.row.original.id)
-              ?.setSquelchLevel(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "filterLowHz",
-      header: "RX Filter Low",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.filterLowHz}
-          onRawValueChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setFilterLow(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "filterHighHz",
-      header: "RX Filter High",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.filterHighHz}
-          onRawValueChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setFilterHigh(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "rttyMarkHz",
-      header: "RTTY Mark",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.rttyMarkHz}
-          onRawValueChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setRttyMark(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "rttyShiftHz",
-      header: "RTTY Shift",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.rttyShiftHz}
-          onRawValueChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setRttyShift(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "diglOffsetHz",
-      header: "DIGL Offset",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.diglOffsetHz}
-          onRawValueChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setDiglOffset(value)
-          }
-        />
-      ),
-    },
-    {
-      accessorKey: "diguOffsetHz",
-      header: "DIGU Offset",
-      cell: (props) => (
-        <NumberFieldCell
-          rawValue={props.row.original.diguOffsetHz}
-          onRawValueChange={(value) =>
-            connectedRadio().memory(props.row.original.id)?.setDiguOffset(value)
-          }
-        />
-      ),
-    },
-  ];
-
   const data = createMemo(() => Object.values(state.status.memory));
 
-  const table = createTable({
-    features,
-    columns,
-    get data() {
-      return data();
-    },
+  createEffect(() => {
+    for (const id of selected.difference(
+      new Set(Object.keys(state.status.memory)),
+    )) {
+      selected.delete(id);
+    }
   });
 
   return (
     <>
       <Table>
         <TableHeader sticky class="z-10">
-          <For each={table.getHeaderGroups()}>
-            {(headerGroup) => (
-              <TableRow>
-                <For each={headerGroup.headers}>
-                  {(header) => {
-                    return (
-                      <TableHead>
-                        {header.isPlaceholder ? null : (
-                          <FlexRender header={header} />
-                        )}
-                      </TableHead>
+          <TableRow>
+            <TableHead>
+              <Checkbox
+                checked={selected.size > 0 && selected.size === data().length}
+                indeterminate={
+                  selected.size > 0 && selected.size < data().length
+                }
+                onChange={(value) => {
+                  if (value) {
+                    Object.keys(state.status.memory).forEach(
+                      selected.add,
+                      selected,
                     );
-                  }}
-                </For>
-              </TableRow>
-            )}
-          </For>
+                  } else {
+                    selected.clear();
+                  }
+                }}
+                aria-label="Select all"
+              />
+            </TableHead>
+            <TableHead />
+            <For each={columnHeaders}>
+              {(header) => <TableHead>{header}</TableHead>}
+            </For>
+          </TableRow>
         </TableHeader>
         <TableBody>
-          {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow data-state={row.getIsSelected() && "selected"}>
-                <For each={row.getVisibleCells()}>
-                  {(cell) => (
-                    <TableCell>
-                      <FlexRender cell={cell} />
-                    </TableCell>
-                  )}
-                </For>
+          <Show
+            when={data().length > 0}
+            fallback={
+              <TableRow>
+                <TableCell
+                  colSpan={columnHeaders.length + 2}
+                  class="h-24 text-center"
+                >
+                  No results.
+                </TableCell>
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={columns.length} class="h-24 text-center">
-                No results.
-              </TableCell>
-            </TableRow>
-          )}
+            }
+          >
+            <Key each={data()} by="id">
+              {(memory) => (
+                <Show when={connectedRadio().memory(memory().id)}>
+                  {(ctrl) => (
+                    <MemoryRow
+                      memory={memory()}
+                      isSelected={selected.has(memory().id)}
+                      setIsSelected={(value) =>
+                        value
+                          ? selected.add(memory().id)
+                          : selected.delete(memory().id)
+                      }
+                      controller={ctrl()}
+                      modeList={modeList()}
+                    />
+                  )}
+                </Show>
+              )}
+            </Key>
+          </Show>
         </TableBody>
       </Table>
       <DialogFooter>
         <ConfirmButton
           variant="destructive"
-          disabled={table.getSelectedRowModel().rows.length === 0}
-          onConfirm={() => {
+          disabled={selected.size === 0}
+          onConfirm={() =>
             Promise.all(
-              table
-                .getSelectedRowModel()
-                .flatRows.map((mem) =>
-                  connectedRadio().memory(mem.original.id)?.remove(),
-                ),
-            ).then(() => table.setRowSelection({}));
-          }}
+              Array.from(selected).map((id) =>
+                connectedRadio().memory(id)?.remove(),
+              ),
+            )
+          }
         >
           Delete Selected
         </ConfirmButton>
         <Button
-          onClick={() => {
-            console.log("Creating memory");
-            connectedRadio().createMemory().catch(console.error);
-          }}
+          onClick={() => connectedRadio().createMemory().catch(console.error)}
         >
           Add New
         </Button>

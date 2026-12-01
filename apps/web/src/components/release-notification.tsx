@@ -1,3 +1,4 @@
+import { createPresence } from "@solid-primitives/presence";
 import gt from "semver/functions/gt";
 import {
   createEffect,
@@ -8,7 +9,6 @@ import {
   Show,
 } from "solid-js";
 import { Portal } from "solid-js/web";
-import createPresence from "solid-presence";
 import { APP_VERSION } from "~/lib/version";
 import MaterialSymbolsOpenInNew from "~icons/material-symbols/open-in-new";
 import { Button } from "./ui/button";
@@ -18,10 +18,8 @@ export function ReleaseNotification() {
   const [hasNewVersion, setHasNewVersion] = createSignal(false);
   const [dismissed, setDismissed] = createSignal(false);
   const show = () => hasNewVersion() && !dismissed();
-  const [element, setElement] = createSignal<HTMLElement | null>(null);
-  const { present } = createPresence({
-    show,
-    element,
+  const presence = createPresence(show, {
+    transitionDuration: 150,
   });
   const [currentRelease, { refetch }] = createResource<{
     tag_name: string;
@@ -48,11 +46,10 @@ export function ReleaseNotification() {
   });
 
   return (
-    <Show when={present()}>
+    <Show when={presence.isMounted()}>
       <Portal>
         <Callout
-          ref={setElement}
-          class="pointer-events-auto absolute fancy-bg-info! left-1/2 bottom-24 -translate-x-1/2 shadow-black/50 shadow-lg data-expanded:animate-in data-closed:animate-out data-closed:fade-out-0 data-expanded:fade-in-0 data-closed:slide-out-to-bottom data-expanded:slide-in-from-bottom data-closed:zoom-out-50 data-expanded:zoom-in-50 z-100"
+          class="pointer-events-auto absolute fancy-bg-info! left-1/2 bottom-24 -translate-x-1/2 shadow-black/50 shadow-lg data-expanded:animate-in data-closed:animate-out data-closed:fade-out-0 data-expanded:fade-in-0 data-closed:zoom-out-80 data-expanded:zoom-in-80 z-100"
           data-closed={!show() ? "" : undefined}
           data-expanded={show() ? "" : undefined}
         >

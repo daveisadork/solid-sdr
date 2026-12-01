@@ -1,8 +1,8 @@
 import * as NumberFieldPrimitive from "@kobalte/core/number-field";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import type { Component, ComponentProps, JSX, ValidComponent } from "solid-js";
-import { Show, splitProps } from "solid-js";
-
+import { Show } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 type NumberFieldProps<T extends ValidComponent = "div"> =
@@ -13,24 +13,22 @@ type NumberFieldProps<T extends ValidComponent = "div"> =
 const NumberField = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, NumberFieldProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as NumberFieldProps, [
-    "changeOnWheel",
-  ]);
+  const others = omit(props as NumberFieldProps, "changeOnWheel");
   return (
     <NumberFieldPrimitive.Root
-      changeOnWheel={local.changeOnWheel ?? false}
+      changeOnWheel={props.changeOnWheel ?? false}
       {...others}
     />
   );
 };
 
 const NumberFieldGroup: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class"]);
+  const others = omit(props, "class");
   return (
     <div
       class={cn(
         "relative rounded-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -45,12 +43,12 @@ type NumberFieldLabelProps<T extends ValidComponent = "label"> =
 const NumberFieldLabel = <T extends ValidComponent = "label">(
   props: PolymorphicProps<T, NumberFieldLabelProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as NumberFieldLabelProps, ["class"]);
+  const others = omit(props as NumberFieldLabelProps, "class");
   return (
     <NumberFieldPrimitive.Label
       class={cn(
         "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -65,7 +63,7 @@ type NumberFieldInputProps<T extends ValidComponent = "input"> =
 const NumberFieldInput = <T extends ValidComponent = "input">(
   props: PolymorphicProps<T, NumberFieldInputProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as NumberFieldInputProps, ["class"]);
+  const others = omit(props as NumberFieldInputProps, "class");
   return (
     <NumberFieldPrimitive.Input
       style={{
@@ -73,7 +71,7 @@ const NumberFieldInput = <T extends ValidComponent = "input">(
       }}
       class={cn(
         "flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-invalid:border-error-foreground data-invalid:text-error-foreground",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -89,20 +87,21 @@ type NumberFieldIncrementTriggerProps<T extends ValidComponent = "button"> =
 const NumberFieldIncrementTrigger = <T extends ValidComponent = "button">(
   props: PolymorphicProps<T, NumberFieldIncrementTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(
+  const others = omit(
     props as NumberFieldIncrementTriggerProps,
-    ["class", "children"],
+    "class",
+    "children",
   );
   return (
     <NumberFieldPrimitive.IncrementTrigger
       class={cn(
         "absolute right-1 top-1 inline-flex size-4 items-center justify-center",
-        local.class,
+        props.class,
       )}
       {...others}
     >
       <Show
-        when={local.children}
+        when={props.children}
         fallback={
           <svg
             aria-hidden="true"
@@ -134,20 +133,21 @@ type NumberFieldDecrementTriggerProps<T extends ValidComponent = "button"> =
 const NumberFieldDecrementTrigger = <T extends ValidComponent = "button">(
   props: PolymorphicProps<T, NumberFieldDecrementTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(
+  const others = omit(
     props as NumberFieldDecrementTriggerProps,
-    ["class", "children"],
+    "class",
+    "children",
   );
   return (
     <NumberFieldPrimitive.DecrementTrigger
       class={cn(
         "absolute bottom-1 right-1 inline-flex size-4 items-center justify-center",
-        local.class,
+        props.class,
       )}
       {...others}
     >
       <Show
-        when={local.children}
+        when={props.children}
         fallback={
           <svg
             aria-hidden="true"
@@ -178,12 +178,10 @@ type NumberFieldDescriptionProps<T extends ValidComponent = "div"> =
 const NumberFieldDescription = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, NumberFieldDescriptionProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as NumberFieldDescriptionProps, [
-    "class",
-  ]);
+  const others = omit(props as NumberFieldDescriptionProps, "class");
   return (
     <NumberFieldPrimitive.Description
-      class={cn("text-sm text-muted-foreground", local.class)}
+      class={cn("text-sm text-muted-foreground", props.class)}
       {...others}
     />
   );
@@ -197,12 +195,10 @@ type NumberFieldErrorMessageProps<T extends ValidComponent = "div"> =
 const NumberFieldErrorMessage = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, NumberFieldErrorMessageProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as NumberFieldErrorMessageProps, [
-    "class",
-  ]);
+  const others = omit(props as NumberFieldErrorMessageProps, "class");
   return (
     <NumberFieldPrimitive.ErrorMessage
-      class={cn("text-sm text-error-foreground", local.class)}
+      class={cn("text-sm text-error-foreground", props.class)}
       {...others}
     />
   );

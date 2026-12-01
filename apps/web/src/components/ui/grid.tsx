@@ -1,6 +1,5 @@
 import type { Component, ComponentProps } from "solid-js";
-import { splitProps } from "solid-js";
-import { merge } from "~/lib/solid2";
+import { merge, omit } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -16,23 +15,17 @@ type GridProps = ComponentProps<"div"> & {
 
 const Grid: Component<GridProps> = (rawProps) => {
   const props = merge({ cols: 1 } satisfies GridProps, rawProps);
-  const [local, others] = splitProps(props, [
-    "cols",
-    "colsSm",
-    "colsMd",
-    "colsLg",
-    "class",
-  ]);
+  const others = omit(props, "cols", "colsSm", "colsMd", "colsLg", "class");
 
   return (
     <div
       class={cn(
         "grid",
-        gridCols[local.cols],
-        local.colsSm && gridColsSm[local.colsSm],
-        local.colsMd && gridColsMd[local.colsMd],
-        local.colsLg && gridColsLg[local.colsLg],
-        local.class,
+        gridCols[props.cols],
+        props.colsSm && gridColsSm[props.colsSm],
+        props.colsMd && gridColsMd[props.colsMd],
+        props.colsLg && gridColsLg[props.colsLg],
+        props.class,
       )}
       {...others}
     />
@@ -48,22 +41,16 @@ type ColProps = ComponentProps<"div"> & {
 
 const Col: Component<ColProps> = (rawProps) => {
   const props = merge({ span: 1 as Span }, rawProps);
-  const [local, others] = splitProps(props, [
-    "span",
-    "spanSm",
-    "spanMd",
-    "spanLg",
-    "class",
-  ]);
+  const others = omit(props, "span", "spanSm", "spanMd", "spanLg", "class");
 
   return (
     <div
       class={cn(
-        colSpan[local.span],
-        local.spanSm && colSpanSm[local.spanSm],
-        local.spanMd && colSpanMd[local.spanMd],
-        local.spanLg && colSpanLg[local.spanLg],
-        local.class,
+        colSpan[props.span],
+        props.spanSm && colSpanSm[props.spanSm],
+        props.spanMd && colSpanMd[props.spanMd],
+        props.spanLg && colSpanLg[props.spanLg],
+        props.class,
       )}
       {...others}
     />

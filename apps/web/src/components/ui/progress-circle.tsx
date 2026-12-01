@@ -1,6 +1,5 @@
 import type { Component, ComponentProps } from "solid-js";
-import { splitProps } from "solid-js";
-import { merge } from "~/lib/solid2";
+import { merge, omit } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -24,7 +23,8 @@ type ProgressCircleProps = ComponentProps<"div"> & {
 
 const ProgressCircle: Component<ProgressCircleProps> = (rawProps) => {
   const props = merge({ size: "md" as Size, showAnimation: true }, rawProps);
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     "class",
     "children",
     "value",
@@ -32,11 +32,11 @@ const ProgressCircle: Component<ProgressCircleProps> = (rawProps) => {
     "radius",
     "strokeWidth",
     "showAnimation",
-  ]);
+  );
 
-  const value = () => getLimitedValue(local.value);
-  const radius = () => local.radius ?? sizes[local.size].radius;
-  const strokeWidth = () => local.strokeWidth ?? sizes[local.size].strokeWidth;
+  const value = () => getLimitedValue(props.value);
+  const radius = () => props.radius ?? sizes[props.size].radius;
+  const strokeWidth = () => props.strokeWidth ?? sizes[props.size].strokeWidth;
   const normalizedRadius = () => radius() - strokeWidth() / 2;
   const circumference = () => normalizedRadius() * 2 * Math.PI;
   const strokeDashoffset = () => (value() / 100) * circumference();
@@ -44,7 +44,7 @@ const ProgressCircle: Component<ProgressCircleProps> = (rawProps) => {
 
   return (
     <div
-      class={cn("flex flex-col items-center justify-center", local.class)}
+      class={cn("flex flex-col items-center justify-center", props.class)}
       {...others}
     >
       <svg
@@ -77,14 +77,14 @@ const ProgressCircle: Component<ProgressCircleProps> = (rawProps) => {
             stroke-linecap="round"
             class={cn(
               "stroke-primary transition-colors ease-linear",
-              local.showAnimation
+              props.showAnimation
                 ? "transition-all duration-300 ease-in-out"
                 : "",
             )}
           />
         ) : null}
       </svg>
-      <div class={cn("absolute flex")}>{local.children}</div>
+      <div class={cn("absolute flex")}>{props.children}</div>
     </div>
   );
 };

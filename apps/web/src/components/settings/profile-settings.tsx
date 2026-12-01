@@ -2,15 +2,9 @@ import type * as DialogPrimitive from "@kobalte/core/dialog";
 import { createDisclosureState } from "@kobalte/core/primitives/create-disclosure-state";
 import { RadioGroup } from "@kobalte/core/radio-group";
 import type { Radio } from "@repo/flexlib";
-import {
-  createEffect,
-  createSignal,
-  For,
-  type JSX,
-  Show,
-  splitProps,
-} from "solid-js";
+import { createEffect, createSignal, For, type JSX, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
+import { omit } from "~/lib/solid2";
 import MaterialSymbolsDelete from "~icons/material-symbols/delete";
 import MaterialSymbolsDeviceReset from "~icons/material-symbols/device-reset";
 import MaterialSymbolsSave from "~icons/material-symbols/save";
@@ -52,19 +46,20 @@ export function CreateProfileDialog(
     children?: JSX.Element;
   },
 ) {
-  const [local, rest] = splitProps(props, [
+  const rest = omit(
+    props,
     "children",
     "defaultOpen",
     "kind",
     "onOpenChange",
     "open",
     "radio",
-  ]);
+  );
   const [name, setName] = createSignal("");
   const disclosureState = createDisclosureState({
-    open: () => local.open,
-    defaultOpen: () => local.defaultOpen,
-    onOpenChange: (isOpen) => local.onOpenChange?.(isOpen),
+    open: () => props.open,
+    defaultOpen: () => props.defaultOpen,
+    onOpenChange: (isOpen) => props.onOpenChange?.(isOpen),
   });
 
   createEffect(() => {
@@ -77,7 +72,7 @@ export function CreateProfileDialog(
       onOpenChange={disclosureState.setIsOpen}
       {...rest}
     >
-      {local.children}
+      {props.children}
       <DialogContent
         as="form"
         onSubmit={(event) => {
@@ -91,9 +86,9 @@ export function CreateProfileDialog(
               mic: "createMicProfile",
               cw: "createCwProfile",
             } as const
-          )[local.kind];
+          )[props.kind];
 
-          local.radio[method](profileName)
+          props.radio[method](profileName)
             .then(() => {
               disclosureState.setIsOpen(false);
             })

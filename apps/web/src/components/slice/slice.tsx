@@ -10,7 +10,6 @@ import {
   createSignal,
   onCleanup,
   Show,
-  splitProps,
 } from "solid-js";
 import { createStore } from "solid-js/store";
 import { Portal } from "solid-js/web";
@@ -27,6 +26,7 @@ import useFlexRadio, {
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
+import { omit } from "~/lib/solid2";
 import { ceilToDevicePixels, cn } from "~/lib/utils";
 import SplitIcon from "~icons/material-symbols/split-scene-left-outline";
 import SwapIcon from "~icons/material-symbols/swap-horiz";
@@ -41,13 +41,13 @@ import { RitControls } from "./controls/rit-controls";
 import { SliceSettings } from "./controls/slice-settings";
 
 const Triangle: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class", "style"]);
+  const others = omit(props, "class", "style");
   return (
     <div
-      class={cn("h-1.5 aspect-[2]", local.class)}
+      class={cn("h-1.5 aspect-[2]", props.class)}
       style={{
         "clip-path": "polygon(50% 100%,100% 0,0 0)",
-        ...(local.style as JSX.CSSProperties),
+        ...(props.style as JSX.CSSProperties),
       }}
       {...others}
     />

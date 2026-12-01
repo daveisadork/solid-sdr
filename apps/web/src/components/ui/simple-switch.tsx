@@ -1,4 +1,5 @@
-import { type ComponentProps, type JSX, Show, splitProps } from "solid-js";
+import { type ComponentProps, type JSX, Show } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "../../lib/utils";
 import {
   Switch,
@@ -20,33 +21,34 @@ type SimpleSwitchProps = ComponentProps<typeof Switch> & {
 };
 
 export const SimpleSwitch = (props: SimpleSwitchProps) => {
-  const [local, switchProps] = splitProps(props, [
+  const switchProps = omit(
+    props,
     "class",
     "description",
     "label",
     "tooltip",
     "tooltipProps",
-  ]);
+  );
 
   return (
-    <Tooltip {...local.tooltipProps}>
+    <Tooltip {...props.tooltipProps}>
       <TooltipTrigger
         as={Switch}
-        class={cn("flex flex-col", local.class)}
+        class={cn("flex flex-col", props.class)}
         {...switchProps}
       >
         <div class="flex items-center justify-between gap-2">
-          <SwitchLabel class="grow">{local.label}</SwitchLabel>
+          <SwitchLabel class="grow">{props.label}</SwitchLabel>
           <SwitchControl class="origin-right scale-75">
             <SwitchThumb />
           </SwitchControl>
         </div>
-        <Show when={local.description}>
-          <SwitchDescription>{local.description}</SwitchDescription>
+        <Show when={props.description}>
+          <SwitchDescription>{props.description}</SwitchDescription>
         </Show>
       </TooltipTrigger>
-      <Show when={local.tooltip}>
-        <TooltipContent>{local.tooltip}</TooltipContent>
+      <Show when={props.tooltip}>
+        <TooltipContent>{props.tooltip}</TooltipContent>
       </Show>
     </Tooltip>
   );

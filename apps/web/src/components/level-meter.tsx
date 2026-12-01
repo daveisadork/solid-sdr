@@ -6,11 +6,11 @@ import {
   For,
   onCleanup,
   Show,
-  splitProps,
   type ValidComponent,
 } from "solid-js";
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const S9 = -73;
@@ -59,13 +59,14 @@ type LevelMeterProps<T extends ValidComponent = "div"> =
 export const LevelMeter = <T extends ValidComponent = "div">(
   props: LevelMeterProps<T>,
 ) => {
-  const [local, rest] = splitProps(props, [
+  const rest = omit(
+    props,
     "class",
     "meter",
     "compressionThreshold",
     "compressionFactor",
     "labelStyle",
-  ]);
+  );
   const { preferences, setPreferences } = usePreferences();
   const [peakValue, setPeakValue] = createSignal(-133);
 
@@ -73,7 +74,7 @@ export const LevelMeter = <T extends ValidComponent = "div">(
   const { radio } = useFlexRadio();
 
   createEffect(() => {
-    const id = local.meter?.id;
+    const id = props.meter?.id;
     if (id === undefined) return;
     const sub = radio()
       ?.meter(id)
@@ -82,8 +83,8 @@ export const LevelMeter = <T extends ValidComponent = "div">(
   });
 
   const scaleMeterValue = createMemo(() => {
-    const compressionFactor = local.compressionFactor;
-    const compressionThreshold = local.compressionThreshold;
+    const compressionFactor = props.compressionFactor;
+    const compressionThreshold = props.compressionThreshold;
     if (
       compressionFactor === undefined ||
       compressionFactor === 1 ||
@@ -99,8 +100,8 @@ export const LevelMeter = <T extends ValidComponent = "div">(
   });
 
   const unscaleMeterValue = createMemo(() => {
-    const compressionFactor = local.compressionFactor;
-    const compressionThreshold = local.compressionThreshold;
+    const compressionFactor = props.compressionFactor;
+    const compressionThreshold = props.compressionThreshold;
     if (
       compressionFactor === undefined ||
       compressionFactor === 1 ||
@@ -118,7 +119,7 @@ export const LevelMeter = <T extends ValidComponent = "div">(
   const getValueLabel = createMemo(
     (): MeterPrimitive.MeterRootOptions["getValueLabel"] => {
       const unscale = unscaleMeterValue();
-      switch (local.labelStyle) {
+      switch (props.labelStyle) {
         case "none":
           // label element is not rendered for "none"; value is never shown
           return () => "";
@@ -147,7 +148,7 @@ export const LevelMeter = <T extends ValidComponent = "div">(
     <MeterPrimitive.Root
       class={cn(
         "relative flex gap-1 w-full items-center select-none cursor-default",
-        local.class,
+        props.class,
       )}
       value={scaleMeterValue()(value() ?? -133)}
       minValue={-133} // This would actually be 6dB below S0
@@ -203,7 +204,7 @@ export const LevelMeter = <T extends ValidComponent = "div">(
           </For>
         </div>
       </div>
-      <Show when={local.labelStyle !== "none"}>
+      <Show when={props.labelStyle !== "none"}>
         <MeterPrimitive.ValueLabel class="font-medium text-xs/tight whitespace-pre textbox-edge-cap-alphabetic textbox-trim-both" />
       </Show>
     </MeterPrimitive.Root>

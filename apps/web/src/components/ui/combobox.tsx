@@ -2,7 +2,8 @@ import * as ComboboxPrimitive from "@kobalte/core/combobox";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { cva } from "class-variance-authority";
 import type { JSX, ValidComponent } from "solid-js";
-import { Show, splitProps } from "solid-js";
+import { Show } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const Combobox = ComboboxPrimitive.Root;
@@ -19,12 +20,12 @@ type ComboboxItemProps<T extends ValidComponent = "li"> =
 const ComboboxItem = <T extends ValidComponent = "li">(
   props: PolymorphicProps<T, ComboboxItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxItemProps, ["class"]);
+  const others = omit(props as ComboboxItemProps, "class");
   return (
     <ComboboxPrimitive.Item
       class={cn(
         "relative flex cursor-default select-none items-center justify-between rounded-sm px-2 py-1.5 text-sm outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -39,13 +40,11 @@ type ComboboxItemIndicatorProps<T extends ValidComponent = "div"> =
 const ComboboxItemIndicator = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, ComboboxItemIndicatorProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxItemIndicatorProps, [
-    "children",
-  ]);
+  const others = omit(props as ComboboxItemIndicatorProps, "children");
   return (
     <ComboboxPrimitive.ItemIndicator {...others}>
       <Show
-        when={local.children}
+        when={props.children}
         fallback={
           <svg
             aria-hidden="true"
@@ -74,12 +73,12 @@ type ComboboxSectionProps<T extends ValidComponent = "li"> =
 const ComboboxSection = <T extends ValidComponent = "li">(
   props: PolymorphicProps<T, ComboboxSectionProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxSectionProps, ["class"]);
+  const others = omit(props as ComboboxSectionProps, "class");
   return (
     <ComboboxPrimitive.Section
       class={cn(
         "overflow-hidden p-1 px-2 py-1.5 text-xs font-medium text-muted-foreground ",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -96,14 +95,12 @@ type ComboboxControlProps<
 const ComboboxControl = <T, U extends ValidComponent = "div">(
   props: PolymorphicProps<U, ComboboxControlProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxControlProps<T>, [
-    "class",
-  ]);
+  const others = omit(props as ComboboxControlProps<T>, "class");
   return (
     <ComboboxPrimitive.Control
       class={cn(
         "flex h-10 items-center rounded-md border border-input px-3",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -116,12 +113,12 @@ type ComboboxInputProps<T extends ValidComponent = "input"> =
 const ComboboxInput = <T extends ValidComponent = "input">(
   props: PolymorphicProps<T, ComboboxInputProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxInputProps, ["class"]);
+  const others = omit(props as ComboboxInputProps, "class");
   return (
     <ComboboxPrimitive.Input
       class={cn(
         "flex size-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -137,18 +134,15 @@ type ComboboxTriggerProps<T extends ValidComponent = "button"> =
 const ComboboxTrigger = <T extends ValidComponent = "button">(
   props: PolymorphicProps<T, ComboboxTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxTriggerProps, [
-    "class",
-    "children",
-  ]);
+  const others = omit(props as ComboboxTriggerProps, "class", "children");
   return (
     <ComboboxPrimitive.Trigger
-      class={cn("size-4 opacity-50", local.class)}
+      class={cn("size-4 opacity-50", props.class)}
       {...others}
     >
       <ComboboxPrimitive.Icon>
         <Show
-          when={local.children}
+          when={props.children}
           fallback={
             <svg
               aria-hidden="true"
@@ -179,13 +173,13 @@ type ComboboxContentProps<T extends ValidComponent = "div"> =
 const ComboboxContent = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, ComboboxContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxContentProps, ["class"]);
+  const others = omit(props as ComboboxContentProps, "class");
   return (
     <ComboboxPrimitive.Portal>
       <ComboboxPrimitive.Content
         class={cn(
           "relative z-50 min-w-32 overflow-hidden rounded-md border fancy-bg-popover text-popover-foreground shadow-md animate-in fade-in-80 max-h-(--kb-popper-content-available-height)",
-          local.class,
+          props.class,
         )}
         {...others}
       >
@@ -219,10 +213,10 @@ type ComboboxLabelProps<T extends ValidComponent = "label"> =
 const ComboboxLabel = <T extends ValidComponent = "label">(
   props: PolymorphicProps<T, ComboboxLabelProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxLabelProps, ["class"]);
+  const others = omit(props as ComboboxLabelProps, "class");
   return (
     <ComboboxPrimitive.Label
-      class={cn(labelVariants(), local.class)}
+      class={cn(labelVariants(), props.class)}
       {...others}
     />
   );

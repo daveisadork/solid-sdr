@@ -70,7 +70,8 @@ export function onSettled(
 
 export const merge = mergeProps;
 
-export function omit<T extends Record<string, unknown>, K extends keyof T>(
+// biome-ignore lint/suspicious/noExplicitAny: matches splitProps; interface props lack index signatures
+export function omit<T extends Record<any, any>, K extends keyof T>(
   props: T,
   ...keys: K[]
 ) {

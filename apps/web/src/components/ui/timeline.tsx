@@ -1,12 +1,6 @@
 import type { ComponentProps, ParentComponent } from "solid-js";
-import {
-  type Component,
-  For,
-  type JSXElement,
-  Show,
-  splitProps,
-} from "solid-js";
-import { merge } from "~/lib/solid2";
+import { type Component, For, type JSXElement, Show } from "solid-js";
+import { merge, omit } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -74,7 +68,8 @@ export type TimelineItemProps = {
 };
 
 const TimelineItem: Component<TimelineItemProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     "class",
     "bullet",
     "description",
@@ -84,30 +79,30 @@ const TimelineItem: Component<TimelineItemProps> = (props) => {
     "isActiveBullet",
     "bulletSize",
     "lineSize",
-  ]);
+  );
   return (
     <li
       class={cn(
         "relative border-l pb-8 pl-8",
-        local.isLast && "border-l-transparent pb-0",
-        local.isActive && !local.isLast && "border-l-primary",
-        local.class,
+        props.isLast && "border-l-transparent pb-0",
+        props.isActive && !props.isLast && "border-l-primary",
+        props.class,
       )}
       style={{
-        "border-left-width": `${local.lineSize}px`,
+        "border-left-width": `${props.lineSize}px`,
       }}
       {...others}
     >
       <TimelineItemBullet
-        lineSize={local.lineSize}
-        bulletSize={local.bulletSize}
-        isActive={local.isActiveBullet}
+        lineSize={props.lineSize}
+        bulletSize={props.bulletSize}
+        isActive={props.isActiveBullet}
       >
-        {local.bullet}
+        {props.bullet}
       </TimelineItemBullet>
-      <TimelineItemTitle>{local.title}</TimelineItemTitle>
-      <Show when={local.description}>
-        <TimelineItemDescription>{local.description}</TimelineItemDescription>
+      <TimelineItemTitle>{props.title}</TimelineItemTitle>
+      <Show when={props.description}>
+        <TimelineItemDescription>{props.description}</TimelineItemDescription>
       </Show>
     </li>
   );
@@ -149,10 +144,10 @@ const TimelineItemTitle: ParentComponent = (props) => {
 };
 
 const TimelineItemDescription: Component<ComponentProps<"p">> = (props) => {
-  const [local, others] = splitProps(props, ["class", "children"]);
+  const others = omit(props, "class", "children");
   return (
-    <p class={cn("text-sm text-muted-foreground", local.class)} {...others}>
-      {local.children}
+    <p class={cn("text-sm text-muted-foreground", props.class)} {...others}>
+      {props.children}
     </p>
   );
 };

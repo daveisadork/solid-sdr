@@ -10,7 +10,6 @@ import {
   For,
   type JSX,
   Show,
-  splitProps,
   type ValidComponent,
 } from "solid-js";
 import { createStore } from "solid-js/store";
@@ -18,6 +17,7 @@ import { useControls } from "~/context/controls";
 import useFlexRadio from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
+import { omit } from "~/lib/solid2";
 import {
   cn,
   frequencyToLabel,
@@ -63,7 +63,7 @@ type PanafallButtonProps<T extends ValidComponent = "button"> = ComponentProps<
   };
 
 export function PanafallButton(props: PanafallButtonProps) {
-  const [local, others] = splitProps(props, ["class", "tooltip"]);
+  const others = omit(props, "class", "tooltip");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -72,12 +72,12 @@ export function PanafallButton(props: PanafallButtonProps) {
         variant="ghost"
         class={cn(
           "aspect-square fancy-bg-background size-control pointer-coarse:border pointer-coarse:[&_svg]:size-6",
-          local.class,
+          props.class,
         )}
         {...others}
       />
-      <Show when={local.tooltip}>
-        <TooltipContent>{local.tooltip}</TooltipContent>
+      <Show when={props.tooltip}>
+        <TooltipContent>{props.tooltip}</TooltipContent>
       </Show>
     </Tooltip>
   );
@@ -90,7 +90,7 @@ type PanafallToggleButtonProps = ComponentProps<typeof TooltipTrigger> &
   };
 
 export function PanafallToggleButton(props: PanafallToggleButtonProps) {
-  const [local, others] = splitProps(props, ["class", "tooltip"]);
+  const others = omit(props, "class", "tooltip");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -99,12 +99,12 @@ export function PanafallToggleButton(props: PanafallToggleButtonProps) {
         variant="ghost"
         class={cn(
           "aspect-square size-control pointer-coarse:border fancy-bg-background data-pressed:fancy-bg-primary data-pressed:text-primary-foreground pointer-coarse:text-xl",
-          local.class,
+          props.class,
         )}
         {...others}
       />
-      <Show when={local.tooltip}>
-        <TooltipContent>{local.tooltip}</TooltipContent>
+      <Show when={props.tooltip}>
+        <TooltipContent>{props.tooltip}</TooltipContent>
       </Show>
     </Tooltip>
   );

@@ -1,9 +1,10 @@
 import type { PolymorphicProps } from "@kobalte/core";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { SliceController } from "@repo/flexlib";
-import { splitProps, type ValidComponent } from "solid-js";
+import type { ValidComponent } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import type { SliceState } from "~/context/flexradio";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import MdiLock from "~icons/material-symbols/lock-open-circle-outline";
 import MdiClose from "~icons/mdi/close-circle-outline";
@@ -21,42 +22,42 @@ export const ExtraSliceControls = <T extends ValidComponent = "div">(
     }
   >,
 ) => {
-  const [local, others] = splitProps(props, ["slice", "controller", "class"]);
+  const others = omit(props, "slice", "controller", "class");
 
   return (
     <div
       class={cn(
         "grid grid-rows-4 py-1 gap-1 opacity-75 [&_svg]:pointer-events-none [&_svg]:h-full *:aspect-square",
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      <ToggleButton onChange={() => local.controller.close()}>
+      <ToggleButton onChange={() => props.controller.close()}>
         <MdiClose />
       </ToggleButton>
       <ToggleButton
         class="data-pressed:text-yellow-500"
         pressed={props.slice.isLocked}
-        onChange={(pressed) => local.controller.setLocked(pressed)}
+        onChange={(pressed) => props.controller.setLocked(pressed)}
       >
         <MdiLock />
       </ToggleButton>
       <ToggleButton
         class="data-pressed:text-red-500"
-        pressed={local.slice.recordingEnabled}
-        onChange={(pressed) => local.controller.setRecordingEnabled(pressed)}
+        pressed={props.slice.recordingEnabled}
+        onChange={(pressed) => props.controller.setRecordingEnabled(pressed)}
       >
         <Dynamic
-          component={local.slice.recordingEnabled ? MdiStop : MdiRecord}
+          component={props.slice.recordingEnabled ? MdiStop : MdiRecord}
         />
       </ToggleButton>
       <ToggleButton
         class="data-pressed:text-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
-        pressed={local.slice.playbackEnabled}
-        disabled={!local.slice.playbackAvailable}
-        onChange={(pressed) => local.controller.setPlaybackEnabled(pressed)}
+        pressed={props.slice.playbackEnabled}
+        disabled={!props.slice.playbackAvailable}
+        onChange={(pressed) => props.controller.setPlaybackEnabled(pressed)}
       >
-        <Dynamic component={local.slice.playbackEnabled ? MdiStop : MdiPlay} />
+        <Dynamic component={props.slice.playbackEnabled ? MdiStop : MdiPlay} />
       </ToggleButton>
     </div>
   );

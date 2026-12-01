@@ -12,7 +12,6 @@ import {
   type JSX,
   type Setter,
   Show,
-  splitProps,
 } from "solid-js";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -26,6 +25,7 @@ import {
 } from "~/components/ui/table";
 import useFlexRadio, { type MemoryState } from "~/context/flexradio";
 import { toneValues } from "~/lib/fm-tones";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import IcBaselinePlayCircleOutline from "~icons/ic/baseline-play-circle-outline";
 import { ConfirmButton } from "../ui/confirm-button";
@@ -63,9 +63,9 @@ const TextFieldCell = (
     class?: JSX.ElementClass | undefined;
   },
 ) => {
-  const [local, others] = splitProps(props, ["class"]);
+  const others = omit(props, "class");
   return (
-    <TextFieldPrimitive.Root class={cn("flex", local.class)} {...others}>
+    <TextFieldPrimitive.Root class={cn("flex", props.class)} {...others}>
       <TextFieldPrimitive.Input class="field-sizing-content min-w-full px-1" />
     </TextFieldPrimitive.Root>
   );
@@ -76,10 +76,10 @@ const NumberFieldCell = (
     class?: JSX.ElementClass | undefined;
   },
 ) => {
-  const [local, others] = splitProps(props, ["class", "onRawValueChange"]);
+  const others = omit(props, "class", "onRawValueChange");
   return (
     <NumberFieldPrimitive.Root
-      class={cn("flex", local.class)}
+      class={cn("flex", props.class)}
       format={false}
       changeOnWheel={false}
       {...others}
@@ -87,7 +87,7 @@ const NumberFieldCell = (
       // rawValue change; only forward values that differ from the prop.
       onRawValueChange={(value) => {
         if (Number.isNaN(value) || value === props.rawValue) return;
-        local.onRawValueChange?.(value);
+        props.onRawValueChange?.(value);
       }}
     >
       <NumberFieldPrimitive.Input

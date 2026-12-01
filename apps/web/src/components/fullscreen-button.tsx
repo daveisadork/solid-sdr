@@ -6,10 +6,10 @@ import {
   createEffect,
   createSignal,
   Show,
-  splitProps,
   type ValidComponent,
 } from "solid-js";
 import { Dynamic } from "solid-js/web";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import Fullscreen from "~icons/material-symbols/fullscreen";
 import FullscreenExit from "~icons/material-symbols/fullscreen-exit";
@@ -21,7 +21,7 @@ type FullscreenButtonProps<T extends ValidComponent = "button"> =
   };
 
 export function FullscreenButton(props: FullscreenButtonProps) {
-  const [local, others] = splitProps(props, ["class"]);
+  const others = omit(props, "class");
   const [fs, setFullscreen] = createSignal(false);
   const fullscreen = createFullscreen(document.documentElement, fs, {
     navigationUI: "hide",
@@ -38,7 +38,7 @@ export function FullscreenButton(props: FullscreenButtonProps) {
         <TooltipTrigger
           as={ToggleButton<"button">}
           {...others}
-          class={cn("aspect-square size-control", local.class)}
+          class={cn("aspect-square size-control", props.class)}
           aria-label={label()}
           pressed={fullscreen()}
           onChange={setFullscreen}

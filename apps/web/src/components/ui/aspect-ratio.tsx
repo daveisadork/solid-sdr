@@ -1,18 +1,17 @@
 import type { Component, ComponentProps } from "solid-js";
-import { splitProps } from "solid-js";
-import { merge } from "~/lib/solid2";
+import { merge, omit } from "~/lib/solid2";
 
 type AspectRatioProps = ComponentProps<"div"> & { ratio?: number };
 
 const AspectRatio: Component<AspectRatioProps> = (rawProps) => {
   const props = merge({ ratio: 1 / 1 }, rawProps);
-  const [local, others] = splitProps(props, ["ratio"]);
+  const others = omit(props, "ratio");
   return (
     <div
       style={{
         position: "relative",
         width: "100%",
-        "padding-bottom": `${100 / local.ratio}%`,
+        "padding-bottom": `${100 / props.ratio}%`,
       }}
     >
       <div

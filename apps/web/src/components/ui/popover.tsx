@@ -1,8 +1,7 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as PopoverPrimitive from "@kobalte/core/popover";
 import type { Component, JSX, ValidComponent } from "solid-js";
-import { splitProps } from "solid-js";
-
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const PopoverTrigger = PopoverPrimitive.Trigger;
@@ -18,19 +17,16 @@ type PopoverCloseButtonProps<T extends ValidComponent = "button"> =
 const PopoverCloseButton = <T extends ValidComponent = "button">(
   props: PolymorphicProps<T, PopoverCloseButtonProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as PopoverCloseButtonProps, [
-    "children",
-    "class",
-  ]);
+  const others = omit(props as PopoverCloseButtonProps, "children", "class");
   return (
     <PopoverPrimitive.CloseButton
       class={cn(
         "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none",
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      {local.children ?? (
+      {props.children ?? (
         <>
           <svg
             aria-hidden="true"
@@ -63,13 +59,13 @@ type PopoverContentProps<T extends ValidComponent = "div"> =
 const PopoverContent = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, PopoverContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as PopoverContentProps, ["class"]);
+  const others = omit(props as PopoverContentProps, "class");
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         class={cn(
           "text-sm z-50 w-72 origin-(--kb-popover-content-transform-origin) max-h-(--kb-popper-content-available-height) overflow-x-auto rounded-md border fancy-bg-popover p-4 text-popover-foreground shadow-md outline-none data-expanded:animate-in data-closed:animate-out data-closed:fade-out-0 data-expanded:fade-in-0 data-closed:zoom-out-95 data-expanded:zoom-in-95",
-          local.class,
+          props.class,
         )}
         {...others}
       />

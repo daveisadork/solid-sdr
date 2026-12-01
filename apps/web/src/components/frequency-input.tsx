@@ -1,10 +1,5 @@
-import {
-  type Component,
-  createEffect,
-  createSignal,
-  type JSX,
-  splitProps,
-} from "solid-js";
+import { type Component, createEffect, createSignal, type JSX } from "solid-js";
+import { omit } from "~/lib/solid2";
 
 type FrequencyInputProps = Omit<
   JSX.InputHTMLAttributes<HTMLInputElement>,
@@ -84,17 +79,18 @@ const digitIndexToCaretPosition = (
 };
 
 export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     "valueHz",
     "onCommit",
     "onAbort",
     "class",
     "classList",
-  ]);
+  );
 
   const [editing, setEditing] = createSignal(false);
   const [digitString, setDigitString] = createSignal(
-    canonicalDigitsFromHz(local.valueHz),
+    canonicalDigitsFromHz(props.valueHz),
   );
 
   let baselineHz = Number.parseInt(digitString(), 10) || 0;
@@ -137,7 +133,7 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
       return;
     }
     try {
-      await local.onCommit?.(targetHz);
+      await props.onCommit?.(targetHz);
       baselineHz = targetHz;
       setDigitString(canonicalDigitsFromHz(targetHz));
     } catch {
@@ -248,7 +244,7 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
     cancelCommit = true;
     updateDigits(String(baselineHz), digitString().length, input);
     queueMicrotask(() => input.blur());
-    local.onAbort?.();
+    props.onAbort?.();
   };
 
   const handleDot = (input: HTMLInputElement) => {
@@ -371,7 +367,7 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
   };
 
   const valueHzEffect = () => {
-    const hz = Math.max(0, Math.round(local.valueHz ?? 0));
+    const hz = Math.max(0, Math.round(props.valueHz ?? 0));
     if (editing()) {
       return;
     }
@@ -390,8 +386,8 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
       inputMode="numeric"
       autocomplete="off"
       spellcheck={false}
-      class={local.class}
-      classList={local.classList}
+      class={props.class}
+      classList={props.classList}
       onKeyDown={onKeyDown}
       onFocus={handleFocus}
       onBlur={handleBlur}

@@ -9,8 +9,8 @@ import type {
   JSX,
   ValidComponent,
 } from "solid-js";
-import { createContext, Show, splitProps, useContext } from "solid-js";
-
+import { createContext, Show, useContext } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const DialogContext = createContext<{
@@ -25,10 +25,10 @@ type DialogProps = DialogPrimitive.DialogRootProps & {
 };
 
 const Dialog: Component<DialogProps> = (props) => {
-  const [local, rest] = splitProps(props, ["variant"]);
+  const rest = omit(props, "variant");
   const isSm = createMediaQuery("(min-width: 40rem)");
   const isSheet = () => {
-    const variant = local.variant ?? "auto";
+    const variant = props.variant ?? "auto";
     return variant === "sheet" || (variant === "auto" && !isSm());
   };
 
@@ -62,11 +62,11 @@ type DialogPortalProps = DialogPrimitive.DialogPortalProps &
   VariantProps<typeof portalVariants>;
 
 const DialogPortal: Component<DialogPortalProps> = (props) => {
-  const [local, rest] = splitProps(props, ["position", "children"]);
+  const rest = omit(props, "position", "children");
   return (
     <DialogPrimitive.Portal {...rest}>
-      <div class={portalVariants({ position: local.position })}>
-        {local.children}
+      <div class={portalVariants({ position: props.position })}>
+        {props.children}
       </div>
     </DialogPrimitive.Portal>
   );
@@ -78,7 +78,7 @@ type DialogOverlayProps<T extends ValidComponent = "div"> =
 const DialogOverlay = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, DialogOverlayProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DialogOverlayProps, ["class"]);
+  const rest = omit(props as DialogOverlayProps, "class");
   return (
     <DialogPrimitive.Overlay
       class={cn(
@@ -129,12 +129,13 @@ type DialogContentProps<T extends ValidComponent = "div"> =
 const DialogContent = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, DialogContentProps<T>>,
 ) => {
-  const [local, rest] = splitProps(props as DialogContentProps, [
+  const rest = omit(
+    props as DialogContentProps,
     "position",
     "class",
     "children",
     "hideOverlay",
-  ]);
+  );
   const { isSheet } = useContext(DialogContext);
   const ctx = DialogPrimitive.useDialogContext();
 
@@ -155,13 +156,13 @@ const DialogContent = <T extends ValidComponent = "div">(
 
   const position = () => {
     if (!isSheet()) return "center";
-    return local.position && local.position !== "center"
-      ? local.position
+    return props.position && props.position !== "center"
+      ? props.position
       : "bottom";
   };
   return (
     <DialogPortal position={position()}>
-      <Show when={!local.hideOverlay}>
+      <Show when={!props.hideOverlay}>
         <DialogOverlay />
       </Show>
       <DialogPrimitive.Content
@@ -174,7 +175,7 @@ const DialogContent = <T extends ValidComponent = "div">(
             variant: isSheet() ? "sheet" : "dialog",
             position: position(),
           }),
-          local.class,
+          props.class,
         )}
         {...rest}
       >
@@ -182,7 +183,7 @@ const DialogContent = <T extends ValidComponent = "div">(
           class="flex flex-col flex-1 p-4 gap-4 min-h-0 overflow-y-auto"
           style={{ "scrollbar-width": "thin" }}
         >
-          {local.children}
+          {props.children}
         </div>
         <DialogPrimitive.CloseButton class="absolute z-20 right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-expanded:bg-accent data-expanded:text-muted-foreground">
           <svg
@@ -209,14 +210,14 @@ const DialogContent = <T extends ValidComponent = "div">(
 const DialogHeader: Component<
   ComponentProps<"div"> & { sticky?: boolean | undefined }
 > = (props) => {
-  const [local, rest] = splitProps(props, ["class", "sticky"]);
-  const sticky = () => local.sticky ?? true;
+  const rest = omit(props, "class", "sticky");
+  const sticky = () => props.sticky ?? true;
   return (
     <div
       class={cn(
         "sticky flex flex-col space-y-1.5 text-center sm:text-left left-0",
         sticky() && "-m-4 p-4 z-10 -top-4 -left-4 fancy-bg-background",
-        local.class,
+        props.class,
       )}
       {...rest}
     />
@@ -226,13 +227,13 @@ const DialogHeader: Component<
 const DialogFooter: Component<
   ComponentProps<"div"> & { sticky?: boolean | undefined }
 > = (props) => {
-  const [local, rest] = splitProps(props, ["class", "sticky"]);
+  const rest = omit(props, "class", "sticky");
   return (
     <div
       class={cn(
         "sticky flex flex-col-reverse sm:flex-row sm:justify-end gap-2 left-0",
-        local.sticky && "-m-4 p-4 -bottom-4 -left-4 fancy-bg-background",
-        local.class,
+        props.sticky && "-m-4 p-4 -bottom-4 -left-4 fancy-bg-background",
+        props.class,
       )}
       {...rest}
     />
@@ -247,7 +248,7 @@ type DialogTitleProps<T extends ValidComponent = "h2"> =
 const DialogTitle = <T extends ValidComponent = "h2">(
   props: PolymorphicProps<T, DialogTitleProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DialogTitleProps, ["class"]);
+  const rest = omit(props as DialogTitleProps, "class");
   return (
     <DialogPrimitive.Title
       class={cn(
@@ -267,7 +268,7 @@ type DialogDescriptionProps<T extends ValidComponent = "p"> =
 const DialogDescription = <T extends ValidComponent = "p">(
   props: PolymorphicProps<T, DialogDescriptionProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DialogDescriptionProps, ["class"]);
+  const rest = omit(props as DialogDescriptionProps, "class");
   return (
     <DialogPrimitive.Description
       class={cn("text-sm text-muted-foreground", props.class)}

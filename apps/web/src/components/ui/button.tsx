@@ -3,8 +3,7 @@ import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import type { JSX, ValidComponent } from "solid-js";
-import { splitProps } from "solid-js";
-
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const buttonVariants = cva(
@@ -68,16 +67,12 @@ type ButtonProps<T extends ValidComponent = "button"> =
 const Button = <T extends ValidComponent = "button">(
   props: PolymorphicProps<T, ButtonProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ButtonProps, [
-    "variant",
-    "size",
-    "class",
-  ]);
+  const others = omit(props as ButtonProps, "variant", "size", "class");
   return (
     <ButtonPrimitive.Root
       class={cn(
-        buttonVariants({ variant: local.variant, size: local.size }),
-        local.class,
+        buttonVariants({ variant: props.variant, size: props.size }),
+        props.class,
       )}
       {...others}
     />

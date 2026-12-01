@@ -1,9 +1,9 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as ProgressPrimitive from "@kobalte/core/progress";
 import type { Component, JSX, ValidComponent } from "solid-js";
-import { splitProps } from "solid-js";
 
 import { Label } from "~/components/ui/label";
+import { omit } from "~/lib/solid2";
 
 type ProgressRootProps<T extends ValidComponent = "div"> =
   ProgressPrimitive.ProgressRootProps<T> & { children?: JSX.Element };
@@ -11,10 +11,10 @@ type ProgressRootProps<T extends ValidComponent = "div"> =
 const Progress = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, ProgressRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ProgressRootProps, ["children"]);
+  const others = omit(props as ProgressRootProps, "children");
   return (
     <ProgressPrimitive.Root {...others}>
-      {local.children}
+      {props.children}
       <ProgressPrimitive.Track class="relative h-2 w-full overflow-hidden rounded-full bg-input">
         <ProgressPrimitive.Fill class="h-full w-(--kb-progress-fill-width) flex-1 bg-primary" />
       </ProgressPrimitive.Track>

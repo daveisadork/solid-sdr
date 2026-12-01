@@ -5,7 +5,6 @@ import { debounce } from "@solid-primitives/scheduled";
 import {
   batch,
   type ComponentProps,
-  createEffect,
   createSignal,
   For,
   type JSX,
@@ -17,7 +16,7 @@ import { useControls } from "~/context/controls";
 import useFlexRadio from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
-import { omit } from "~/lib/solid2";
+import { createEffect, omit } from "~/lib/solid2";
 import {
   cn,
   frequencyToLabel,
@@ -152,25 +151,17 @@ export function Panafall(props: { index: number }) {
   const { dispatch } = useControls();
 
   createEffect(
-    (lastSize: { width: number; height: number }) => {
-      if (
-        windowSize.width !== lastSize.width ||
-        windowSize.height !== lastSize.height
-      ) {
-        batch(() => {
-          setDragState({
-            down: false,
-            dragging: false,
-            downX: 0,
-            originX: 0,
-            originFreq: 0,
-          });
-          setDragOffset(0);
-        });
-      }
-      return { ...windowSize };
+    () => [windowSize.width, windowSize.height],
+    () => {
+      setDragState({
+        down: false,
+        dragging: false,
+        downX: 0,
+        originX: 0,
+        originFreq: 0,
+      });
+      setDragOffset(0);
     },
-    { width: 0, height: 0 },
   );
 
   const _setPanCenter = (newCenter: number) => {
@@ -307,18 +298,17 @@ export function Panafall(props: { index: number }) {
     });
   };
 
-  createEffect((prev?: { center?: number; pxPerMHz?: number }) => {
-    const prevCenter = prev?.center;
-    const prevPxPerMHz = prev?.pxPerMHz;
-    const newCenter = panadapter()?.centerFrequencyMHz;
-    if (prevPxPerMHz !== pxPerMHz()) {
-      // bandwidth changed or screen resize
-      setDragOffset(0);
-    } else if (prevCenter && newCenter && prevCenter !== newCenter) {
-      updateScroll(prevCenter, newCenter);
-    }
-    return { center: newCenter, pxPerMHz: pxPerMHz() };
-  });
+  createEffect(
+    () => ({ center: panadapter()?.centerFrequencyMHz, scale: pxPerMHz() }),
+    ({ center, scale }, prev) => {
+      if (prev?.scale !== scale) {
+        // bandwidth changed or screen resize
+        setDragOffset(0);
+      } else if (prev?.center && center && prev.center !== center) {
+        updateScroll(prev.center, center);
+      }
+    },
+  );
 
   return (
     <div class="relative size-full overflow-clip">

@@ -1,16 +1,14 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
 import {
-  createEffect,
   createMemo,
   createSignal,
   For,
-  onCleanup,
   Show,
   type ValidComponent,
 } from "solid-js";
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
-import { omit } from "~/lib/solid2";
+import { createEffect, omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const S9 = -73;
@@ -73,14 +71,16 @@ export const LevelMeter = <T extends ValidComponent = "div">(
   const [value, setValue] = createSignal(0);
   const { radio } = useFlexRadio();
 
-  createEffect(() => {
-    const id = props.meter?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", (e) => setValue(e.value));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: props.meter?.id, connectedRadio: radio() }),
+    ({ id, connectedRadio }) => {
+      if (id === undefined) return;
+      const sub = connectedRadio
+        ?.meter(id)
+        ?.on("data", (e) => setValue(e.value));
+      return () => sub?.unsubscribe();
+    },
+  );
 
   const scaleMeterValue = createMemo(() => {
     const compressionFactor = props.compressionFactor;
@@ -137,12 +137,12 @@ export const LevelMeter = <T extends ValidComponent = "div">(
     },
   );
 
-  createEffect((expires: number) => {
-    const v = value();
-    if (v < peakValue() && Date.now() < expires) return expires;
+  let peakExpires = 0;
+  createEffect(value, (v) => {
+    if (v < peakValue() && Date.now() < peakExpires) return;
     setPeakValue(v);
-    return Date.now() + 1000;
-  }, 0);
+    peakExpires = Date.now() + 1000;
+  });
 
   return (
     <MeterPrimitive.Root

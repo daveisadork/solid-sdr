@@ -1,11 +1,9 @@
 import { Button } from "@kobalte/core/button";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import {
-  createEffect,
   createMemo,
   createSignal,
   type JSXElement,
-  onCleanup,
   Show,
   type ValidComponent,
 } from "solid-js";
@@ -16,6 +14,7 @@ import { usePreferences } from "~/context/preferences";
 import { type NetworkQuality, useRuntime } from "~/context/runtime";
 import { createDateNow } from "~/lib/date-now";
 import { createPermission } from "~/lib/permission";
+import { createEffect } from "~/lib/solid2";
 import { cn, formatKbps } from "~/lib/utils";
 import BaselineViewSidebar from "~icons/ic/baseline-view-sidebar";
 import MaterialSymbolsAddChartOutline from "~icons/material-symbols/add-chart-outline";
@@ -209,29 +208,31 @@ export function StatusBar() {
     Object.values(state.status.meter).find((meter) => meter.name === "PATEMP"),
   );
 
-  createEffect(() => {
-    const id = voltageMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", ({ value }) => setVoltage(value));
-    onCleanup(() => {
-      sub?.unsubscribe();
-      setVoltage();
-    });
-  });
+  createEffect(
+    () => ({ id: voltageMeter()?.id, radio: radio() }),
+    ({ id, radio }) => {
+      if (id === undefined) return;
+      const sub = radio
+        ?.meter(id)
+        ?.on("data", ({ value }) => setVoltage(value));
+      return () => {
+        sub?.unsubscribe();
+        setVoltage();
+      };
+    },
+  );
 
-  createEffect(() => {
-    const id = tempMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", ({ value }) => setTemp(value));
-    onCleanup(() => {
-      sub?.unsubscribe();
-      setTemp();
-    });
-  });
+  createEffect(
+    () => ({ id: tempMeter()?.id, radio: radio() }),
+    ({ id, radio }) => {
+      if (id === undefined) return;
+      const sub = radio?.meter(id)?.on("data", ({ value }) => setTemp(value));
+      return () => {
+        sub?.unsubscribe();
+        setTemp();
+      };
+    },
+  );
 
   return (
     <div

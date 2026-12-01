@@ -3,12 +3,10 @@ import { createElementSize } from "@solid-primitives/resize-observer";
 import { throttle } from "@solid-primitives/scheduled";
 import { cva } from "class-variance-authority";
 import {
-  createEffect,
   createMemo,
   createSignal,
   For,
   type JSX,
-  onCleanup,
   Show,
   untrack,
 } from "solid-js";
@@ -18,6 +16,7 @@ import useFlexRadio, {
 } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
+import { createEffect } from "~/lib/solid2";
 import {
   Popover,
   PopoverArrow,
@@ -176,7 +175,7 @@ function SpotCluster(props: { layout: ClusterLayout; pan: PanadapterState }) {
 
 export function Spots(props: { pan: PanadapterState }) {
   const { spots, radio } = useFlexRadio();
-  const { freqToAnchorX } = usePanafall();
+  const { freqToAnchorX, pxPerMHz } = usePanafall();
   const { preferences } = usePreferences();
 
   const [zeroLenRef, setZeroLenRef] = createSignal<HTMLElement>();
@@ -196,7 +195,7 @@ export function Spots(props: { pan: PanadapterState }) {
   // previous level when possible so the display doesn't shuffle every FT8 cycle.
   let prevLevels = new Map<string, number>();
 
-  const calculateLayout = async () => {
+  const calculateLayout = () => {
     const maxLevels = preferences.spots.levels;
     const { bandwidthMHz, centerFrequencyMHz } = props.pan;
     const estimateWidth = estimateWidthFunc();
@@ -308,16 +307,27 @@ export function Spots(props: { pan: PanadapterState }) {
     setLayout(result);
   };
 
-  createEffect(calculateLayout);
+  // View geometry re-lays out immediately; spot data changes (often bursty)
+  // only arrive through the throttled radio listener below.
+  createEffect(
+    () => ({
+      levels: preferences.spots.levels,
+      center: props.pan.centerFrequencyMHz,
+      bandwidth: props.pan.bandwidthMHz,
+      estimateWidth: estimateWidthFunc(),
+      scale: pxPerMHz(),
+    }),
+    () => {
+      calculateLayout();
+    },
+  );
   const throttledCalculateLayout = throttle(calculateLayout, 250);
 
-  createEffect(() => {
-    const sub = radio()?.on("change", (change) => {
-      if (change.entity === "spot") {
-        throttledCalculateLayout();
-      }
+  createEffect(radio, (connectedRadio) => {
+    const sub = connectedRadio?.on("change", (change) => {
+      if (change.entity === "spot") throttledCalculateLayout();
     });
-    onCleanup(() => sub?.unsubscribe());
+    return () => sub?.unsubscribe();
   });
 
   return (

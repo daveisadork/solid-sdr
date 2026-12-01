@@ -4,14 +4,14 @@ import * as SelectPrimitive from "@kobalte/core/select";
 import { DismissableLayer } from "@kobalte/core/src/dismissable-layer/index.js";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { PanadapterController, WaterfallController } from "@repo/flexlib";
-import { createEffect, createMemo, For, Match, Show, Switch } from "solid-js";
+import { createMemo, For, Match, Show, Switch } from "solid-js";
 import useFlexRadio, {
   type PanadapterState,
   type WaterfallState,
 } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
-import { createSignal } from "~/lib/solid2";
+import { createEffect, createSignal } from "~/lib/solid2";
 import BaselineDisplaySettings from "~icons/ic/baseline-display-settings";
 import { LicenseGate } from "../license-gate";
 import { Button } from "../ui/button";
@@ -92,17 +92,22 @@ function DisplaySettings(props: {
     () => preferences.panBackgroundColor,
   );
 
-  createEffect(() => {
-    const rawColor = rawPanBackgroundColor();
-    if (rawColor === preferences.panBackgroundColor) return;
-    try {
-      const color = parseColor(rawColor);
-      console.log(color.toString("css"));
-      setPreferences("panBackgroundColor", rawColor);
-    } catch (_e) {
-      // Invalid color, ignore
-    }
-  });
+  createEffect(
+    () => ({
+      rawColor: rawPanBackgroundColor(),
+      saved: preferences.panBackgroundColor,
+    }),
+    ({ rawColor, saved }) => {
+      if (rawColor === saved) return;
+      try {
+        const color = parseColor(rawColor);
+        console.log(color.toString("css"));
+        setPreferences("panBackgroundColor", rawColor);
+      } catch (_e) {
+        // Invalid color, ignore
+      }
+    },
+  );
 
   return (
     <div class="text-sm flex flex-col gap-3">
@@ -384,7 +389,12 @@ function AntennaSettings(props: {
   );
   const [rawLowDbm, setRawLowDbm] = createSignal(() => props.panadapter.lowDbm);
 
-  createEffect(() => props.panadapterController.refreshRfGainInfo());
+  createEffect(
+    () => props.panadapterController,
+    (controller) => {
+      controller.refreshRfGainInfo();
+    },
+  );
 
   return (
     <div class="text-sm flex flex-col gap-3">

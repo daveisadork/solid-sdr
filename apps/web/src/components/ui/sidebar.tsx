@@ -9,15 +9,7 @@ import type {
   JSX,
   ValidComponent,
 } from "solid-js";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  Match,
-  onCleanup,
-  Show,
-  Switch,
-} from "solid-js";
+import { createMemo, createSignal, Match, Show, Switch } from "solid-js";
 import type { ButtonProps } from "~/components/ui/button";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogContent } from "~/components/ui/dialog";
@@ -29,7 +21,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
-import { createContext, merge, omit, useContext } from "~/lib/solid2";
+import {
+  createContext,
+  createEffect,
+  merge,
+  omit,
+  onSettled,
+  useContext,
+} from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const MOBILE_BREAKPOINT = 768;
@@ -64,14 +63,14 @@ function useSidebar() {
 export function useIsMobile(fallback = false) {
   const [isMobile, setIsMobile] = createSignal(fallback);
 
-  createEffect(() => {
+  onSettled(() => {
     const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
     const onChange = (e: MediaQueryListEvent | MediaQueryList) => {
       setIsMobile(e.matches);
     };
     mql.addEventListener("change", onChange);
     onChange(mql);
-    onCleanup(() => mql.removeEventListener("change", onChange));
+    return () => mql.removeEventListener("change", onChange);
   });
 
   return isMobile;
@@ -126,19 +125,21 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
   };
 
   // Adds a keyboard shortcut to toggle the sidebar.
-  createEffect(() => {
-    const shortcut = props.shortcut;
-    if (shortcut == null) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === shortcut && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        toggleSidebar();
-      }
-    };
+  createEffect(
+    () => props.shortcut,
+    (shortcut) => {
+      if (shortcut == null) return;
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === shortcut && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
+          toggleSidebar();
+        }
+      };
 
-    window.addEventListener("keydown", handleKeyDown);
-    onCleanup(() => window.removeEventListener("keydown", handleKeyDown));
-  });
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    },
+  );
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.

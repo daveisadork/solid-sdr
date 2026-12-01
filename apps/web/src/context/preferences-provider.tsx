@@ -1,10 +1,5 @@
 import { makePersisted } from "@solid-primitives/storage";
-import {
-  createEffect,
-  createResource,
-  type ParentComponent,
-  Show,
-} from "solid-js";
+import { createResource, type ParentComponent, Show } from "solid-js";
 import {
   createStore,
   reconcile,
@@ -13,6 +8,7 @@ import {
 } from "solid-js/store";
 import { showToast } from "~/components/ui/toast";
 import { SLOT_COUNT } from "~/lib/panafall-layout";
+import { createEffect } from "~/lib/solid2";
 import {
   type DaxIqConfig,
   type DaxRxConfig,
@@ -362,21 +358,29 @@ export const PreferencesProviderInner: ParentComponent<{
     ),
   );
 
-  createEffect(() => {
-    if (!preferences.enableTransparencyEffects) {
-      document.documentElement.classList.add("disable-transparency-effects");
-    } else {
-      document.documentElement.classList.remove("disable-transparency-effects");
-    }
-  });
+  createEffect(
+    () => preferences.enableTransparencyEffects,
+    (enableTransparencyEffects) => {
+      if (!enableTransparencyEffects) {
+        document.documentElement.classList.add("disable-transparency-effects");
+      } else {
+        document.documentElement.classList.remove(
+          "disable-transparency-effects",
+        );
+      }
+    },
+  );
 
-  createEffect(() => {
-    if (!preferences.enableBlurEffects) {
-      document.documentElement.classList.add("disable-blur-effects");
-    } else {
-      document.documentElement.classList.remove("disable-blur-effects");
-    }
-  });
+  createEffect(
+    () => preferences.enableBlurEffects,
+    (enableBlurEffects) => {
+      if (!enableBlurEffects) {
+        document.documentElement.classList.add("disable-blur-effects");
+      } else {
+        document.documentElement.classList.remove("disable-blur-effects");
+      }
+    },
+  );
 
   return (
     <PreferencesContext value={{ preferences, setPreferences }}>

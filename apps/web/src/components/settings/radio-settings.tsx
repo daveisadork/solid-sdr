@@ -11,14 +11,19 @@ import {
   type RadioOscillatorSetting,
 } from "@repo/flexlib";
 import type { Mutable } from "@repo/flexlib/flex/state/common";
-import { createMemo, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio, {
   type FilterPresetState,
   type NtpSourceState,
 } from "~/context/flexradio";
-import { createEffect, createSignal, onSettled } from "~/lib/solid2";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onSettled,
+} from "~/lib/solid2";
 import CheckIcon from "~icons/material-symbols/check";
 import CircleIcon from "~icons/material-symbols/circle";
 import CircleOutlineIcon from "~icons/material-symbols/circle-outline";
@@ -105,14 +110,6 @@ const isValidIPv4 = (ip: string) => ipv4Regex.test(ip);
 function TxBandSettings(props: { radio: Radio }) {
   const { state } = useFlexRadio();
 
-  const txProfiles = createMemo(
-    () => [...(state?.status?.radio?.profileTxList ?? [])],
-    [],
-    {
-      equals: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]),
-    },
-  );
-
   return (
     <Dialog>
       <DialogTrigger as={Button}>TX Band Settings</DialogTrigger>
@@ -129,7 +126,7 @@ function TxBandSettings(props: { radio: Radio }) {
               if (!value) return;
               props.radio.loadTxProfile(value);
             }}
-            options={txProfiles()}
+            options={Array.from(state.status.radio.profileTxList)}
             itemComponent={(props) => {
               return (
                 <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>
@@ -913,13 +910,6 @@ function RadioSettingsInner(props: { radio: Radio }) {
   const [filterPresets, setFilterPresets] = createStore<
     Mutable<FilterPresetEntry>[]
   >([]);
-  const txProfiles = createMemo(
-    () => [...(state?.status?.radio?.profileTxList ?? [])],
-    [],
-    {
-      equals: (a, b) => a.length === b.length && a.every((v, i) => v === b[i]),
-    },
-  );
 
   const [calibrationEnabled, setCalibrationEnabled] = createSignal(true);
 
@@ -1195,7 +1185,7 @@ function RadioSettingsInner(props: { radio: Radio }) {
               if (!value) return;
               props.radio.loadTxProfile(value);
             }}
-            options={txProfiles()}
+            options={Array.from(state.status.radio.profileTxList)}
             itemComponent={(props) => {
               return (
                 <SelectItem item={props.item}>{props.item.rawValue}</SelectItem>

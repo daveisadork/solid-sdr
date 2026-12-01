@@ -1,12 +1,15 @@
 import {
+  type Accessor,
   type Context as Context1,
   createComponent,
   createComputed,
   createContext as createContext1,
   createEffect as createEffect1,
+  createMemo as createMemo1,
   createSignal as createSignal1,
   ErrorBoundary,
   type JSX,
+  type MemoOptions,
   mergeProps,
   on,
   onCleanup,
@@ -69,6 +72,15 @@ export function createSignal<T>(
     set(() => next);
   });
   return [get, set];
+}
+
+// 2.0 drops the initial-value argument: options come second, and `prev`
+// starts as undefined (seed it with a default parameter if needed).
+export function createMemo<T>(
+  compute: (prev: T | undefined) => T,
+  options?: MemoOptions<T>,
+): Accessor<T> {
+  return createMemo1<T, T | undefined>(compute, undefined, options);
 }
 
 export function createEffect<T>(

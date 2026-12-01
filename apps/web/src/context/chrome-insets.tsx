@@ -1,4 +1,5 @@
-import { type Accessor, createContext, useContext } from "solid-js";
+import type { Accessor } from "solid-js";
+import { createContext, useContext } from "~/lib/solid2";
 
 /**
  * Duration of the chrome squeeze/slide animations. Keep in sync with the

@@ -31,7 +31,7 @@ export const PanafallLayoutProvider: ParentComponent = (props) => {
   });
 
   return (
-    <PanafallLayoutContext.Provider
+    <PanafallLayoutContext
       value={{
         slotAssignments: assignments,
         streamForSlot: (slot) => assignments[slot] ?? null,
@@ -39,6 +39,6 @@ export const PanafallLayoutProvider: ParentComponent = (props) => {
       }}
     >
       {props.children}
-    </PanafallLayoutContext.Provider>
+    </PanafallLayoutContext>
   );
 };

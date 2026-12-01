@@ -379,9 +379,9 @@ export const PreferencesProviderInner: ParentComponent<{
   });
 
   return (
-    <PreferencesContext.Provider value={{ preferences, setPreferences }}>
+    <PreferencesContext value={{ preferences, setPreferences }}>
       {props.children}
-    </PreferencesContext.Provider>
+    </PreferencesContext>
   );
 };
 

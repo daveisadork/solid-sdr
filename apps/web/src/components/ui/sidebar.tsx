@@ -10,7 +10,6 @@ import type {
   ValidComponent,
 } from "solid-js";
 import {
-  createContext,
   createEffect,
   createMemo,
   createSignal,
@@ -18,7 +17,6 @@ import {
   onCleanup,
   Show,
   Switch,
-  useContext,
 } from "solid-js";
 import type { ButtonProps } from "~/components/ui/button";
 import { Button } from "~/components/ui/button";
@@ -31,7 +29,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
-import { merge, omit } from "~/lib/solid2";
+import { createContext, merge, omit, useContext } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const MOBILE_BREAKPOINT = 768;
@@ -157,7 +155,7 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
   };
 
   return (
-    <SidebarContext.Provider value={contextValue}>
+    <SidebarContext value={contextValue}>
       <div
         style={{
           "--sidebar-width": SIDEBAR_WIDTH,
@@ -172,7 +170,7 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
       >
         {props.children}
       </div>
-    </SidebarContext.Provider>
+    </SidebarContext>
   );
 };
 

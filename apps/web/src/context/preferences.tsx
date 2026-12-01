@@ -1,8 +1,8 @@
 import type { ConfigColorMode } from "@kobalte/core";
-import { createContext, useContext } from "solid-js";
 import type { SetStoreFunction } from "solid-js/store";
 import type { DaxChannelMode } from "~/lib/dax-audio-sink/types";
 import type { MidiMapping } from "~/lib/midi";
+import { createContext, useContext } from "~/lib/solid2";
 
 export type PeakStyle = "none" | "points" | "line";
 export type FillStyle = "none" | "solid" | "gradient";

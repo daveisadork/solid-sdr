@@ -572,7 +572,7 @@ export const FlexRadioProvider: ParentComponent = (props) => {
         }
       >
         {(client) => (
-          <FlexRadioContext.Provider
+          <FlexRadioContext
             value={{
               spots,
               state,
@@ -587,7 +587,7 @@ export const FlexRadioProvider: ParentComponent = (props) => {
             }}
           >
             {props.children}
-          </FlexRadioContext.Provider>
+          </FlexRadioContext>
         )}
       </Show>
       <AlertDialog

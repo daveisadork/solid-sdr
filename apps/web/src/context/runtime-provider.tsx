@@ -173,8 +173,8 @@ export const RuntimeProvider: ParentComponent = (props) => {
   });
 
   return (
-    <RuntimeContext.Provider value={{ runtime, setRuntime }}>
+    <RuntimeContext value={{ runtime, setRuntime }}>
       {props.children}
-    </RuntimeContext.Provider>
+    </RuntimeContext>
   );
 };

@@ -237,7 +237,7 @@ export const RtcProvider: ParentComponent = (props) => {
   );
 
   return (
-    <RtcCtx.Provider
+    <RtcCtx
       value={{
         peerConnection,
         rtcState: rtcState,
@@ -249,7 +249,7 @@ export const RtcProvider: ParentComponent = (props) => {
       }}
     >
       {props.children}
-    </RtcCtx.Provider>
+    </RtcCtx>
   );
 };
 

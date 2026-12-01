@@ -1,5 +1,5 @@
 import type { FlexTransport } from "@repo/flexlib";
-import { createContext, useContext } from "solid-js";
+import { createContext, useContext } from "~/lib/solid2";
 
 export interface DebugModeContextValue {
   enabled: boolean;

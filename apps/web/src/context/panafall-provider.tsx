@@ -157,7 +157,7 @@ export const PanafallProvider: ParentComponent<{
   return (
     <Show when={panafallScope()}>
       {(scope) => (
-        <PanafallContext.Provider
+        <PanafallContext
           value={{
             activeSlice,
             clientXToCellX,
@@ -195,7 +195,7 @@ export const PanafallProvider: ParentComponent<{
           }}
         >
           {props.children}
-        </PanafallContext.Provider>
+        </PanafallContext>
       )}
     </Show>
   );

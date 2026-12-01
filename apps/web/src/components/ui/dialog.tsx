@@ -9,8 +9,8 @@ import type {
   JSX,
   ValidComponent,
 } from "solid-js";
-import { createContext, Show, useContext } from "solid-js";
-import { omit } from "~/lib/solid2";
+import { Show } from "solid-js";
+import { createContext, omit, useContext } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const DialogContext = createContext<{
@@ -33,13 +33,13 @@ const Dialog: Component<DialogProps> = (props) => {
   };
 
   return (
-    <DialogContext.Provider
+    <DialogContext
       value={{
         isSheet,
       }}
     >
       <DialogPrimitive.Root {...rest} />
-    </DialogContext.Provider>
+    </DialogContext>
   );
 };
 

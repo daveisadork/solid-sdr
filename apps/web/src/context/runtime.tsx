@@ -1,9 +1,9 @@
-import { createContext, useContext } from "solid-js";
 import type { SetStoreFunction } from "solid-js/store";
 import type {
   NetworkQuality,
   RuntimeNetworkState,
 } from "~/lib/network-telemetry";
+import { createContext, useContext } from "~/lib/solid2";
 
 export interface SliceSplitState {
   parent: string | null;

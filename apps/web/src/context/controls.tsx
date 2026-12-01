@@ -1,9 +1,10 @@
-import { type Accessor, batch, createContext, useContext } from "solid-js";
+import { type Accessor, batch } from "solid-js";
 import { produce } from "solid-js/store";
 import {
   memoryChannelsByFrequency,
   stepMemoryChannel,
 } from "~/lib/memory-channel";
+import { createContext, useContext } from "~/lib/solid2";
 import type useFlexRadio from "./flexradio";
 import type { usePreferences } from "./preferences";
 import type { useRuntime } from "./runtime";

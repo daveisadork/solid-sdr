@@ -2,9 +2,8 @@ import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as ToggleGroupPrimitive from "@kobalte/core/toggle-group";
 import type { VariantProps } from "class-variance-authority";
 import type { JSX, ValidComponent } from "solid-js";
-import { createContext, useContext } from "solid-js";
 import { toggleVariants } from "~/components/ui/toggle";
-import { omit } from "~/lib/solid2";
+import { createContext, omit, useContext } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const ToggleGroupContext = createContext<VariantProps<typeof toggleVariants>>({
@@ -35,7 +34,7 @@ const ToggleGroup = <T extends ValidComponent = "div">(
       class={cn("flex items-center justify-center gap-1", props.class)}
       {...others}
     >
-      <ToggleGroupContext.Provider
+      <ToggleGroupContext
         value={{
           get size() {
             return props.size;
@@ -46,7 +45,7 @@ const ToggleGroup = <T extends ValidComponent = "div">(
         }}
       >
         {props.children}
-      </ToggleGroupContext.Provider>
+      </ToggleGroupContext>
     </ToggleGroupPrimitive.Root>
   );
 };

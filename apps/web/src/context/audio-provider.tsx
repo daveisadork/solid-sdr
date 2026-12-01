@@ -481,7 +481,7 @@ export const AudioProvider: ParentComponent = (props) => {
   });
 
   return (
-    <AudioContext.Provider
+    <AudioContext
       value={{
         daxSinks,
         daxIqSinks,
@@ -491,6 +491,6 @@ export const AudioProvider: ParentComponent = (props) => {
       }}
     >
       {props.children}
-    </AudioContext.Provider>
+    </AudioContext>
   );
 };

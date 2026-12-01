@@ -1,5 +1,6 @@
-import { type Accessor, createContext, useContext } from "solid-js";
+import type { Accessor } from "solid-js";
 import type { SlotId } from "~/lib/panafall-layout";
+import { createContext, useContext } from "~/lib/solid2";
 
 /**
  * Session-scoped stream->slot assignment. Stream ids are per-connection, so

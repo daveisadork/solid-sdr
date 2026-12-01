@@ -32,8 +32,8 @@ export const ChromeInsetsProvider: ParentComponent = (props) => {
   });
 
   return (
-    <ChromeInsetsContext.Provider value={{ left, right }}>
+    <ChromeInsetsContext value={{ left, right }}>
       {props.children}
-    </ChromeInsetsContext.Provider>
+    </ChromeInsetsContext>
   );
 };

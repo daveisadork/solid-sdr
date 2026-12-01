@@ -1,6 +1,7 @@
 import type { PanadapterController, WaterfallController } from "@repo/flexlib";
 import type { createElementSize } from "@solid-primitives/resize-observer";
-import { type Accessor, createContext, useContext } from "solid-js";
+import type { Accessor } from "solid-js";
+import { createContext, useContext } from "~/lib/solid2";
 import type {
   PanadapterState,
   SliceState,

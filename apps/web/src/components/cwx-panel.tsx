@@ -1,9 +1,9 @@
 import { debounce } from "@solid-primitives/scheduled";
-import { createEffect, createMemo, For, onCleanup, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
-import { createSignal } from "~/lib/solid2";
+import { createEffect, createSignal } from "~/lib/solid2";
 import IconSend from "~icons/mdi/send";
 import IconStop from "~icons/mdi/stop-circle-outline";
 import { Button } from "./ui/button";
@@ -194,15 +194,27 @@ export function CwxPanel() {
   };
   const debouncedApplySpeed = debounce(applySpeed, COMMAND_DEBOUNCE_MS);
 
-  createEffect(() => {
-    if (rawDelay() === state.status.cwx.delay) return;
-    debouncedApplyDelay(rawDelay());
-  });
+  createEffect(
+    () => ({
+      rawDelay: rawDelay(),
+      delay: state.status.cwx.delay,
+    }),
+    ({ rawDelay, delay }) => {
+      if (rawDelay === delay) return;
+      debouncedApplyDelay(rawDelay);
+    },
+  );
 
-  createEffect(() => {
-    if (rawSpeed() === state.status.cwx.speed) return;
-    debouncedApplySpeed(rawSpeed());
-  });
+  createEffect(
+    () => ({
+      rawSpeed: rawSpeed(),
+      speed: state.status.cwx.speed,
+    }),
+    ({ rawSpeed, speed }) => {
+      if (rawSpeed === speed) return;
+      debouncedApplySpeed(rawSpeed);
+    },
+  );
 
   /**
    * The queued message the radio is actually working through — the oldest one
@@ -263,8 +275,7 @@ export function CwxPanel() {
     );
   };
 
-  createEffect(() => {
-    const controller = cwx();
+  createEffect(cwx, (controller) => {
     if (!controller) return;
     const subscriptions = [
       controller.on("charSent", ({ radioIndex }) => {
@@ -286,9 +297,9 @@ export function CwxPanel() {
         setComposerBuffer(produce((buffer) => applyErase(buffer, start, stop)));
       }),
     ];
-    onCleanup(() => {
+    return () => {
       for (const subscription of subscriptions) subscription.unsubscribe();
-    });
+    };
   });
 
   const pushHistory = (message: Omit<QueuedMessage, "id">) => {
@@ -398,12 +409,16 @@ export function CwxPanel() {
     selection?.addRange(range);
   };
 
-  createEffect(() => {
-    const sent = composerBuffer.sent;
-    const erasedFrom = composerBuffer.erasedFrom;
-    if (sent === 0 && erasedFrom === null) return;
-    paintComposer();
-  });
+  createEffect(
+    () => ({
+      sent: composerBuffer.sent,
+      erasedFrom: composerBuffer.erasedFrom,
+    }),
+    ({ sent, erasedFrom }) => {
+      if (sent === 0 && erasedFrom === null) return;
+      paintComposer();
+    },
+  );
 
   /** Moves the composer into the history, progress and all, and stamps it. */
   const commit = () => {
@@ -540,20 +555,25 @@ export function CwxPanel() {
     document.execCommand("insertText", false, text.replace(/\s+/g, " "));
   };
 
-  createEffect(() => {
-    if (!preferences.cwx.macroHotkeys) return;
-    if (!preferences.toolsPanelOpen || preferences.toolsPanel !== "cwx") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (!event.altKey || event.ctrlKey || event.metaKey) return;
-      const index = MACRO_HOTKEYS.findIndex((key) => key.code === event.code);
-      if (index === -1) return;
-      event.preventDefault();
-      void sendMacro(index);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    onCleanup(() => window.removeEventListener("keydown", onKeyDown));
-  });
+  createEffect(
+    () =>
+      preferences.cwx.macroHotkeys &&
+      preferences.toolsPanelOpen &&
+      preferences.toolsPanel === "cwx",
+    (enable) => {
+      if (!enable) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.defaultPrevented) return;
+        if (!event.altKey || event.ctrlKey || event.metaKey) return;
+        const index = MACRO_HOTKEYS.findIndex((key) => key.code === event.code);
+        if (index === -1) return;
+        event.preventDefault();
+        void sendMacro(index);
+      };
+      window.addEventListener("keydown", onKeyDown);
+      return () => window.removeEventListener("keydown", onKeyDown);
+    },
+  );
 
   return (
     <div class="flex h-full min-h-0 flex-col gap-3">

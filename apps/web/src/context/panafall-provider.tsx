@@ -18,7 +18,7 @@ import { PanafallContext, type VisibleInsets } from "./panafall";
 import { usePreferences } from "./preferences";
 
 export const PanafallProvider: ParentComponent<{
-  streamId?: string;
+  streamId: string;
   edges?: CellEdges;
 }> = (props) => {
   const { radio, state } = useFlexRadio();
@@ -34,10 +34,7 @@ export const PanafallProvider: ParentComponent<{
   const [panadapterWrapper, setPanadapterWrapper] = createSignal<HTMLElement>();
   const panadapterWrapperSize = createElementSize(panadapterWrapper);
   const cellEdges = () => props.edges ?? ALL_EDGES;
-  const panadapter = createMemo(() => {
-    const streamId = props.streamId ?? state.selectedPanadapter;
-    return streamId != null ? state.status.panadapter[streamId] : undefined;
-  });
+  const panadapter = createMemo(() => state.status.panadapter[props.streamId]);
   const waterfall = createMemo(() => {
     const streamId = panadapter()?.waterfallStreamId;
     return streamId != null ? state.status.waterfall[streamId] : undefined;

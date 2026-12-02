@@ -18,7 +18,6 @@ import { BridgeTransport } from "@repo/flexlib/bridge";
 import { ReactiveMap } from "@solid-primitives/map";
 import {
   batch,
-  createEffect,
   createMemo,
   createSignal,
   onCleanup,
@@ -36,6 +35,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Timeline } from "~/components/ui/timeline";
 import { showToast } from "~/components/ui/toast";
+import { createEffect } from "~/lib/solid2";
 import { useDebugMode } from "./debug-mode";
 import {
   ConnectionStage,
@@ -107,8 +107,7 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     }
   };
 
-  createEffect(() => {
-    const client = flexClient();
+  createEffect(flexClient, (client) => {
     if (!client) return;
 
     const clientSubscriptions = [
@@ -128,7 +127,11 @@ export const FlexRadioProvider: ParentComponent = (props) => {
       ),
     ];
 
-    onCleanup(() => {
+    client.startDiscovery().catch((error) => {
+      console.error("Failed to start discovery session", error);
+    });
+
+    return () => {
       console.debug("Cleaning up discovery subscriptions and session");
       for (const sub of clientSubscriptions) sub.unsubscribe();
       client
@@ -136,11 +139,7 @@ export const FlexRadioProvider: ParentComponent = (props) => {
         .catch((error) =>
           console.error("Failed to stop discovery session", error),
         );
-    });
-
-    client.startDiscovery().catch((error) => {
-      console.error("Failed to start discovery session", error);
-    });
+    };
   });
 
   const cleanupRadioSubscriptions = () => {
@@ -228,19 +227,22 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     }
   };
 
-  createEffect(() => {
-    if (state.connectModal.status !== ConnectionState.connecting) return;
+  createEffect(
+    () => state.connectModal.status === ConnectionState.connecting,
+    (isConnecting) => {
+      if (!isConnecting) return;
 
-    const handle = setTimeout(async () => {
-      console.warn("Connection timed out");
-      showToast({
-        description: "Connection timed out",
-        variant: "error",
-      });
-      disconnect();
-    }, 15_000);
-    onCleanup(() => clearTimeout(handle));
-  });
+      const handle = setTimeout(() => {
+        console.warn("Connection timed out");
+        showToast({
+          description: "Connection timed out",
+          variant: "error",
+        });
+        disconnect();
+      }, 15_000);
+      return () => clearTimeout(handle);
+    },
+  );
 
   const sendCommand = async (command: string) => {
     const currentRadio = activeRadio();
@@ -264,28 +266,6 @@ export const FlexRadioProvider: ParentComponent = (props) => {
       throw error;
     }
   };
-
-  createEffect(() => {
-    if (!state.clientHandleInt) {
-      return;
-    }
-    const selectedPanadapter = state.selectedPanadapter;
-    const panadapter = selectedPanadapter
-      ? state.status.panadapter[selectedPanadapter]
-      : null;
-
-    if (panadapter) {
-      return;
-    }
-
-    const firstOwnPan =
-      Object.keys(state.status.panadapter).filter(
-        (streamId) =>
-          state.status.panadapter[streamId]?.clientHandle ===
-          state.clientHandleInt,
-      )[0] || null;
-    setState("selectedPanadapter", firstOwnPan ?? null);
-  });
 
   const previousToasts: Record<string, number> = {};
 
@@ -479,9 +459,10 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     teardownRadioConnection({ resetState: false });
   });
 
-  createEffect(() => {
-    globalThis.radio = activeRadio();
+  createEffect(activeRadio, (radio) => {
+    globalThis.radio = radio;
   });
+
   globalThis.state = state;
   globalThis.sendCommand = sendCommand; // Expose for debugging
 
@@ -503,20 +484,23 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     ["630", "630m"],
   ]);
 
-  createEffect(() => {
-    const xvrtBands = new Map<string, string>(
-      Object.values(state.status.xvtr)
-        .filter(({ valid }) => valid)
-        .toSorted((a, b) => a.order - b.order)
-        .map(({ id, name }) => [`x${id}`, name]),
-    );
-    for (const band of bands.keys()) {
-      if (band.startsWith("x") && !xvrtBands.has(band)) bands.delete(band);
-    }
-    for (const [key, value] of xvrtBands) {
-      bands.set(key, value);
-    }
-  });
+  createEffect(
+    () =>
+      new Map<string, string>(
+        Object.values(state.status.xvtr)
+          .filter(({ valid }) => valid)
+          .toSorted((a, b) => a.order - b.order)
+          .map(({ id, name }) => [`x${id}`, name]),
+      ),
+    (xvtrBands) => {
+      for (const band of bands.keys()) {
+        if (band.startsWith("x") && !xvtrBands.has(band)) bands.delete(band);
+      }
+      for (const [key, value] of xvtrBands) {
+        bands.set(key, value);
+      }
+    },
+  );
 
   return (
     <>

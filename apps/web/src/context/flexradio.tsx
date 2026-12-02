@@ -137,7 +137,6 @@ export interface StatusState {
 export interface AppState {
   clientHandle: string | null;
   clientHandleInt: number | null;
-  selectedPanadapter: string | null;
   discoveredRadios: Record<string, FlexRadioDescriptor>;
   connectModal: ConnectModalState;
   status: StatusState;
@@ -147,7 +146,6 @@ export const initialState = () =>
   ({
     clientHandle: null,
     clientHandleInt: null,
-    selectedPanadapter: null,
     connectModal: {
       status: ConnectionState.disconnected,
     },

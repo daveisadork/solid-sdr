@@ -3,7 +3,6 @@ import { createPointerListeners } from "@solid-primitives/pointer";
 import { createWindowSize } from "@solid-primitives/resize-observer";
 import { debounce } from "@solid-primitives/scheduled";
 import {
-  batch,
   type ComponentProps,
   createSignal,
   For,
@@ -11,7 +10,6 @@ import {
   Show,
   type ValidComponent,
 } from "solid-js";
-import { createStore } from "solid-js/store";
 import { useControls } from "~/context/controls";
 import useFlexRadio from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
@@ -115,13 +113,10 @@ export function Panafall(props: { index: number }) {
   const [clickRef, setClickRef] = createSignal<HTMLElement>();
   const [createProfile, setCreateProfile] = createSignal(false);
 
-  const [dragState, setDragState] = createStore({
-    down: false,
-    dragging: false,
-    downX: 0,
-    originX: 0,
-    originFreq: 0,
-  });
+  // Pointer bookkeeping. Only read in handlers, never rendered, so plain
+  // fields: a read always sees the write just before it.
+  const drag = { down: false, downX: 0, originX: 0, originFreq: 0 };
+  const [dragging, setDragging] = createSignal(false);
   const pos = createMousePosition(() => clickRef() ?? window);
   const windowSize = createWindowSize();
 
@@ -153,13 +148,11 @@ export function Panafall(props: { index: number }) {
   createEffect(
     () => [windowSize.width, windowSize.height],
     () => {
-      setDragState({
-        down: false,
-        dragging: false,
-        downX: 0,
-        originX: 0,
-        originFreq: 0,
-      });
+      drag.down = false;
+      drag.downX = 0;
+      drag.originX = 0;
+      drag.originFreq = 0;
+      setDragging(false);
       setDragOffset(0);
     },
   );
@@ -167,7 +160,7 @@ export function Panafall(props: { index: number }) {
   const _setPanCenter = (newCenter: number) => {
     newCenter = parseFloat(newCenter.toFixed(6));
     if (newCenter === panadapter()?.centerFrequencyMHz) {
-      if (!dragState.down) setDragState("originX", 0);
+      if (!drag.down) drag.originX = 0;
       return;
     }
     panadapterController()?.setCenterFrequency(newCenter);
@@ -231,22 +224,20 @@ export function Panafall(props: { index: number }) {
 
   const finalizeDrag = (event: PointerEvent) => {
     if (event.button !== 0 && event.type !== "pointerleave") return;
-    if (!dragState.down) return;
-    batch(() => {
-      setDragState("down", false);
-      if (!dragState.dragging) {
-        setDragState("originX", 0);
-        return;
-      }
-      setDragState("dragging", false);
-      if (!preferences.smoothScroll) {
-        setDragState("originX", 0);
-        return;
-      }
-      const newOffset = clientXToCellX(event.x) - dragState.originX;
-      const freq = dragState.originFreq - pxToMHz(newOffset);
-      setPanCenter(freq);
-    });
+    if (!drag.down) return;
+    drag.down = false;
+    if (!dragging()) {
+      drag.originX = 0;
+      return;
+    }
+    setDragging(false);
+    if (!preferences.smoothScroll) {
+      drag.originX = 0;
+      return;
+    }
+    const newOffset = clientXToCellX(event.x) - drag.originX;
+    const freq = drag.originFreq - pxToMHz(newOffset);
+    setPanCenter(freq);
   };
 
   createPointerListeners({
@@ -254,22 +245,18 @@ export function Panafall(props: { index: number }) {
     onDown({ button, x }) {
       if (button !== 0) return; // Only left mouse button
 
-      setDragState({
-        down: true,
-        downX: clientXToCellX(x),
-        originFreq: panadapter()?.centerFrequencyMHz,
-      });
+      drag.down = true;
+      drag.downX = clientXToCellX(x);
+      drag.originFreq = panadapter()?.centerFrequencyMHz ?? 0;
     },
     onMove(event) {
-      if (!dragState.down) return;
-      if (!dragState.dragging) {
-        setDragState({
-          dragging: true,
-          originX: dragState.originX || dragState.downX,
-        });
+      if (!drag.down) return;
+      if (!dragging()) {
+        setDragging(true);
+        drag.originX = drag.originX || drag.downX;
       }
-      const newOffset = clientXToCellX(event.x) - dragState.originX;
-      const freq = dragState.originFreq - pxToMHz(newOffset);
+      const newOffset = clientXToCellX(event.x) - drag.originX;
+      const freq = drag.originFreq - pxToMHz(newOffset);
       if (preferences.smoothScroll) {
         setDragOffset(newOffset);
       }
@@ -285,17 +272,16 @@ export function Panafall(props: { index: number }) {
     }
     const deltaPx = mhzToPx(newCenter - prevCenter);
     let offset =
-      preferences.smoothScroll && dragState.down ? dragOffset() + deltaPx : 0;
-    let originX = dragState.down ? dragState.originX - deltaPx : 0;
+      preferences.smoothScroll && drag.down ? dragOffset() + deltaPx : 0;
+    let originX = drag.down ? drag.originX - deltaPx : 0;
     if (Math.abs(deltaPx) > (panadapterWrapperSize.width ?? 0)) {
       // this typically happens when changing bands
       offset = 0;
       originX = (panadapterWrapperSize.width ?? 0) / 2;
     }
-    batch(() => {
-      setDragOffset(offset);
-      setDragState({ originX, originFreq: newCenter });
-    });
+    setDragOffset(offset);
+    drag.originX = originX;
+    drag.originFreq = newCenter;
   };
 
   createEffect(
@@ -386,8 +372,8 @@ export function Panafall(props: { index: number }) {
                 <ContextMenu>
                   <ContextMenuTrigger
                     classList={{
-                      "cursor-grabbing": dragState.dragging,
-                      "cursor-crosshair": !dragState.dragging,
+                      "cursor-grabbing": dragging(),
+                      "cursor-crosshair": !dragging(),
                     }}
                     class="absolute inset-0 select-none touch-none"
                     onWheel={
@@ -410,8 +396,8 @@ export function Panafall(props: { index: number }) {
                         : undefined
                     }
                     onDblClick={(e: PointerEvent) => {
-                      if (dragState.dragging) return;
-                      setDragState("originX", 0);
+                      if (dragging()) return;
+                      drag.originX = 0;
                       const slice = activeSlice();
                       const offset = slice
                         ? ["DIGU", "FDVU"].includes(slice.mode)

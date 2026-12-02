@@ -1,12 +1,5 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
-import {
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { createEffect } from "~/lib/solid2";
@@ -76,7 +69,7 @@ export function SimpleMeter(props: MeterProps) {
     () => ({ id: props.meter?.id, radio: radio() }),
     ({ id, radio }) => {
       const sub = radio?.meter(id)?.on("data", ({ value }) => setValue(value));
-      onCleanup(() => sub?.unsubscribe());
+      return () => sub?.unsubscribe();
     },
   );
 

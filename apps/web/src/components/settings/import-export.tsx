@@ -1,7 +1,6 @@
 import type { Radio } from "@repo/flexlib";
 import { unzip, zip } from "fflate";
 import {
-  createEffect,
   createMemo,
   createResource,
   createSignal,
@@ -13,6 +12,7 @@ import type { SetStoreFunction } from "solid-js/store";
 import { createStore } from "solid-js/store";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
+import { createEffect } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import Download from "~icons/material-symbols/download";
 import Upload from "~icons/material-symbols/upload";
@@ -178,8 +178,7 @@ function createSelectionState(getMeta: () => ParsedMeta | null) {
     USB_CABLES: false,
   });
 
-  createEffect(() => {
-    const m = getMeta();
+  createEffect(getMeta, (m) => {
     if (!m) return;
     const toRecord = (items: string[]) =>
       Object.fromEntries(items.map((k) => [k, true]));
@@ -490,17 +489,16 @@ function ImportExportInner(props: { radio: Radio }) {
     }
   };
 
-  createEffect(() => {
+  createEffect(importFile, (file) => {
     setImportError(null);
     setImportMeta(null);
     setFlexPayload(null);
-    const file = importFile();
     if (!file) return;
     handleFileChange(file);
   });
 
-  createEffect(() => {
-    if (activeTab() === "import") {
+  createEffect(activeTab, (activeTab) => {
+    if (activeTab === "import") {
       setImportFile();
     }
   });

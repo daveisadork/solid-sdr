@@ -1,6 +1,5 @@
 import { useColorMode } from "@kobalte/core";
 import {
-  createEffect,
   createMemo,
   createResource,
   createSignal,
@@ -11,6 +10,7 @@ import {
 import { reconcile } from "solid-js/store";
 import useFlexRadio from "~/context/flexradio";
 import { useRtc } from "~/context/rtc";
+import { createEffect } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
 import Download from "~icons/material-symbols/download";
 import MaterialSymbolsLicense from "~icons/material-symbols/license";
@@ -130,11 +130,13 @@ export function AppSettings() {
     return await response.json();
   });
 
-  createEffect(() => {
-    const currentVersion = currentRelease()?.tag_name;
-    if (!currentVersion) return;
-    setNewRelease(!APP_VERSION.startsWith(currentVersion));
-  });
+  createEffect(
+    () => currentRelease()?.tag_name,
+    (currentVersion) => {
+      if (!currentVersion) return;
+      setNewRelease(!APP_VERSION.startsWith(currentVersion));
+    },
+  );
 
   const downloadUrl = createMemo(() => {
     const blob = new Blob([JSON.stringify(preferences, null, 2)], {
@@ -156,23 +158,32 @@ export function AppSettings() {
         });
       });
 
-  createEffect(() => {
-    setColorMode(preferences.theme);
-  });
+  createEffect(
+    () => preferences.theme,
+    (theme) => {
+      setColorMode(theme);
+    },
+  );
 
-  createEffect(() => {
-    if (preferences.theme !== "system") return;
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = () => setColorMode(media.matches ? "dark" : "light");
-    sync();
-    media.addEventListener("change", sync);
-    onCleanup(() => media.removeEventListener("change", sync));
-  });
+  createEffect(
+    () => preferences.theme,
+    (theme) => {
+      if (theme !== "system") return;
+      if (typeof window === "undefined") return;
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      const sync = () => setColorMode(media.matches ? "dark" : "light");
+      sync();
+      media.addEventListener("change", sync);
+      return () => media.removeEventListener("change", sync);
+    },
+  );
 
-  createEffect(() => {
-    radio()?.setClientStationName(preferences.stationName);
-  });
+  createEffect(
+    () => ({ stationName: preferences.stationName, radio: radio() }),
+    ({ radio, stationName }) => {
+      radio?.setClientStationName(stationName);
+    },
+  );
 
   return (
     <DialogContent class="text-sm">

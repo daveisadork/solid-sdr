@@ -3,14 +3,7 @@ import type { SliceController } from "@repo/flexlib";
 import { createPointerListeners } from "@solid-primitives/pointer";
 import { createElementSize } from "@solid-primitives/resize-observer";
 import type { Accessor, Component, ComponentProps, JSX } from "solid-js";
-import {
-  batch,
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { batch, createMemo, createSignal, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import { Portal } from "solid-js/web";
 import { FrequencyInput } from "~/components/frequency-input";
@@ -26,7 +19,7 @@ import useFlexRadio, {
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
-import { omit } from "~/lib/solid2";
+import { createEffect, omit } from "~/lib/solid2";
 import { ceilToDevicePixels, cn } from "~/lib/utils";
 import SplitIcon from "~icons/material-symbols/split-scene-left-outline";
 import SwapIcon from "~icons/material-symbols/swap-horiz";
@@ -140,7 +133,12 @@ export function Slice(props: {
   // not-yet-rebased dragOffset (rebasing happens in a Panafall effect) —
   // that transient would latch a spurious side flip.
   const [anchorX, setAnchorX] = createSignal(0);
-  createEffect(() => setAnchorX(visualAnchorX(props.slice)));
+  createEffect(
+    () => visualAnchorX(props.slice),
+    (x) => {
+      setAnchorX(x);
+    },
+  );
 
   // Hysteresis reducer: keeps the current side until the flag would poke past
   // a visible edge, then flips to whichever side has more room.
@@ -205,58 +203,67 @@ export function Slice(props: {
     },
   });
 
-  createEffect(() => {
-    if (!dragState.contain) return;
-    const pan = panadapterController();
-    const slice = sliceController();
-    const stepMHz = (slice.tuneStepHz / 1e6) * dragState.contain;
-    const xOffsetPx = filterWidth() / 2;
+  createEffect(
+    () => ({
+      contain: dragState.contain,
+      pan: panadapterController(),
+      slice: sliceController(),
+      xOffsetPx: filterWidth() / 2,
+    }),
+    ({ contain, pan, slice, xOffsetPx }) => {
+      if (!contain) return;
+      const stepMHz = (slice.tuneStepHz / 1e6) * contain;
 
-    const interval = setInterval(() => {
-      const newSliceFreq = slice.frequencyMHz + stepMHz;
-      batch(() => {
-        pan.setCenterFrequency(pan.centerFrequencyMHz + stepMHz);
-        slice.setFrequency(newSliceFreq, false);
-      });
-      setDragState({
-        originFreq: newSliceFreq,
-        originX: freqToX(newSliceFreq) + xOffsetPx,
-      });
-    }, 20);
-    onCleanup(() => clearInterval(interval));
-  });
+      const interval = setInterval(() => {
+        const newSliceFreq = slice.frequencyMHz + stepMHz;
+        batch(() => {
+          pan.setCenterFrequency(pan.centerFrequencyMHz + stepMHz);
+          slice.setFrequency(newSliceFreq, false);
+        });
+        setDragState({
+          originFreq: newSliceFreq,
+          originX: freqToX(newSliceFreq) + xOffsetPx,
+        });
+      }, 20);
+      return () => clearInterval(interval);
+    },
+  );
 
-  createEffect(() => {
-    const txFilterLow =
-      props.slice.mode === "CW"
-        ? -50
-        : ["USB", "DIGU", "FDVU"].includes(props.slice.mode)
-          ? state.status.radio.txFilterLowHz
-          : -state.status.radio.txFilterHighHz;
-    const txFilterHigh =
-      props.slice.mode === "CW"
-        ? 50
-        : ["LSB", "DIGL", "FDVL", "RTTY"].includes(props.slice.mode)
-          ? -state.status.radio.txFilterLowHz
-          : state.status.radio.txFilterHighHz;
+  createEffect(
+    () => {
+      const txFilterLow =
+        props.slice.mode === "CW"
+          ? -50
+          : ["USB", "DIGU", "FDVU"].includes(props.slice.mode)
+            ? state.status.radio.txFilterLowHz
+            : -state.status.radio.txFilterHighHz;
+      const txFilterHigh =
+        props.slice.mode === "CW"
+          ? 50
+          : ["LSB", "DIGL", "FDVL", "RTTY"].includes(props.slice.mode)
+            ? -state.status.radio.txFilterLowHz
+            : state.status.radio.txFilterHighHz;
 
-    batch(() => {
-      setFilterWidth(
-        mhzToAnchorPx(
+      return {
+        filterWidth: mhzToAnchorPx(
           (props.slice.filterHighHz - props.slice.filterLowHz) / 1e6,
         ),
-      );
-      setFilterOffset(mhzToAnchorPx(props.slice.filterLowHz / 1e6));
-      setTxFilterWidth(mhzToAnchorPx((txFilterHigh - txFilterLow) / 1e6));
-      setTxFilterOffset(
-        mhzToAnchorPx(
+        filterOffset: mhzToAnchorPx(props.slice.filterLowHz / 1e6),
+        txFilterWidth: mhzToAnchorPx((txFilterHigh - txFilterLow) / 1e6),
+        txFilterOffset: mhzToAnchorPx(
           (props.slice.mode === "RTTY"
             ? props.slice.rttyMarkHz + txFilterLow
             : txFilterLow) / 1e6,
         ),
-      );
-    });
-  });
+      };
+    },
+    (f) => {
+      setFilterWidth(f.filterWidth);
+      setFilterOffset(f.filterOffset);
+      setTxFilterWidth(f.txFilterWidth);
+      setTxFilterOffset(f.txFilterOffset);
+    },
+  );
 
   const tuneSlice = async (hz: number) => {
     if (!Number.isFinite(hz)) {
@@ -278,24 +285,25 @@ export function Slice(props: {
     sliceController()?.setActive(true);
   };
 
-  createEffect(() => {
-    // we have to compute and set the tx offset since the radio doesn't do it for us.
-    const ctrl = sliceController();
-    if (!props.slice.mode.endsWith("FM")) {
-      ctrl.setTxOffsetFrequency(0);
-      return;
-    }
-    switch (props.slice.repeaterOffsetDirection) {
-      case "UP":
-        ctrl.setTxOffsetFrequency(Math.abs(props.slice.fmRepeaterOffsetMHz));
-        break;
-      case "DOWN":
-        ctrl.setTxOffsetFrequency(-Math.abs(props.slice.fmRepeaterOffsetMHz));
-        break;
-      default:
-        ctrl.setTxOffsetFrequency(0);
-    }
-  });
+  // we have to compute and set the tx offset since the radio doesn't do it for us.
+  createEffect(
+    () => {
+      const ctrl = sliceController();
+      if (!props.slice.mode.endsWith("FM")) return { ctrl, offset: 0 };
+      const offset = Math.abs(props.slice.fmRepeaterOffsetMHz);
+      switch (props.slice.repeaterOffsetDirection) {
+        case "UP":
+          return { ctrl, offset };
+        case "DOWN":
+          return { ctrl, offset: -offset };
+        default:
+          return { ctrl, offset: 0 };
+      }
+    },
+    ({ ctrl, offset }) => {
+      ctrl.setTxOffsetFrequency(offset);
+    },
+  );
 
   return (
     <Show when={!isSliceDetached(props.slice)}>

@@ -1,18 +1,17 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
 import {
-  createEffect,
   createMemo,
   createSignal,
   For,
   type JSX,
   Match,
-  onCleanup,
   Show,
   Switch,
 } from "solid-js";
 
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createEffect } from "~/lib/solid2";
 import { cn, dbmToWatts, range } from "~/lib/utils";
 
 type MeterProps = MeterPrimitive.MeterRootOptions & {
@@ -72,12 +71,13 @@ function Meter(props: MeterProps) {
   const { radio } = useFlexRadio();
   const [value, setValue] = createSignal(0);
 
-  createEffect(() => {
-    const sub = radio()
-      ?.meter(props.meter?.id)
-      ?.on("data", ({ value }) => setValue(value));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: props.meter?.id, radio: radio() }),
+    ({ id, radio }) => {
+      const sub = radio?.meter(id)?.on("data", ({ value }) => setValue(value));
+      return () => sub?.unsubscribe();
+    },
+  );
 
   const stops = createMemo(() => {
     if (Array.isArray(props.stops)) return props.stops;
@@ -207,23 +207,27 @@ export function TxMeter() {
     Object.values(state.status.meter).find((meter) => meter.name === "REFPWR"),
   );
 
-  createEffect(() => {
-    const id = fwdPwrMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", (event) => setFwdPwrWatts(dbmToWatts(event.value, 1)));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: fwdPwrMeter()?.id, radio: radio() }),
+    ({ id, radio }) => {
+      if (id === undefined) return;
+      const sub = radio
+        ?.meter(id)
+        ?.on("data", (event) => setFwdPwrWatts(dbmToWatts(event.value, 1)));
+      () => sub?.unsubscribe();
+    },
+  );
 
-  createEffect(() => {
-    const id = refPwrMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", (event) => setRefPwrWatts(dbmToWatts(event.value, 1)));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: refPwrMeter()?.id, radio: radio() }),
+    ({ id, radio }) => {
+      if (id === undefined) return;
+      const sub = radio
+        ?.meter(id)
+        ?.on("data", (event) => setRefPwrWatts(dbmToWatts(event.value, 1)));
+      return () => sub?.unsubscribe();
+    },
+  );
 
   const swr = createMemo(() => {
     const fwdWatts = fwdPwrWatts();

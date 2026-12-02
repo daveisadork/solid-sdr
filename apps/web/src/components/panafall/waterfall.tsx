@@ -1,13 +1,6 @@
 import type { VitaWaterfallPacket, WaterfallController } from "@repo/flexlib";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import {
-  batch,
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { batch, createMemo, createSignal, Show } from "solid-js";
 import useFlexRadio, {
   type PanadapterState,
   type WaterfallState,
@@ -15,6 +8,7 @@ import useFlexRadio, {
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
+import { createEffect } from "~/lib/solid2";
 import { LinearScale } from "../linear-scale";
 
 /**
@@ -95,65 +89,78 @@ export function Waterfall(props: {
 
   const frameTimes: number[] = [];
 
-  createEffect(() => {
-    const { autoBlackLevelEnabled, blackLevel } = props.waterfall;
-    if (autoBlackLevelEnabled) {
-      // Copy the auto black level to the waterfall black level,
-      // so the display is consistent when toggling auto black off.
-      props.controller.setBlackLevel(
-        Math.round((autoBlackLevel() / 0x4000) * 100),
+  createEffect(
+    () => ({
+      autoBlackLevel: autoBlackLevel(),
+      autoBlackLevelEnabled: props.waterfall.autoBlackLevelEnabled,
+      blackLevel: props.waterfall.blackLevel,
+      controller: props.controller,
+    }),
+    ({ autoBlackLevel, autoBlackLevelEnabled, blackLevel, controller }) => {
+      if (autoBlackLevelEnabled) {
+        // Copy the auto black level to the waterfall black level,
+        // so the display is consistent when toggling auto black off.
+        controller.setBlackLevel(Math.round((autoBlackLevel / 0x4000) * 100));
+      }
+
+      setColorMin(
+        autoBlackLevelEnabled ? autoBlackLevel / 0xffff : blackLevel / 400,
       );
-    }
+    },
+  );
 
-    setColorMin(
-      autoBlackLevelEnabled ? autoBlackLevel() / 0xffff : blackLevel / 400,
-    );
-  });
-
-  createEffect(() => {
-    const paletteCtx = paletteCanvas.getContext("2d", {
-      willReadFrequently: true,
-    });
-    if (!paletteCtx) return;
-    const { gradients } = preferences.palette;
-    const { stops } = gradients[props.waterfall.gradientIndex];
-    setBlack(stops[0].color);
-    const gradient = paletteCtx.createLinearGradient(
-      0,
-      0,
-      paletteCanvas.width,
-      paletteCanvas.height,
-    );
-    const range = colorMax() - colorMin();
-    stops.forEach(({ offset, color }) => {
-      gradient.addColorStop(offset * range + colorMin(), color);
-    });
-
-    paletteCtx.fillStyle = gradient;
-    paletteCtx.fillRect(0, 0, paletteCanvas.width, paletteCanvas.height);
-    const imageData = paletteCtx.getImageData(
-      0,
-      0,
-      paletteCanvas.width,
-      paletteCanvas.height,
-    );
-
-    // NEW: build packed 32-bit palette once per update
-    const u32 = new Uint32Array(4096);
-    for (let i = 0; i < 4096; i++) {
-      const o = i * 4;
-      u32[i] = packRGBA(
-        imageData.data[o + 0] | 0,
-        imageData.data[o + 1] | 0,
-        imageData.data[o + 2] | 0,
-        imageData.data[o + 3] | 0,
+  createEffect(
+    () => ({
+      // Copy the stops so each offset/color is read (and tracked) here.
+      stops: preferences.palette.gradients[
+        props.waterfall.gradientIndex
+      ].stops.map(({ offset, color }) => ({ offset, color })),
+      min: colorMin(),
+      max: colorMax(),
+    }),
+    ({ stops, min, max }) => {
+      const paletteCtx = paletteCanvas.getContext("2d", {
+        willReadFrequently: true,
+      });
+      if (!paletteCtx) return;
+      setBlack(stops[0].color);
+      const gradient = paletteCtx.createLinearGradient(
+        0,
+        0,
+        paletteCanvas.width,
+        paletteCanvas.height,
       );
-    }
-    setPalette32(u32);
-    // loadGradientPNG("/public/gradients/gradient.png", colorMin, colorMax)
-    //   .then(setPalette32)
-    //   .catch(console.error);
-  });
+      const range = max - min;
+      stops.forEach(({ offset, color }) => {
+        gradient.addColorStop(offset * range + min, color);
+      });
+
+      paletteCtx.fillStyle = gradient;
+      paletteCtx.fillRect(0, 0, paletteCanvas.width, paletteCanvas.height);
+      const imageData = paletteCtx.getImageData(
+        0,
+        0,
+        paletteCanvas.width,
+        paletteCanvas.height,
+      );
+
+      // NEW: build packed 32-bit palette once per update
+      const u32 = new Uint32Array(4096);
+      for (let i = 0; i < 4096; i++) {
+        const o = i * 4;
+        u32[i] = packRGBA(
+          imageData.data[o + 0] | 0,
+          imageData.data[o + 1] | 0,
+          imageData.data[o + 2] | 0,
+          imageData.data[o + 3] | 0,
+        );
+      }
+      setPalette32(u32);
+      // loadGradientPNG("/public/gradients/gradient.png", colorMin, colorMax)
+      //   .then(setPalette32)
+      //   .catch(console.error);
+    },
+  );
 
   const widthMultiplier = createMemo(
     () =>
@@ -384,13 +391,14 @@ export function Waterfall(props: {
     };
   });
 
-  createEffect(() => {
-    const handler = onWaterfall();
-    if (!handler) return;
-    const subscription = props.controller.on("data", handler);
-    if (!subscription) return;
-    onCleanup(subscription.unsubscribe);
-  });
+  createEffect(
+    () => ({ controller: props.controller, handler: onWaterfall() }),
+    ({ handler, controller }) => {
+      if (!handler) return;
+      const subscription = controller.on("data", handler);
+      return subscription?.unsubscribe;
+    },
+  );
 
   const offset = createMemo(() => {
     const centerMHz = lastCalculatedCenter() / 1_000_000;

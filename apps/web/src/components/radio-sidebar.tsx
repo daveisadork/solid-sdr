@@ -1269,7 +1269,11 @@ export function RadioSidebar() {
             multiple
             collapsible
             value={preferences.sidebarPanels}
-            onChange={(value) => setPreferences("sidebarPanels", value)}
+            onChange={(value) =>
+              setPreferences((draft) => {
+                draft.sidebarPanels = value;
+              })
+            }
             class="select-none"
           >
             <TxSection />

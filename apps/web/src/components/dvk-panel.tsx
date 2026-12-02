@@ -193,7 +193,9 @@ export function DvkPanel() {
         class="mt-auto"
         checked={preferences.dvk.playbackHotkeys}
         onChange={(isChecked) =>
-          setPreferences("dvk", "playbackHotkeys", isChecked)
+          setPreferences((draft) => {
+            draft.dvk.playbackHotkeys = isChecked;
+          })
         }
         label="Enable Hotkeys"
         description="Alt + 1-9, 0, -, = to TX, Esc to stop."
@@ -201,7 +203,9 @@ export function DvkPanel() {
       <SimpleSwitch
         checked={preferences.dvk.compactLayout}
         onChange={(isChecked) =>
-          setPreferences("dvk", "compactLayout", isChecked)
+          setPreferences((draft) => {
+            draft.dvk.compactLayout = isChecked;
+          })
         }
         label="Compact Layout"
         description="Hide editing controls"

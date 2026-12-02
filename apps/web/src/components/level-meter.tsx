@@ -156,7 +156,11 @@ export const LevelMeter = <T extends ValidComponent = "div">(
       // The actual range is from -133 dBm (6 dB below S0) to -13 dBm (S9 + 60 dB),
       // but the app compresses the range above S9.
       maxValue={scaleMeterValue()(-13)} // S9+60
-      onClick={() => setPreferences("sMeterEnabled", (v) => !v)}
+      onClick={() =>
+        setPreferences((draft) => {
+          draft.sMeterEnabled = !draft.sMeterEnabled;
+        })
+      }
       getValueLabel={getValueLabel()}
       {...rest}
     >

@@ -2,13 +2,14 @@ import { makePersisted } from "@solid-primitives/storage";
 import { createResource, type ParentComponent, Show } from "solid-js";
 import {
   createStore,
+  produce,
   reconcile,
   type SetStoreFunction,
   type Store,
 } from "solid-js/store";
 import { showToast } from "~/components/ui/toast";
 import { SLOT_COUNT } from "~/lib/panafall-layout";
-import { createEffect } from "~/lib/solid2";
+import { createEffect, type StoreSetter } from "~/lib/solid2";
 import {
   type DaxIqConfig,
   type DaxRxConfig,
@@ -345,14 +346,18 @@ export const PreferencesProviderInner: ParentComponent<{
     // corrupt payload; fall back to defaults
   }
 
+  // makePersisted (storage 4.x) drives the 1.x setter itself, so the store
+  // stays on the 1.x API underneath and the app gets a 2.0-style draft setter.
   const [store, setStore] = createStore(props.getDefaults());
-  const [preferences, setPreferences] = makePersisted<
+  const [preferences, setPersisted] = makePersisted<
     Preferences,
     [Store<Preferences>, SetStoreFunction<Preferences>]
   >([store, setStore], { name: "preferences" });
+  const setPreferences: StoreSetter<Preferences> = (fn) =>
+    setPersisted(produce(fn));
 
   // populate any missing defaults, and clean up any deprecated/removed prefs
-  setPreferences(
+  setPersisted(
     reconcile(
       deepMerge(props.getDefaults(), rawPersisted as Partial<Preferences>),
     ),

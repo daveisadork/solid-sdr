@@ -102,7 +102,9 @@ function DisplaySettings(props: {
       try {
         const color = parseColor(rawColor);
         console.log(color.toString("css"));
-        setPreferences("panBackgroundColor", rawColor);
+        setPreferences((draft) => {
+          draft.panBackgroundColor = rawColor;
+        });
       } catch (_e) {
         // Invalid color, ignore
       }
@@ -115,7 +117,9 @@ function DisplaySettings(props: {
         value={preferences.peakStyle}
         onChange={(value) => {
           if (!value) return;
-          setPreferences("peakStyle", value);
+          setPreferences((draft) => {
+            draft.peakStyle = value;
+          });
         }}
       >
         <SegmentedControlLabel>Peak Style</SegmentedControlLabel>
@@ -138,7 +142,9 @@ function DisplaySettings(props: {
         value={preferences.fillStyle}
         onChange={(value) => {
           if (!value) return;
-          setPreferences("fillStyle", value);
+          setPreferences((draft) => {
+            draft.fillStyle = value;
+          });
         }}
       >
         <SegmentedControlLabel>Fill Style</SegmentedControlLabel>
@@ -161,7 +167,9 @@ function DisplaySettings(props: {
         value={preferences.gradientStyle}
         onChange={(value) => {
           if (!value) return;
-          setPreferences("gradientStyle", value);
+          setPreferences((draft) => {
+            draft.gradientStyle = value;
+          });
         }}
       >
         <SegmentedControlLabel>Gradient Style</SegmentedControlLabel>
@@ -351,7 +359,9 @@ function DisplaySettings(props: {
         <SimpleSwitch
           checked={preferences.showDisplayMarkers}
           onChange={(checked) => {
-            setPreferences("showDisplayMarkers", checked);
+            setPreferences((draft) => {
+              draft.showDisplayMarkers = checked;
+            });
           }}
           label="Show Band Plan"
         />

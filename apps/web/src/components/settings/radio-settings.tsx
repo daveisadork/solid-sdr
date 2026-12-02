@@ -309,9 +309,11 @@ function NetworkSettings(props: { radio: Radio }) {
     () => ({ desiredMtu: rawNetworkMtu(), currentMtu: preferences.networkMtu }),
     ({ desiredMtu, currentMtu }) => {
       if (desiredMtu === currentMtu) return;
-      props.radio
-        .setNetworkMtu(desiredMtu)
-        .then(() => setPreferences("networkMtu", desiredMtu));
+      props.radio.setNetworkMtu(desiredMtu).then(() =>
+        setPreferences((draft) => {
+          draft.networkMtu = desiredMtu;
+        }),
+      );
     },
   );
 
@@ -1479,7 +1481,9 @@ function RadioSettingsInner(props: { radio: Radio }) {
           <SimpleSwitch
             checked={preferences.showTxFilterInPan}
             onChange={(isChecked) =>
-              setPreferences("showTxFilterInPan", isChecked)
+              setPreferences((draft) => {
+                draft.showTxFilterInPan = isChecked;
+              })
             }
             label="Show TX Filter in Pan"
           />

@@ -683,7 +683,11 @@ export function CwxPanel() {
           size="lg"
           variant="outline"
           pressed={live()}
-          onChange={(pressed) => setPreferences("cwx", "live", pressed)}
+          onChange={(pressed) =>
+            setPreferences((draft) => {
+              draft.cwx.live = pressed;
+            })
+          }
           class="data-pressed:border-destructive data-pressed:bg-destructive data-pressed:text-destructive-foreground min-w-0 flex-auto overflow-hidden px-2"
         >
           Live
@@ -711,7 +715,9 @@ export function CwxPanel() {
             <SimpleSwitch
               checked={preferences.cwx.macroHotkeys}
               onChange={(isChecked) =>
-                setPreferences("cwx", "macroHotkeys", isChecked)
+                setPreferences((draft) => {
+                  draft.cwx.macroHotkeys = isChecked;
+                })
               }
               label="Enable Macro Hotkeys"
               description="Alt + 1-9, 0, -, = sends a macro while the CWX panel is open."

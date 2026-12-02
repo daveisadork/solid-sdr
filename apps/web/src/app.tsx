@@ -58,14 +58,22 @@ function AppInner() {
           <SidebarProvider
             class="relative grow h-auto overflow-visible min-h-0 bg-transparent"
             open={!!preferences.toolsPanelOpen}
-            onOpenChange={(open) => setPreferences("toolsPanelOpen", open)}
+            onOpenChange={(open) =>
+              setPreferences((draft) => {
+                draft.toolsPanelOpen = open;
+              })
+            }
             shortcut={null}
           >
             <ToolsSidebar />
             <SidebarProvider
               class="contents"
               open={!!preferences.radioPanelOpen}
-              onOpenChange={(open) => setPreferences("radioPanelOpen", open)}
+              onOpenChange={(open) =>
+                setPreferences((draft) => {
+                  draft.radioPanelOpen = open;
+                })
+              }
             >
               <Panafalls />
               <RadioSidebar />

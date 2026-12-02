@@ -7,7 +7,6 @@ import {
   Show,
   Switch,
 } from "solid-js";
-import { reconcile } from "solid-js/store";
 import {
   CONTROL_DEFINITIONS,
   CONTROL_REGISTRY,
@@ -24,7 +23,7 @@ import {
   type ParsedMidiMessage,
   parseMidiMessage,
 } from "~/lib/midi";
-import { createEffect } from "~/lib/solid2";
+import { createEffect, reconcile } from "~/lib/solid2";
 import BaselineDelete from "~icons/ic/baseline-delete";
 import MdiRefresh from "~icons/mdi/refresh";
 import SvgSpinners180Ring from "~icons/svg-spinners/180-ring";
@@ -713,7 +712,9 @@ function AddMappingDialog(props: {
   const saveMapping = () => {
     const mapping = draftMapping();
     if (!mapping) return;
-    setPreferences("midiMappings", (previous) => [...previous, mapping]);
+    setPreferences((draft) => {
+      draft.midiMappings.push(mapping);
+    });
     setOpen(false);
   };
 
@@ -1223,7 +1224,9 @@ function MidiSettingsInner() {
     const reader = new FileReader();
     const onLoad = () => {
       const mappings = JSON.parse(reader.result as string);
-      setPreferences("midiMappings", reconcile(mappings));
+      setPreferences((draft) => {
+        reconcile(mappings)(draft.midiMappings);
+      });
     };
     reader.addEventListener("load", onLoad, { once: true });
     reader.readAsText(file);
@@ -1277,9 +1280,9 @@ function MidiSettingsInner() {
                     variant="ghost"
                     size="icon"
                     onClick={() => {
-                      setPreferences("midiMappings", (previous) =>
-                        previous.toSpliced(index(), 1),
-                      );
+                      setPreferences((draft) => {
+                        draft.midiMappings.splice(index(), 1);
+                      });
                     }}
                   >
                     <BaselineDelete />

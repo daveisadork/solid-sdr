@@ -48,7 +48,9 @@ export function InnerDaxIqSettings() {
                   class="flex"
                   checked={preferences.dax.iq[channel]?.enabled ?? false}
                   onChange={(checked) =>
-                    setPreferences("dax", "iq", channel, "enabled", checked)
+                    setPreferences((draft) => {
+                      draft.dax.iq[channel].enabled = checked;
+                    })
                   }
                 >
                   <SwitchLabel class="grow flex items-center">
@@ -66,13 +68,9 @@ export function InnerDaxIqSettings() {
                     value={preferences.dax.iq[channel]?.outputDeviceId}
                     onChange={(value) => {
                       if (!value) return;
-                      setPreferences(
-                        "dax",
-                        "iq",
-                        channel,
-                        "outputDeviceId",
-                        value,
-                      );
+                      setPreferences((draft) => {
+                        draft.dax.iq[channel].outputDeviceId = value;
+                      });
                     }}
                     options={outputs().map((d) => d.deviceId)}
                     itemComponent={(props) => (
@@ -104,7 +102,9 @@ export function InnerDaxIqSettings() {
                     value={preferences.dax.iq[channel]?.sampleRate}
                     onChange={(value) => {
                       if (!value) return;
-                      setPreferences("dax", "iq", channel, "sampleRate", value);
+                      setPreferences((draft) => {
+                        draft.dax.iq[channel].sampleRate = value;
+                      });
                     }}
                     options={[...sampleRates()]}
                     itemComponent={(props) => (

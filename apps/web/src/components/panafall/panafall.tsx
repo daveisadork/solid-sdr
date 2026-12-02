@@ -342,10 +342,12 @@ export function Panafall(props: { index: number }) {
                     ) {
                       return;
                     }
-                    setPreferences("panadapterSizes", props.index, [
-                      panHeight,
-                      1 - panHeight,
-                    ]);
+                    setPreferences((draft) => {
+                      draft.panadapterSizes[props.index] = [
+                        panHeight,
+                        1 - panHeight,
+                      ];
+                    });
                   }}
                 >
                   <ResizablePanel
@@ -531,7 +533,9 @@ export function Panafall(props: { index: number }) {
                         <ContextMenuCheckboxItem
                           checked={preferences.showTuningGuide}
                           onChange={(checked) => {
-                            setPreferences("showTuningGuide", checked);
+                            setPreferences((draft) => {
+                              draft.showTuningGuide = checked;
+                            });
                           }}
                         >
                           Show Tuning Guide
@@ -539,7 +543,9 @@ export function Panafall(props: { index: number }) {
                         <ContextMenuCheckboxItem
                           checked={preferences.spots.enabled}
                           onChange={(checked) => {
-                            setPreferences("spots", "enabled", checked);
+                            setPreferences((draft) => {
+                              draft.spots.enabled = checked;
+                            });
                           }}
                         >
                           Show Spots
@@ -548,7 +554,9 @@ export function Panafall(props: { index: number }) {
                           <ContextMenuCheckboxItem
                             checked={preferences.showDisplayMarkers}
                             onChange={(checked) => {
-                              setPreferences("showDisplayMarkers", checked);
+                              setPreferences((draft) => {
+                                draft.showDisplayMarkers = checked;
+                              });
                             }}
                           >
                             Show Band Plan
@@ -557,7 +565,9 @@ export function Panafall(props: { index: number }) {
                         <ContextMenuCheckboxItem
                           checked={preferences.showTxFilterInPan}
                           onChange={(checked) => {
-                            setPreferences("showTxFilterInPan", checked);
+                            setPreferences((draft) => {
+                              draft.showTxFilterInPan = checked;
+                            });
                           }}
                         >
                           Show TX Filter

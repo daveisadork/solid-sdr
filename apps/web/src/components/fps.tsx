@@ -110,7 +110,13 @@ export function FPSCounter() {
         </div>
         <ContextMenuPortal>
           <ContextMenuContent>
-            <ContextMenuItem onSelect={() => setPreferences("showFps", false)}>
+            <ContextMenuItem
+              onSelect={() =>
+                setPreferences((draft) => {
+                  draft.showFps = false;
+                })
+              }
+            >
               Close
             </ContextMenuItem>
           </ContextMenuContent>

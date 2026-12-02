@@ -451,7 +451,9 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     // would make the next connect send a bare "client gui", and the radio
     // answers that by minting a new id with an all-default settings record.
     if (radio.clientId) {
-      setPreferences("guiClientId", radio.clientId);
+      setPreferences((draft) => {
+        draft.guiClientId = radio.clientId;
+      });
     }
   };
 

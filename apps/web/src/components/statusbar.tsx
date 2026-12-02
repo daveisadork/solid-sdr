@@ -94,7 +94,9 @@ function RemoteAudioToggle(props: { class?: string | undefined }) {
         pressed={preferences.remoteAudio.rx.enabled}
         aria-label={label()}
         onChange={(pressed) =>
-          setPreferences("remoteAudio", "rx", "enabled", pressed)
+          setPreferences((draft) => {
+            draft.remoteAudio.rx.enabled = pressed;
+          })
         }
       >
         <Dynamic

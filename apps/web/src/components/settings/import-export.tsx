@@ -8,11 +8,9 @@ import {
   type JSX,
   Show,
 } from "solid-js";
-import type { SetStoreFunction } from "solid-js/store";
-import { createStore } from "solid-js/store";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
-import { createEffect } from "~/lib/solid2";
+import { createEffect, createStore, type StoreSetter } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import Download from "~icons/material-symbols/download";
 import Upload from "~icons/material-symbols/upload";
@@ -167,32 +165,36 @@ type SectionKey =
   | "MEMORIES";
 
 function createSelectionState(getMeta: () => ParsedMeta | null) {
-  const [sel, setSel] = createStore<SelectionState>({
-    GLOBAL_PROFILES: {},
-    HW_PROFILES: {},
-    MIC_PROFILES: {},
-    MEMORIES: {},
-    preferences: false,
-    TNFS: false,
-    XVTRS: false,
-    USB_CABLES: false,
-  });
-
-  createEffect(getMeta, (m) => {
-    if (!m) return;
-    const toRecord = (items: string[]) =>
-      Object.fromEntries(items.map((k) => [k, true]));
-    setSel({
-      GLOBAL_PROFILES: toRecord(m.GLOBAL_PROFILES),
-      HW_PROFILES: toRecord(m.HW_PROFILES),
-      MIC_PROFILES: toRecord(m.MIC_PROFILES),
-      MEMORIES: toRecord(m.MEMORIES),
-      preferences: m.preferences,
-      TNFS: m.TNFS,
-      XVTRS: m.XVTRS,
-      USB_CABLES: m.USB_CABLES,
-    });
-  });
+  // Selects everything whenever new metadata arrives; the user's toggles
+  // stick until the next one.
+  const [sel, setSel] = createStore<SelectionState>(
+    (draft) => {
+      const m = getMeta();
+      if (!m) return;
+      const toRecord = (items: string[]) =>
+        Object.fromEntries(items.map((k) => [k, true]));
+      Object.assign(draft, {
+        GLOBAL_PROFILES: toRecord(m.GLOBAL_PROFILES),
+        HW_PROFILES: toRecord(m.HW_PROFILES),
+        MIC_PROFILES: toRecord(m.MIC_PROFILES),
+        MEMORIES: toRecord(m.MEMORIES),
+        preferences: m.preferences,
+        TNFS: m.TNFS,
+        XVTRS: m.XVTRS,
+        USB_CABLES: m.USB_CABLES,
+      });
+    },
+    {
+      GLOBAL_PROFILES: {},
+      HW_PROFILES: {},
+      MIC_PROFILES: {},
+      MEMORIES: {},
+      preferences: false,
+      TNFS: false,
+      XVTRS: false,
+      USB_CABLES: false,
+    },
+  );
 
   const allSelected = createMemo(() => {
     const m = getMeta();
@@ -226,22 +228,29 @@ function createSelectionState(getMeta: () => ParsedMeta | null) {
     if (!m) return;
     const toRecord = (items: string[]) =>
       Object.fromEntries(items.map((k) => [k, val]));
-    setSel({
-      GLOBAL_PROFILES: toRecord(m.GLOBAL_PROFILES),
-      HW_PROFILES: toRecord(m.HW_PROFILES),
-      MIC_PROFILES: toRecord(m.MIC_PROFILES),
-      MEMORIES: toRecord(m.MEMORIES),
-      preferences: m.preferences ? val : false,
-      TNFS: m.TNFS ? val : false,
-      USB_CABLES: m.USB_CABLES ? val : false,
-      XVTRS: m.XVTRS ? val : false,
+    setSel((draft) => {
+      Object.assign(draft, {
+        GLOBAL_PROFILES: toRecord(m.GLOBAL_PROFILES),
+        HW_PROFILES: toRecord(m.HW_PROFILES),
+        MIC_PROFILES: toRecord(m.MIC_PROFILES),
+        MEMORIES: toRecord(m.MEMORIES),
+        preferences: m.preferences ? val : false,
+        TNFS: m.TNFS ? val : false,
+        USB_CABLES: m.USB_CABLES ? val : false,
+        XVTRS: m.XVTRS ? val : false,
+      });
     });
   };
 
   const toggleSection = (section: SectionKey, val: boolean) => {
     const m = getMeta();
     if (!m) return;
-    setSel(section, Object.fromEntries(m[section].map((k) => [k, val])));
+    setSel((draft) => {
+      Object.assign(
+        draft[section],
+        Object.fromEntries(m[section].map((k) => [k, val])),
+      );
+    });
   };
 
   return { sel, setSel, allSelected, anySelected, toggleAll, toggleSection };
@@ -326,7 +335,7 @@ const Section = (props: SectionProps) => {
 type SelectionPanelProps = {
   meta: ParsedMeta;
   sel: SelectionState;
-  setSel: SetStoreFunction<SelectionState>;
+  setSel: StoreSetter<SelectionState>;
   allSelected: boolean;
   anySelected: boolean;
   onToggleAll: (val: boolean) => void;
@@ -353,55 +362,87 @@ const SelectionPanel = (props: SelectionPanelProps) => (
         items={props.meta.GLOBAL_PROFILES}
         checked={props.sel.GLOBAL_PROFILES}
         onToggle={(val) => props.onToggleSection("GLOBAL_PROFILES", val)}
-        onToggleItem={(item, val) => props.setSel("GLOBAL_PROFILES", item, val)}
+        onToggleItem={(item, val) =>
+          props.setSel((draft) => {
+            draft.GLOBAL_PROFILES[item] = val;
+          })
+        }
       />
       <Section
         label="TX Profiles"
         items={props.meta.HW_PROFILES}
         checked={props.sel.HW_PROFILES}
         onToggle={(val) => props.onToggleSection("HW_PROFILES", val)}
-        onToggleItem={(item, val) => props.setSel("HW_PROFILES", item, val)}
+        onToggleItem={(item, val) =>
+          props.setSel((draft) => {
+            draft.HW_PROFILES[item] = val;
+          })
+        }
       />
       <Section
         label="Mic Profiles"
         items={props.meta.MIC_PROFILES}
         checked={props.sel.MIC_PROFILES}
         onToggle={(val) => props.onToggleSection("MIC_PROFILES", val)}
-        onToggleItem={(item, val) => props.setSel("MIC_PROFILES", item, val)}
+        onToggleItem={(item, val) =>
+          props.setSel((draft) => {
+            draft.MIC_PROFILES[item] = val;
+          })
+        }
       />
       <Section
         label="Memories"
         items={props.meta.MEMORIES}
         checked={props.sel.MEMORIES}
         onToggle={(val) => props.onToggleSection("MEMORIES", val)}
-        onToggleItem={(item, val) => props.setSel("MEMORIES", item, val)}
+        onToggleItem={(item, val) =>
+          props.setSel((draft) => {
+            draft.MEMORIES[item] = val;
+          })
+        }
         formatItem={(item) => item.replace("|", " – ")}
       />
       <CheckboxRow
         disabled={!props.meta.preferences}
         checked={props.sel.preferences}
-        onChange={(val) => props.setSel("preferences", val)}
+        onChange={(val) =>
+          props.setSel((draft) => {
+            draft.preferences = val;
+          })
+        }
       >
         Preferences
       </CheckboxRow>
       <CheckboxRow
         disabled={!props.meta.TNFS}
         checked={props.sel.TNFS}
-        onChange={(val) => props.setSel("TNFS", val)}
+        onChange={(val) =>
+          props.setSel((draft) => {
+            draft.TNFS = val;
+          })
+        }
       >
         TNFs
       </CheckboxRow>
       <CheckboxRow
         disabled={!props.meta.XVTRS}
         checked={props.sel.XVTRS}
-        onChange={(val) => props.setSel("XVTRS", val)}
+        onChange={(val) =>
+          props.setSel((draft) => {
+            draft.XVTRS = val;
+          })
+        }
       >
         XVTRs
       </CheckboxRow>
       <CheckboxRow
         disabled={!props.meta.USB_CABLES}
         checked={props.sel.USB_CABLES}
-        onChange={(val) => props.setSel("USB_CABLES", val)}
+        onChange={(val) =>
+          props.setSel((draft) => {
+            draft.USB_CABLES = val;
+          })
+        }
       >
         USB Cables
       </CheckboxRow>

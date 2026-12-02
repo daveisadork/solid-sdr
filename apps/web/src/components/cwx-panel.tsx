@@ -1,9 +1,8 @@
 import { debounce } from "@solid-primitives/scheduled";
 import { createMemo, For, Show } from "solid-js";
-import { createStore, produce } from "solid-js/store";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
-import { createEffect, createSignal } from "~/lib/solid2";
+import { createEffect, createSignal, createStore, flush } from "~/lib/solid2";
 import IconSend from "~icons/mdi/send";
 import IconStop from "~icons/mdi/stop-circle-outline";
 import { Button } from "./ui/button";
@@ -279,22 +278,20 @@ export function CwxPanel() {
     if (!controller) return;
     const subscriptions = [
       controller.on("charSent", ({ radioIndex }) => {
-        setHistory(
-          produce((items) => {
-            for (const message of items) applyCharSent(message, radioIndex);
-          }),
-        );
-        setComposerBuffer(
-          produce((buffer) => applyCharSent(buffer, radioIndex)),
-        );
+        setHistory((items) => {
+          for (const message of items) applyCharSent(message, radioIndex);
+        });
+        setComposerBuffer((buffer) => {
+          applyCharSent(buffer, radioIndex);
+        });
       }),
       controller.on("eraseSent", ({ start, stop }) => {
-        setHistory(
-          produce((items) => {
-            for (const message of items) applyErase(message, start, stop);
-          }),
-        );
-        setComposerBuffer(produce((buffer) => applyErase(buffer, start, stop)));
+        setHistory((items) => {
+          for (const message of items) applyErase(message, start, stop);
+        });
+        setComposerBuffer((buffer) => {
+          applyErase(buffer, start, stop);
+        });
       }),
     ];
     return () => {
@@ -306,18 +303,17 @@ export function CwxPanel() {
     const id = nextId++;
     // FLIP anchor: the newest existing entry, measured before the mutation and
     // again after, tells us how far the transcript moved once the new entry took
-    // its space. Solid applies the DOM update synchronously, so no frame is
-    // painted between the two reads, and any in-flight transform is present in
-    // both and cancels out of the difference.
+    // its space. flush() applies the DOM update before the second read, so no
+    // frame is painted between the two reads, and any in-flight transform is
+    // present in both and cancels out of the difference.
     const anchor = stack?.lastElementChild;
     const before = anchor?.getBoundingClientRect().top;
-    setHistory(
-      produce((items) => {
-        items.push({ ...message, id });
-        if (items.length > MAX_HISTORY)
-          items.splice(0, items.length - MAX_HISTORY);
-      }),
-    );
+    setHistory((items) => {
+      items.push({ ...message, id });
+      if (items.length > MAX_HISTORY)
+        items.splice(0, items.length - MAX_HISTORY);
+    });
+    flush();
     scrollToLatest();
     if (anchor && before !== undefined)
       glideStack(before - anchor.getBoundingClientRect().top);
@@ -336,11 +332,11 @@ export function CwxPanel() {
     const block = nextBlock++ & 0xffff;
     try {
       const queued = await controller.send(text, block);
-      setHistory(
-        (message) => message.id === id,
-        "indices",
-        indexRange(queued.radioIndex, text.length),
-      );
+      setHistory((items) => {
+        const message = items.find((item) => item.id === id);
+        if (message)
+          message.indices = indexRange(queued.radioIndex, text.length);
+      });
     } catch (error) {
       console.error("CWX send failed", error);
     }
@@ -354,11 +350,11 @@ export function CwxPanel() {
     const block = nextBlock++ & 0xffff;
     try {
       const queued = await controller.sendMacro(index, block);
-      setHistory(
-        (message) => message.id === id,
-        "indices",
-        indexRange(queued.radioIndex, text.length),
-      );
+      setHistory((items) => {
+        const message = items.find((item) => item.id === id);
+        if (message)
+          message.indices = indexRange(queued.radioIndex, text.length);
+      });
     } catch (error) {
       console.error("CWX macro send failed", error);
     }
@@ -368,7 +364,9 @@ export function CwxPanel() {
 
   const clearComposer = () => {
     if (composer) composer.replaceChildren();
-    setComposerBuffer({ ...EMPTY_BUFFER });
+    setComposerBuffer((buffer) => {
+      Object.assign(buffer, EMPTY_BUFFER);
+    });
     liveSent = "";
   };
 
@@ -467,12 +465,10 @@ export function CwxPanel() {
       if (buffer.sent >= buffer.text.length) return;
       markErasedFrom(buffer, buffer.sent);
     };
-    setHistory(
-      produce((items) => {
-        for (const message of items) markErased(message);
-      }),
-    );
-    if (live()) setComposerBuffer(produce(markErased));
+    setHistory((items) => {
+      for (const message of items) markErased(message);
+    });
+    if (live()) setComposerBuffer(markErased);
   };
 
   const handleInput = () => {
@@ -484,7 +480,9 @@ export function CwxPanel() {
       clearComposer();
       return;
     }
-    setComposerBuffer("text", text);
+    setComposerBuffer((buffer) => {
+      buffer.text = text;
+    });
     if (!live()) return;
     // Only text added since the last dispatch is new. Editing behind the
     // caret cannot be unsent, so resync silently rather than re-keying.
@@ -504,10 +502,12 @@ export function CwxPanel() {
     const block = nextBlock++ & 0xffff;
     try {
       const queued = await controller.send(delta, block);
-      setComposerBuffer("indices", (indices) => [
-        ...indices,
-        ...indexRange(queued.radioIndex, delta.length),
-      ]);
+      setComposerBuffer((buffer) => {
+        buffer.indices = [
+          ...buffer.indices,
+          ...indexRange(queued.radioIndex, delta.length),
+        ];
+      });
     } catch (error) {
       console.error("CWX live send failed", error);
     }
@@ -540,7 +540,9 @@ export function CwxPanel() {
       }
       // Drop our index for it up front so the erase= status that comes back
       // finds nothing to strike through — the character is already gone here.
-      setComposerBuffer("indices", (indices) => indices.slice(0, -1));
+      setComposerBuffer((buffer) => {
+        buffer.indices = buffer.indices.slice(0, -1);
+      });
       void cwx()
         ?.erase(1)
         .catch((error) => console.error("CWX erase failed", error));

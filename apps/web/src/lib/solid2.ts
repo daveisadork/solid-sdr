@@ -158,6 +158,11 @@ export function onSettled(
   });
 }
 
+// 2.0 applies writes on a microtask; flush() applies them (and the DOM
+// updates) immediately. 1.x already applies writes synchronously outside a
+// batch, so there is nothing to do here.
+export function flush(): void {}
+
 export const merge = mergeProps;
 
 // biome-ignore lint/suspicious/noExplicitAny: matches splitProps; interface props lack index signatures

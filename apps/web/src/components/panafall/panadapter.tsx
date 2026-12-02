@@ -149,7 +149,9 @@ export function Panadapter(props: {
     w.postMessage({ type: "init", canvas: offscreen, sab }, [offscreen]);
     w.onmessage = (event: MessageEvent) => {
       if (event.data?.type === "fps") {
-        setRuntime("fps", "P", event.data.value);
+        setRuntime((draft) => {
+          draft.fps.P = event.data.value;
+        });
       }
     };
     setWorker(w);

@@ -1,9 +1,8 @@
-import type { SetStoreFunction } from "solid-js/store";
 import type {
   NetworkQuality,
   RuntimeNetworkState,
 } from "~/lib/network-telemetry";
-import { createContext, useContext } from "~/lib/solid2";
+import { createContext, type StoreSetter, useContext } from "~/lib/solid2";
 
 export interface SliceSplitState {
   parent: string | null;
@@ -22,7 +21,7 @@ export type { NetworkQuality };
 
 export const RuntimeContext = createContext<{
   runtime: RuntimeState;
-  setRuntime: SetStoreFunction<RuntimeState>;
+  setRuntime: StoreSetter<RuntimeState>;
 }>();
 
 export function useRuntime() {

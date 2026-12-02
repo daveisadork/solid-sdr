@@ -1,5 +1,4 @@
 import { type Accessor, batch } from "solid-js";
-import { produce } from "solid-js/store";
 import {
   memoryChannelsByFrequency,
   stepMemoryChannel,
@@ -645,15 +644,9 @@ export const CONTROL_DEFINITIONS = [
 
       if (enableSplit) {
         source.clone().then((child) => {
-          batch(() => {
-            ctx.setRuntime("split", source.id, {
-              child: child.id,
-              parent: null,
-            });
-            ctx.setRuntime("split", child.id, {
-              child: null,
-              parent: source.id,
-            });
+          ctx.setRuntime(({ split }) => {
+            split[source.id] = { child: child.id, parent: null };
+            split[child.id] = { child: null, parent: source.id };
           });
           child.setMute(true);
           if (source.isTransmitEnabled) {
@@ -677,13 +670,10 @@ export const CONTROL_DEFINITIONS = [
         splitParent.isTransmitEnabled || splitChild.isTransmitEnabled,
       );
       splitChild.close().then(() => {
-        ctx.setRuntime(
-          "split",
-          produce((split) => {
-            delete split[splitParent.id];
-            delete split[splitChild.id];
-          }),
-        );
+        ctx.setRuntime(({ split }) => {
+          delete split[splitParent.id];
+          delete split[splitChild.id];
+        });
       });
     },
   }),
@@ -711,13 +701,9 @@ export const CONTROL_DEFINITIONS = [
       if (!splitParent || !splitChild) return;
 
       batch(() => {
-        ctx.setRuntime("split", splitChild.id, {
-          child: splitParent.id,
-          parent: null,
-        });
-        ctx.setRuntime("split", splitParent.id, {
-          child: null,
-          parent: splitChild.id,
+        ctx.setRuntime(({ split }) => {
+          split[splitChild.id] = { child: splitParent.id, parent: null };
+          split[splitParent.id] = { child: null, parent: splitChild.id };
         });
 
         const partnerMute = splitParent.isMuted;

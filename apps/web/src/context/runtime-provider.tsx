@@ -1,12 +1,11 @@
 import { createPageVisibility } from "@solid-primitives/page-visibility";
 import { createSignal, type ParentComponent } from "solid-js";
-import { createStore, produce, reconcile } from "solid-js/store";
 import {
   createInitialNetworkState,
   NetworkTelemetryAggregator,
   type ServerNetworkDiagnosticsPayload,
 } from "~/lib/network-telemetry";
-import { createEffect, createMemo } from "~/lib/solid2";
+import { createEffect, createMemo, createStore, reconcile } from "~/lib/solid2";
 import useFlexRadio from "./flexradio";
 import { usePreferences } from "./preferences";
 import { useRtc } from "./rtc";
@@ -37,7 +36,9 @@ export const RuntimeProvider: ParentComponent = (props) => {
   let endToEndPingInFlight = false;
 
   const syncNetwork = () =>
-    setRuntime("network", reconcile(networkTelemetry.snapshot()));
+    setRuntime((draft) => {
+      reconcile(networkTelemetry.snapshot())(draft.network);
+    });
 
   const resetNetwork = () => {
     endToEndPingInFlight = false;
@@ -65,17 +66,14 @@ export const RuntimeProvider: ParentComponent = (props) => {
   createEffect(
     () => new Set(Object.keys(state.status.slice)),
     (slices) => {
-      setRuntime(
-        "split",
-        produce((split) => {
-          Object.entries(split).forEach(([key, value]) => {
-            const partner = value.child ?? value.parent;
-            if (!(slices.has(key) && partner != null && slices.has(partner))) {
-              delete split[key];
-            }
-          });
-        }),
-      );
+      setRuntime(({ split }) => {
+        Object.entries(split).forEach(([key, value]) => {
+          const partner = value.child ?? value.parent;
+          if (!(slices.has(key) && partner != null && slices.has(partner))) {
+            delete split[key];
+          }
+        });
+      });
     },
   );
 

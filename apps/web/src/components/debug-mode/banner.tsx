@@ -1,8 +1,8 @@
 import { createSignal, Show } from "solid-js";
-import { unwrap } from "solid-js/store";
 import { Button } from "~/components/ui/button";
 import { useDebugMode } from "~/context/debug-mode";
 import useFlexRadio from "~/context/flexradio";
+import { snapshot } from "~/lib/solid2";
 import { DebugPreviewModal } from "./preview-modal";
 
 export function DebugBanner() {
@@ -13,16 +13,15 @@ export function DebugBanner() {
   const [reportJson, setReportJson] = createSignal<string | null>(null);
 
   const generate = async () => {
-    const snapshot = JSON.parse(JSON.stringify(unwrap(flex.state)));
-    const firmwareVersion: string | null =
-      snapshot.status?.radio?.version ?? null;
-    const model: string | null = snapshot.status?.radio?.model ?? null;
+    const state = JSON.parse(JSON.stringify(snapshot(flex.state)));
+    const firmwareVersion: string | null = state.status?.radio?.version ?? null;
+    const model: string | null = state.status?.radio?.model ?? null;
 
     flex.disconnect();
     await Promise.resolve();
 
     const json = debug.generateReport({
-      state: snapshot,
+      state,
       firmwareVersion,
       model,
     });

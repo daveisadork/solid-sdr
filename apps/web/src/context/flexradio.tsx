@@ -63,7 +63,7 @@ export interface Gradient {
   stops: { color: string; offset: number }[];
 }
 
-type MutableProps<T> = {
+export type MutableProps<T> = {
   -readonly [P in keyof T]: T[P];
 };
 

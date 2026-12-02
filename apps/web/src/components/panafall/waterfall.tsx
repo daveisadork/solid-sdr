@@ -379,7 +379,9 @@ export function Waterfall(props: {
           if (frameTimes.length > 10) frameTimes.shift();
           const avgFrameTime =
             frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
-          setRuntime("fps", "W", Math.round(1000 / avgFrameTime));
+          setRuntime((draft) => {
+            draft.fps.W = Math.round(1000 / avgFrameTime);
+          });
         }
 
         batch(() => {

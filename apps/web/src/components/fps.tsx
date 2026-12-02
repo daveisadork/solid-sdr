@@ -1,11 +1,10 @@
 import { createPointerListeners } from "@solid-primitives/pointer";
 import { createSignal, For } from "solid-js";
-import { createStore, produce } from "solid-js/store";
 import { Portal } from "solid-js/web";
 import { Card, CardContent } from "~/components/ui/card";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
-import { onSettled } from "~/lib/solid2";
+import { createStore, onSettled } from "~/lib/solid2";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -35,18 +34,20 @@ export function FPSCounter() {
   createPointerListeners({
     onMove(event) {
       if (!dragState.isDragging) return;
-      setDragState(
-        produce((state) => {
-          state.xPos += event.movementX;
-          state.yPos += event.movementY;
-        }),
-      );
+      setDragState((state) => {
+        state.xPos += event.movementX;
+        state.yPos += event.movementY;
+      });
     },
     onUp() {
-      setDragState({ isDragging: false });
+      setDragState((draft) => {
+        draft.isDragging = false;
+      });
     },
     onLeave() {
-      setDragState({ isDragging: false });
+      setDragState((draft) => {
+        draft.isDragging = false;
+      });
     },
   });
 
@@ -60,7 +61,9 @@ export function FPSCounter() {
     if (running()) refreshLoop();
     const avgFrameTime =
       frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
-    setRuntime("fps", "B", Math.round(1000 / avgFrameTime));
+    setRuntime((draft) => {
+      draft.fps.B = Math.round(1000 / avgFrameTime);
+    });
   };
 
   const refreshLoop = () => window.requestAnimationFrame(handleFrame);
@@ -83,7 +86,11 @@ export function FPSCounter() {
           <ContextMenuTrigger>
             <Card
               class="fancy-bg-card! handle cursor-move"
-              onPointerDown={() => setDragState("isDragging", true)}
+              onPointerDown={() =>
+                setDragState((draft) => {
+                  draft.isDragging = true;
+                })
+              }
             >
               <CardContent class="py-2 px-4 select-none pointer-events-none">
                 <For each={Object.keys(runtime.fps)}>

@@ -4,14 +4,14 @@ import {
   makeHeartbeatWS,
 } from "@solid-primitives/websocket";
 import { createSignal, type ParentComponent } from "solid-js";
-import { createStore } from "solid-js/store";
 import {
   applyRelayOverride,
   DEFAULT_RTC_CONFIG,
   rtcConfigFromPayload,
 } from "~/lib/rtc-config";
-import { createEffect, onSettled } from "~/lib/solid2";
+import { createEffect, createStore, onSettled } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
+import type { MutableProps } from "./flexradio";
 import { RtcCtx, type RtcState } from "./rtc";
 
 type SignalingMessage =
@@ -32,7 +32,7 @@ type SignalingMessage =
 const PING_MESSAGE = JSON.stringify({ type: "ping", payload: null });
 
 export const RtcProvider: ParentComponent = (props) => {
-  const [rtcState, setRtcState] = createStore<RtcState>({
+  const [rtcState, setRtcState] = createStore<MutableProps<RtcState>>({
     connectionState: "new",
     signalingState: "stable",
     iceGatheringState: "new",
@@ -138,11 +138,11 @@ export const RtcProvider: ParentComponent = (props) => {
       iceGatheringState,
       iceConnectionState,
     } = this;
-    setRtcState({
-      connectionState,
-      signalingState,
-      iceGatheringState,
-      iceConnectionState,
+    setRtcState((draft) => {
+      draft.connectionState = connectionState;
+      draft.signalingState = signalingState;
+      draft.iceGatheringState = iceGatheringState;
+      draft.iceConnectionState = iceConnectionState;
     });
   }
 

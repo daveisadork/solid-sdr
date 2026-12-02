@@ -4,7 +4,6 @@ import { createPointerListeners } from "@solid-primitives/pointer";
 import { createElementSize } from "@solid-primitives/resize-observer";
 import type { Accessor, Component, ComponentProps, JSX } from "solid-js";
 import { batch, createMemo, createSignal, Show } from "solid-js";
-import { createStore } from "solid-js/store";
 import { Portal } from "solid-js/web";
 import { FrequencyInput } from "~/components/frequency-input";
 import { LevelMeter } from "~/components/level-meter";
@@ -19,7 +18,7 @@ import useFlexRadio, {
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
-import { createEffect, omit } from "~/lib/solid2";
+import { createEffect, createStore, omit } from "~/lib/solid2";
 import { ceilToDevicePixels, cn } from "~/lib/utils";
 import SplitIcon from "~icons/material-symbols/split-scene-left-outline";
 import SwapIcon from "~icons/material-symbols/swap-horiz";
@@ -186,20 +185,28 @@ export function Slice(props: {
       const offsetX = localX - insets.left;
       const xPercent = offsetX / insets.width;
       if (xPercent < 0.05 || xPercent > 0.95) {
-        setDragState({
-          contain: freq < props.pan.centerFrequencyMHz ? -1 : 1,
+        setDragState((draft) => {
+          draft.contain = freq < props.pan.centerFrequencyMHz ? -1 : 1;
         });
         return;
       }
 
-      setDragState("contain", 0);
+      setDragState((draft) => {
+        draft.contain = 0;
+      });
       sliceController().setFrequency(freq, false);
     },
     onUp() {
-      setDragState({ dragging: false, contain: 0 });
+      setDragState((draft) => {
+        draft.dragging = false;
+        draft.contain = 0;
+      });
     },
     onLeave() {
-      setDragState({ dragging: false, contain: 0 });
+      setDragState((draft) => {
+        draft.dragging = false;
+        draft.contain = 0;
+      });
     },
   });
 
@@ -220,9 +227,9 @@ export function Slice(props: {
           pan.setCenterFrequency(pan.centerFrequencyMHz + stepMHz);
           slice.setFrequency(newSliceFreq, false);
         });
-        setDragState({
-          originFreq: newSliceFreq,
-          originX: freqToX(newSliceFreq) + xOffsetPx,
+        setDragState((draft) => {
+          draft.originFreq = newSliceFreq;
+          draft.originX = freqToX(newSliceFreq) + xOffsetPx;
         });
       }, 20);
       return () => clearInterval(interval);
@@ -328,11 +335,11 @@ export function Slice(props: {
               "cursor-grabbing": dragState.dragging,
             }}
             onPointerDown={(event) => {
-              setDragState({
-                dragging: true,
-                originX: clientXToCellX(event.clientX),
-                originFreq: props.slice.frequencyMHz,
-                offset: 0,
+              setDragState((draft) => {
+                draft.dragging = true;
+                draft.originX = clientXToCellX(event.clientX);
+                draft.originFreq = props.slice.frequencyMHz;
+                draft.offset = 0;
               });
               makeActive();
             }}
@@ -575,7 +582,9 @@ export function Slice(props: {
                             on:touchstart={(event) => {
                               event.preventDefault();
                               makeActive();
-                              setRuntime("tuningPanelOpen", true);
+                              setRuntime((draft) => {
+                                draft.tuningPanelOpen = true;
+                              });
                             }}
                           />
                         </div>

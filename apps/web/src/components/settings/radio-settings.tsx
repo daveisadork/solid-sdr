@@ -10,7 +10,6 @@ import {
   type RadioOscillatorSetting,
 } from "@repo/flexlib";
 import { For, Show } from "solid-js";
-import { createStore, reconcile } from "solid-js/store";
 import { Dynamic } from "solid-js/web";
 import useFlexRadio, {
   type FilterPresetState,
@@ -20,9 +19,9 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  createStore as createStore2,
+  createStore,
   onSettled,
-  reconcile as reconcile2,
+  reconcile,
 } from "~/lib/solid2";
 import CheckIcon from "~icons/material-symbols/check";
 import CircleIcon from "~icons/material-symbols/circle";
@@ -409,7 +408,11 @@ function NetworkSettings(props: { radio: Radio }) {
               <CardContent class="flex flex-col gap-4">
                 <TextField
                   value={staticNetwork.ip}
-                  onChange={(value) => setStaticNetwork("ip", value)}
+                  onChange={(value) =>
+                    setStaticNetwork((draft) => {
+                      draft.ip = value;
+                    })
+                  }
                   validationState={
                     !staticNetwork.ipTouched || isValidIPv4(staticNetwork.ip)
                       ? "valid"
@@ -419,7 +422,11 @@ function NetworkSettings(props: { radio: Radio }) {
                 >
                   <TextFieldLabel>Static IP</TextFieldLabel>
                   <TextFieldInput
-                    onBlur={() => setStaticNetwork("ipTouched", true)}
+                    onBlur={() =>
+                      setStaticNetwork((draft) => {
+                        draft.ipTouched = true;
+                      })
+                    }
                   />
                   <TextFieldErrorMessage>
                     Valid IPv4 address required
@@ -433,12 +440,20 @@ function NetworkSettings(props: { radio: Radio }) {
                       ? "valid"
                       : "invalid"
                   }
-                  onChange={(value) => setStaticNetwork("netmask", value)}
+                  onChange={(value) =>
+                    setStaticNetwork((draft) => {
+                      draft.netmask = value;
+                    })
+                  }
                   class="flex flex-col gap-2"
                 >
                   <TextFieldLabel>Static Netmask</TextFieldLabel>
                   <TextFieldInput
-                    onBlur={() => setStaticNetwork("netmaskTouched", true)}
+                    onBlur={() =>
+                      setStaticNetwork((draft) => {
+                        draft.netmaskTouched = true;
+                      })
+                    }
                   />
                   <TextFieldErrorMessage>
                     Valid IPv4 address required
@@ -452,12 +467,20 @@ function NetworkSettings(props: { radio: Radio }) {
                       ? "valid"
                       : "invalid"
                   }
-                  onChange={(value) => setStaticNetwork("gateway", value)}
+                  onChange={(value) =>
+                    setStaticNetwork((draft) => {
+                      draft.gateway = value;
+                    })
+                  }
                   class="flex flex-col gap-2"
                 >
                   <TextFieldLabel>Static Gateway</TextFieldLabel>
                   <TextFieldInput
-                    onBlur={() => setStaticNetwork("gatewayTouched", true)}
+                    onBlur={() =>
+                      setStaticNetwork((draft) => {
+                        draft.gatewayTouched = true;
+                      })
+                    }
                   />
                   <TextFieldErrorMessage>
                     Valid IPv4 address required
@@ -671,7 +694,9 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
   });
 
   const syncState = (fields = sourceFields()) => {
-    setState(fields);
+    setState((draft) => {
+      Object.assign(draft, fields);
+    });
     setTouched(reconcile({}));
   };
 
@@ -710,8 +735,16 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
             required
             disabled={!!props.source || saving()}
             value={state.id}
-            onChange={(value) => setState("id", value)}
-            onFocusOut={() => setTouched("name", true)}
+            onChange={(value) =>
+              setState((draft) => {
+                draft.id = value;
+              })
+            }
+            onFocusOut={() =>
+              setTouched((draft) => {
+                draft.name = true;
+              })
+            }
             validationState={
               !touched.name || (state.id && isValidNtpSourceId(state.id))
                 ? "valid"
@@ -730,7 +763,11 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
             required
             value={state.description}
             disabled={saving()}
-            onChange={(value) => setState("description", value)}
+            onChange={(value) =>
+              setState((draft) => {
+                draft.description = value;
+              })
+            }
             validationState={
               isValidNtpDescription(state.description ?? "")
                 ? "valid"
@@ -750,8 +787,16 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
             required
             value={state.address}
             disabled={saving()}
-            onChange={(value) => setState("address", value)}
-            onFocusOut={() => setTouched("address", true)}
+            onChange={(value) =>
+              setState((draft) => {
+                draft.address = value;
+              })
+            }
+            onFocusOut={() =>
+              setTouched((draft) => {
+                draft.address = true;
+              })
+            }
             validationState={
               !touched.address ||
               (state.address && isValidNtpAddress(state.address))
@@ -768,7 +813,11 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
           <SegmentedControl
             disabled={saving()}
             value={state.directive}
-            onChange={(value) => setState("directive", value)}
+            onChange={(value) =>
+              setState((draft) => {
+                draft.directive = value;
+              })
+            }
           >
             <SegmentedControlLabel>Type</SegmentedControlLabel>
             <SegmentedControlGroup>
@@ -790,7 +839,11 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
             disabled={saving()}
             label="Prefer this source"
             checked={state.prefer}
-            onChange={(value) => setState("prefer", value)}
+            onChange={(value) =>
+              setState((draft) => {
+                draft.prefer = value;
+              })
+            }
           />
         </div>
         <DialogFooter>
@@ -907,7 +960,7 @@ function RadioSettingsInner(props: { radio: Radio }) {
   const { preferences, setPreferences } = usePreferences();
   const [filterModeGroup, setFilterModeGroup] =
     createSignal<keyof FilterPresetState>("ssb");
-  const [filterPresets, setFilterPresets] = createStore2(
+  const [filterPresets, setFilterPresets] = createStore(
     () =>
       state.status.filterPreset[filterModeGroup()]?.map((p) => ({ ...p })) ??
       [],
@@ -1897,7 +1950,7 @@ function RadioSettingsInner(props: { radio: Radio }) {
                     // Force the refresh: if the reset values match what the
                     // radio already had, nothing re-runs and unsaved edits stay.
                     setFilterPresets(
-                      reconcile2(
+                      reconcile(
                         state.status.filterPreset[filterModeGroup()].map(
                           (p) => ({ ...p }),
                         ),

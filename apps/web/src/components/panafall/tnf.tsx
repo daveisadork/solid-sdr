@@ -1,11 +1,11 @@
 import { createPointerListeners } from "@solid-primitives/pointer";
-import { batch, createSignal } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createSignal } from "solid-js";
 import useFlexRadio, {
   type PanadapterState,
   type TnfState,
 } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
+import { createStore } from "~/lib/solid2";
 import BaselineDelete from "~icons/ic/baseline-delete";
 import {
   ContextMenu,
@@ -81,26 +81,26 @@ export function Tnf(props: { tnf: TnfState; pan: PanadapterState }) {
         props.tnf.bandwidthMHz + bandwidthChangeMHz,
       );
 
-      batch(() => {
-        setDragState("dragging", true);
-        if (freq !== props.tnf.frequencyMHz) {
-          tnfCtrl()?.setFrequency(freq);
-        }
-        if (bandwidth !== props.tnf.bandwidthMHz) {
-          tnfCtrl()?.setBandwidth(bandwidth);
-        }
+      setDragState((draft) => {
+        draft.dragging = true;
       });
+      if (freq !== props.tnf.frequencyMHz) {
+        tnfCtrl()?.setFrequency(freq);
+      }
+      if (bandwidth !== props.tnf.bandwidthMHz) {
+        tnfCtrl()?.setBandwidth(bandwidth);
+      }
     },
     onUp() {
-      setDragState({
-        down: false,
-        dragging: false,
+      setDragState((draft) => {
+        draft.down = false;
+        draft.dragging = false;
       });
     },
     onLeave() {
-      setDragState({
-        down: false,
-        dragging: false,
+      setDragState((draft) => {
+        draft.down = false;
+        draft.dragging = false;
       });
     },
   });
@@ -121,26 +121,27 @@ export function Tnf(props: { tnf: TnfState; pan: PanadapterState }) {
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         if (contextMenuOpen()) return;
-        setDragState({
-          down: true,
-          originX: clientXToCellX(event.clientX),
-          originFreq: props.tnf.frequencyMHz,
+        setDragState((draft) => {
+          draft.down = true;
+          draft.originX = clientXToCellX(event.clientX);
+          draft.originFreq = props.tnf.frequencyMHz;
         });
       }}
     >
       <Tooltip
         disabled={contextMenuOpen()}
         open={(tooltipOpen() && !contextMenuOpen()) || dragState.dragging}
-        onOpenChange={
-          (open) =>
-            setTooltipOpen((open && !contextMenuOpen()) || dragState.dragging)
-          // setTooltipOpen(!contextMenuOpen() && (open || dragState.dragging))
+        onOpenChange={(open) =>
+          setTooltipOpen((open && !contextMenuOpen()) || dragState.dragging)
         }
       >
         <TooltipTrigger as="div" class="absolute inset-0">
           <ContextMenu
             onOpenChange={(open) => {
-              if (open) setDragState("dragging", false);
+              if (open)
+                setDragState((draft) => {
+                  draft.dragging = false;
+                });
               setContextMenuOpen(open);
             }}
           >

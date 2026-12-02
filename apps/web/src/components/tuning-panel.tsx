@@ -100,7 +100,11 @@ export const TuningPanel: Component = () => {
     <Dialog
       variant="sheet"
       open={runtime.tuningPanelOpen && Boolean(activeSlice())}
-      onOpenChange={(open) => setRuntime("tuningPanelOpen", open)}
+      onOpenChange={(open) =>
+        setRuntime((draft) => {
+          draft.tuningPanelOpen = open;
+        })
+      }
       modal={false}
       preventScroll={false}
     >

@@ -1,5 +1,4 @@
 import {
-  createEffect,
   createMemo,
   createSignal,
   For,
@@ -25,6 +24,7 @@ import {
   type ParsedMidiMessage,
   parseMidiMessage,
 } from "~/lib/midi";
+import { createEffect } from "~/lib/solid2";
 import BaselineDelete from "~icons/ic/baseline-delete";
 import MdiRefresh from "~icons/mdi/refresh";
 import SvgSpinners180Ring from "~icons/svg-spinners/180-ring";
@@ -627,73 +627,74 @@ function AddMappingDialog(props: {
     return draftMapping() ? 4 : 3;
   });
 
-  createEffect(() => {
-    if (!open()) {
-      setCapturedSource(null);
-      setInputType(undefined);
-      setTarget(null);
-      setBehavior(undefined);
-      setSliceOption("active");
-      setSelectedChoiceKey(undefined);
-      setThresholdPercent(50);
-      setInvert(false);
-      setItemDirection("next");
-      setValueDirection("increase");
-      setAmount(1);
-      setFactor(0.25);
-    }
+  createEffect(open, (isOpen) => {
+    if (isOpen) return;
+    setCapturedSource(null);
+    setInputType(undefined);
+    setTarget(null);
+    setBehavior(undefined);
+    setSliceOption("active");
+    setSelectedChoiceKey(undefined);
+    setThresholdPercent(50);
+    setInvert(false);
+    setItemDirection("next");
+    setValueDirection("increase");
+    setAmount(1);
+    setFactor(0.25);
   });
 
-  createEffect(() => {
-    if (!open()) return;
+  createEffect(
+    () => ({ isOpen: open(), ports: [...inputs.values()] }),
+    ({ isOpen, ports }) => {
+      if (!isOpen) return;
 
-    const handleMessage = (event: MIDIMessageEvent) => {
-      const source = eventToSource(event);
-      if (!source) return;
-      const port = selectedPort();
+      const handleMessage = (event: MIDIMessageEvent) => {
+        const source = eventToSource(event);
+        if (!source) return;
+        const port = selectedPort();
 
-      if (port && source.port !== port) {
-        return;
-      }
-      source.port = port;
+        if (port && source.port !== port) {
+          return;
+        }
+        source.port = port;
 
-      const parsed = parseMidiMessage(event);
-      const currentSource = capturedSource();
-      if (!currentSource) {
-        setCapturedSource(source);
+        const parsed = parseMidiMessage(event);
+        const currentSource = capturedSource();
+        if (!currentSource) {
+          setCapturedSource(source);
+          setLastMessage(parsed);
+          return;
+        }
+
+        if (!sameSource(currentSource, source)) return;
         setLastMessage(parsed);
-        return;
-      }
+      };
 
-      if (!sameSource(currentSource, source)) return;
-      setLastMessage(parsed);
-    };
+      for (const input of ports)
+        input.addEventListener("midimessage", handleMessage);
+      return () => {
+        for (const input of ports)
+          input.removeEventListener("midimessage", handleMessage);
+      };
+    },
+  );
 
-    for (const input of inputs.values())
-      input.addEventListener("midimessage", handleMessage);
-    onCleanup(() => {
-      for (const input of inputs.values())
-        input.removeEventListener("midimessage", handleMessage);
-    });
-  });
-
-  createEffect(() => {
-    const options = inputOptions();
+  createEffect(inputOptions, (options) => {
     setInputType((current) =>
       current && options.includes(current) ? current : (options[0] ?? current),
     );
   });
 
-  createEffect(() => {
-    const currentTarget = target()?.value;
-    const input = inputType();
-    if (currentTarget && input && !supportsInput(currentTarget, input)) {
-      setTarget(null);
-    }
-  });
+  createEffect(
+    () => ({ currentTarget: target()?.value, input: inputType() }),
+    ({ currentTarget, input }) => {
+      if (currentTarget && input && !supportsInput(currentTarget, input)) {
+        setTarget(null);
+      }
+    },
+  );
 
-  createEffect(() => {
-    const options = currentBehaviorOptions();
+  createEffect(currentBehaviorOptions, (options) => {
     setBehavior((current) =>
       current && options.some((option) => option.value === current)
         ? current
@@ -701,8 +702,7 @@ function AddMappingDialog(props: {
     );
   });
 
-  createEffect(() => {
-    const options = choiceOptions();
+  createEffect(choiceOptions, (options) => {
     setSelectedChoiceKey((current) =>
       current && options.some((option) => option.key === current)
         ? current
@@ -1218,8 +1218,7 @@ function MidiSettingsInner() {
     return url;
   });
 
-  createEffect(() => {
-    const file = importFile();
+  createEffect(importFile, (file) => {
     if (!file) return;
     const reader = new FileReader();
     const onLoad = () => {
@@ -1228,7 +1227,7 @@ function MidiSettingsInner() {
     };
     reader.addEventListener("load", onLoad, { once: true });
     reader.readAsText(file);
-    onCleanup(() => reader.removeEventListener("load", onLoad));
+    return () => reader.removeEventListener("load", onLoad);
   });
 
   return (

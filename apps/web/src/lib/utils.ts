@@ -172,3 +172,7 @@ export const formatKbps = (value: number | null | undefined) => {
     ? `${normalized.toPrecision(3)} kbps`
     : `${(normalized / 1000).toPrecision(3)} Mbps`;
 };
+
+export function shallowArrayEqual<T>(a: readonly T[], b: readonly T[]) {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}

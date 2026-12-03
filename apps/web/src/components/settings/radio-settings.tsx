@@ -18,9 +18,8 @@ import {
   createSignal,
   createStore,
   For,
-  onSettled,
-  reconcile,
   Show,
+  untrack,
 } from "solid-js";
 import useFlexRadio, {
   type FilterPresetState,
@@ -169,112 +168,109 @@ function TxBandSettings(props: { radio: Radio }) {
               <For each={Object.values(state.status.txBandSetting)}>
                 {(bandSettings) => (
                   <Show when={props.radio.txBandSetting(bandSettings.id)}>
-                    {(controller) => {
-                      const ctrl = controller();
-                      return (
-                        <TableRow>
-                          <TableCell class="font-bold">
-                            {bandSettings.bandName}
-                          </TableCell>
-                          <TableCell>
-                            <NumberFieldPrimitive.Root
-                              rawValue={bandSettings.rfPower}
-                              onRawValueChange={(value) =>
-                                ctrl.setRfPower(value)
-                              }
-                              minValue={0}
-                              maxValue={100}
-                            >
-                              <NumberFieldPrimitive.Input size={4} />
-                            </NumberFieldPrimitive.Root>
-                          </TableCell>
-                          <TableCell>
-                            <NumberFieldPrimitive.Root
-                              rawValue={bandSettings.tunePower}
-                              onRawValueChange={(value) =>
-                                ctrl.setTunePower(value)
-                              }
-                              minValue={0}
-                              maxValue={100}
-                            >
-                              <NumberFieldPrimitive.Input size={4} />
-                            </NumberFieldPrimitive.Root>
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.pttInhibit}
-                              onChange={(checked) =>
-                                ctrl.setPttInhibit(checked)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.accTxEnabled}
-                              onChange={(checked) =>
-                                ctrl.setAccTxEnabled(checked)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.rcaTxReqEnabled}
-                              onChange={(checked) =>
-                                ctrl.setRcaTxReqEnabled(checked)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.accTxReqEnabled}
-                              onChange={(checked) =>
-                                ctrl.setAccTxReqEnabled(checked)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.rcaTx1Enabled}
-                              onChange={(checked) =>
-                                ctrl.setRcaTx1Enabled(checked)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.rcaTx2Enabled}
-                              onChange={(checked) =>
-                                ctrl.setRcaTx2Enabled(checked)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.rcaTx3Enabled}
-                              onChange={(checked) =>
-                                ctrl.setRcaTx3Enabled(checked)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.tuneTxSuppress}
-                              onChange={(checked) =>
-                                ctrl.setTuneTxSuppress(checked)
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <Checkbox
-                              checked={bandSettings.hwAlcEnabled}
-                              onChange={(checked) =>
-                                ctrl.setHwAlcEnabled(checked)
-                              }
-                            />
-                          </TableCell>
-                        </TableRow>
-                      );
-                    }}
+                    {(controller) => (
+                      <TableRow>
+                        <TableCell class="font-bold">
+                          {bandSettings.bandName}
+                        </TableCell>
+                        <TableCell>
+                          <NumberFieldPrimitive.Root
+                            rawValue={bandSettings.rfPower}
+                            onRawValueChange={(value) =>
+                              controller().setRfPower(value)
+                            }
+                            minValue={0}
+                            maxValue={100}
+                          >
+                            <NumberFieldPrimitive.Input size={4} />
+                          </NumberFieldPrimitive.Root>
+                        </TableCell>
+                        <TableCell>
+                          <NumberFieldPrimitive.Root
+                            rawValue={bandSettings.tunePower}
+                            onRawValueChange={(value) =>
+                              controller().setTunePower(value)
+                            }
+                            minValue={0}
+                            maxValue={100}
+                          >
+                            <NumberFieldPrimitive.Input size={4} />
+                          </NumberFieldPrimitive.Root>
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.pttInhibit}
+                            onChange={(checked) =>
+                              controller().setPttInhibit(checked)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.accTxEnabled}
+                            onChange={(checked) =>
+                              controller().setAccTxEnabled(checked)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.rcaTxReqEnabled}
+                            onChange={(checked) =>
+                              controller().setRcaTxReqEnabled(checked)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.accTxReqEnabled}
+                            onChange={(checked) =>
+                              controller().setAccTxReqEnabled(checked)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.rcaTx1Enabled}
+                            onChange={(checked) =>
+                              controller().setRcaTx1Enabled(checked)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.rcaTx2Enabled}
+                            onChange={(checked) =>
+                              controller().setRcaTx2Enabled(checked)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.rcaTx3Enabled}
+                            onChange={(checked) =>
+                              controller().setRcaTx3Enabled(checked)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.tuneTxSuppress}
+                            onChange={(checked) =>
+                              controller().setTuneTxSuppress(checked)
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox
+                            checked={bandSettings.hwAlcEnabled}
+                            onChange={(checked) =>
+                              controller().setHwAlcEnabled(checked)
+                            }
+                          />
+                        </TableCell>
+                      </TableRow>
+                    )}
                   </Show>
                 )}
               </For>
@@ -286,20 +282,29 @@ function TxBandSettings(props: { radio: Radio }) {
   );
 }
 
-function NetworkSettings(props: { radio: Radio }) {
+function NetworkSettingsContent(props: { radio: Radio }) {
   const { state } = useFlexRadio();
   const { preferences, setPreferences } = usePreferences();
   const [rawNetworkMtu, setRawNetworkMtu] = createSignal(
     () => preferences.networkMtu,
   );
-  const [staticNetwork, setStaticNetwork] = createStore({
-    ip: state.status.radio.staticIp ?? "",
-    gateway: state.status.radio.staticGateway ?? "",
-    netmask: state.status.radio.staticNetmask ?? "",
-    ipTouched: false,
-    gatewayTouched: false,
-    netmaskTouched: false,
-  });
+  // The address fields follow the radio's static settings; edits stick until
+  // those change. The touched flags are local.
+  const [staticNetwork, setStaticNetwork] = createStore(
+    (draft) => {
+      draft.ip = state.status.radio.staticIp ?? "";
+      draft.gateway = state.status.radio.staticGateway ?? "";
+      draft.netmask = state.status.radio.staticNetmask ?? "";
+    },
+    {
+      ip: "",
+      gateway: "",
+      netmask: "",
+      ipTouched: false,
+      gatewayTouched: false,
+      netmaskTouched: false,
+    },
+  );
 
   const networkMode = createMemo(() =>
     state.status.radio.staticIp &&
@@ -309,15 +314,17 @@ function NetworkSettings(props: { radio: Radio }) {
       : "dhcp",
   );
 
-  const [rawNetworkMode, setRawNetworkMode] = createSignal<"static" | "dhcp">(
-    () => networkMode(),
-  );
+  const [rawNetworkMode, setRawNetworkMode] = createSignal(() => networkMode());
 
   createEffect(
-    () => ({ desiredMtu: rawNetworkMtu(), current: preferences.networkMtu }),
-    ({ desiredMtu, current }) => {
-      if (desiredMtu === current) return;
-      props.radio.setNetworkMtu(desiredMtu).then(() =>
+    () => ({
+      desiredMtu: rawNetworkMtu(),
+      currentMtu: preferences.networkMtu,
+      radio: props.radio,
+    }),
+    ({ desiredMtu, currentMtu, radio }) => {
+      if (desiredMtu === currentMtu) return;
+      radio.setNetworkMtu(desiredMtu).then(() =>
         setPreferences((draft) => {
           draft.networkMtu = desiredMtu;
         }),
@@ -360,153 +367,147 @@ function NetworkSettings(props: { radio: Radio }) {
   };
 
   return (
-    <Dialog>
-      <DialogTrigger as={Button}>Advanced</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Advanced Network Settings</DialogTitle>
-        </DialogHeader>
-        <div class="flex flex-col gap-4 text-sm">
-          <NumberField
-            class="flex flex-col gap-2 select-none"
-            rawValue={rawNetworkMtu()}
-            format={false}
-            minValue={576}
-            maxValue={9000}
-            onRawValueChange={setRawNetworkMtu}
-          >
-            <NumberFieldLabel class="select-none">Network MTU</NumberFieldLabel>
-            <NumberFieldGroup class="select-none">
-              <NumberFieldInput />
-              <NumberFieldIncrementTrigger class="select-none" />
-              <NumberFieldDecrementTrigger class="select-none" />
-            </NumberFieldGroup>
-          </NumberField>
-          <SimpleSwitch
-            label="Enforce Private IP Connections"
-            checked={state.status.radio.enforcePrivateIpConnections}
-            onChange={(checked) =>
-              props.radio.setEnforcePrivateIpConnections(checked)
-            }
-          />
+    <>
+      <DialogHeader>
+        <DialogTitle>Advanced Network Settings</DialogTitle>
+      </DialogHeader>
+      <div class="flex flex-col gap-4 text-sm">
+        <NumberField
+          class="flex flex-col gap-2 select-none"
+          rawValue={rawNetworkMtu()}
+          format={false}
+          minValue={576}
+          maxValue={9000}
+          onRawValueChange={setRawNetworkMtu}
+        >
+          <NumberFieldLabel class="select-none">Network MTU</NumberFieldLabel>
+          <NumberFieldGroup class="select-none">
+            <NumberFieldInput />
+            <NumberFieldIncrementTrigger class="select-none" />
+            <NumberFieldDecrementTrigger class="select-none" />
+          </NumberFieldGroup>
+        </NumberField>
+        <SimpleSwitch
+          label="Enforce Private IP Connections"
+          checked={state.status.radio.enforcePrivateIpConnections}
+          onChange={(checked) =>
+            props.radio.setEnforcePrivateIpConnections(checked)
+          }
+        />
 
-          <SegmentedControl
-            value={rawNetworkMode()}
-            onChange={setRawNetworkMode}
-          >
-            <SegmentedControlLabel>Network Mode</SegmentedControlLabel>
-            <SegmentedControlGroup>
-              <SegmentedControlIndicator />
-              <SegmentedControlItemsList>
-                <For each={["DHCP", "Static"]}>
-                  {(mode) => (
-                    <SegmentedControlItem value={mode.toLowerCase()}>
-                      <SegmentedControlItemLabel>
-                        {mode}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
-          <Show when={rawNetworkMode() === "static"}>
-            <Card>
-              <CardHeader>
-                <CardTitle>Static Network Settings</CardTitle>
-              </CardHeader>
-              <CardContent class="flex flex-col gap-4">
-                <TextField
-                  value={staticNetwork.ip}
-                  onChange={(value) =>
+        <SegmentedControl value={rawNetworkMode()} onChange={setRawNetworkMode}>
+          <SegmentedControlLabel>Network Mode</SegmentedControlLabel>
+          <SegmentedControlIndicator />
+          <SegmentedControlGroup>
+            <SegmentedControlItemsList>
+              <For each={["DHCP", "Static"]}>
+                {(mode) => (
+                  <SegmentedControlItem value={mode.toLowerCase()}>
+                    <SegmentedControlItemLabel>
+                      {mode}
+                    </SegmentedControlItemLabel>
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControlItemsList>
+          </SegmentedControlGroup>
+        </SegmentedControl>
+        <Show when={rawNetworkMode() === "static"}>
+          <Card>
+            <CardHeader>
+              <CardTitle>Static Network Settings</CardTitle>
+            </CardHeader>
+            <CardContent class="flex flex-col gap-4">
+              <TextField
+                value={staticNetwork.ip}
+                onChange={(value) =>
+                  setStaticNetwork((draft) => {
+                    draft.ip = value;
+                  })
+                }
+                validationState={
+                  !staticNetwork.ipTouched || isValidIPv4(staticNetwork.ip)
+                    ? "valid"
+                    : "invalid"
+                }
+                class="flex flex-col gap-2"
+              >
+                <TextFieldLabel>Static IP</TextFieldLabel>
+                <TextFieldInput
+                  onBlur={() =>
                     setStaticNetwork((draft) => {
-                      draft.ip = value;
+                      draft.ipTouched = true;
                     })
                   }
-                  validationState={
-                    !staticNetwork.ipTouched || isValidIPv4(staticNetwork.ip)
-                      ? "valid"
-                      : "invalid"
-                  }
-                  class="flex flex-col gap-2"
-                >
-                  <TextFieldLabel>Static IP</TextFieldLabel>
-                  <TextFieldInput
-                    onBlur={() =>
-                      setStaticNetwork((draft) => {
-                        draft.ipTouched = true;
-                      })
-                    }
-                  />
-                  <TextFieldErrorMessage>
-                    Valid IPv4 address required
-                  </TextFieldErrorMessage>
-                </TextField>
-                <TextField
-                  value={staticNetwork.netmask}
-                  validationState={
-                    !staticNetwork.netmaskTouched ||
-                    isValidIPv4(staticNetwork.netmask)
-                      ? "valid"
-                      : "invalid"
-                  }
-                  onChange={(value) =>
+                />
+                <TextFieldErrorMessage>
+                  Valid IPv4 address required
+                </TextFieldErrorMessage>
+              </TextField>
+              <TextField
+                value={staticNetwork.netmask}
+                validationState={
+                  !staticNetwork.netmaskTouched ||
+                  isValidIPv4(staticNetwork.netmask)
+                    ? "valid"
+                    : "invalid"
+                }
+                onChange={(value) =>
+                  setStaticNetwork((draft) => {
+                    draft.netmask = value;
+                  })
+                }
+                class="flex flex-col gap-2"
+              >
+                <TextFieldLabel>Static Netmask</TextFieldLabel>
+                <TextFieldInput
+                  onBlur={() =>
                     setStaticNetwork((draft) => {
-                      draft.netmask = value;
+                      draft.netmaskTouched = true;
                     })
                   }
-                  class="flex flex-col gap-2"
-                >
-                  <TextFieldLabel>Static Netmask</TextFieldLabel>
-                  <TextFieldInput
-                    onBlur={() =>
-                      setStaticNetwork((draft) => {
-                        draft.netmaskTouched = true;
-                      })
-                    }
-                  />
-                  <TextFieldErrorMessage>
-                    Valid IPv4 address required
-                  </TextFieldErrorMessage>
-                </TextField>
-                <TextField
-                  value={staticNetwork.gateway}
-                  validationState={
-                    !staticNetwork.gatewayTouched ||
-                    isValidIPv4(staticNetwork.gateway)
-                      ? "valid"
-                      : "invalid"
-                  }
-                  onChange={(value) =>
+                />
+                <TextFieldErrorMessage>
+                  Valid IPv4 address required
+                </TextFieldErrorMessage>
+              </TextField>
+              <TextField
+                value={staticNetwork.gateway}
+                validationState={
+                  !staticNetwork.gatewayTouched ||
+                  isValidIPv4(staticNetwork.gateway)
+                    ? "valid"
+                    : "invalid"
+                }
+                onChange={(value) =>
+                  setStaticNetwork((draft) => {
+                    draft.gateway = value;
+                  })
+                }
+                class="flex flex-col gap-2"
+              >
+                <TextFieldLabel>Static Gateway</TextFieldLabel>
+                <TextFieldInput
+                  onBlur={() =>
                     setStaticNetwork((draft) => {
-                      draft.gateway = value;
+                      draft.gatewayTouched = true;
                     })
                   }
-                  class="flex flex-col gap-2"
-                >
-                  <TextFieldLabel>Static Gateway</TextFieldLabel>
-                  <TextFieldInput
-                    onBlur={() =>
-                      setStaticNetwork((draft) => {
-                        draft.gatewayTouched = true;
-                      })
-                    }
-                  />
-                  <TextFieldErrorMessage>
-                    Valid IPv4 address required
-                  </TextFieldErrorMessage>
-                </TextField>
-              </CardContent>
-            </Card>
-          </Show>
-        </div>
-        <DialogFooter>
-          <Button disabled={applyDisabled()} onClick={apply}>
-            Apply
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+                />
+                <TextFieldErrorMessage>
+                  Valid IPv4 address required
+                </TextFieldErrorMessage>
+              </TextField>
+            </CardContent>
+          </Card>
+        </Show>
+      </div>
+      <DialogFooter>
+        <Button disabled={applyDisabled()} onClick={apply}>
+          Apply
+        </Button>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -678,7 +679,31 @@ const Reachability = (props: { reachability: number }) => (
 );
 
 function EditNtpSource(props: { source?: NtpSourceState }) {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <Dialog open={open()} onOpenChange={setOpen}>
+      <DialogTrigger as={Button}>
+        {props.source ? "Edit" : "Add Source"}
+      </DialogTrigger>
+      <DialogContent class="overflow-hidden flex flex-col">
+        <NtpSourceContent
+          source={props.source}
+          onSaved={() => setOpen(false)}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Mounted only while the dialog is open, so each open starts from the source
+// and unsaved edits are discarded on close.
+function NtpSourceContent(props: {
+  source?: NtpSourceState;
+  onSaved: () => void;
+}) {
   const { radio } = useFlexRadio();
+  // A snapshot of the source when the dialog opened: the user's edits are left
+  // alone even if the radio updates the source while the dialog is open.
   const [state, setState] = createStore<
     Partial<
       Pick<
@@ -686,29 +711,17 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
         "id" | "address" | "directive" | "description" | "prefer"
       >
     >
-  >({
-    id: props.source?.id,
-    address: props.source?.address,
-    directive: props.source?.directive ?? "server",
-    description: props.source?.description,
-    prefer: props.source?.prefer,
-  });
+  >(
+    untrack(() => ({
+      id: props.source?.id,
+      address: props.source?.address,
+      directive: props.source?.directive ?? "server",
+      description: props.source?.description,
+      prefer: props.source?.prefer,
+    })),
+  );
   const [touched, setTouched] = createStore<Record<string, boolean>>({});
 
-  const syncState = () => {
-    setState((draft) => {
-      Object.assign(draft, {
-        id: props.source?.id,
-        address: props.source?.address,
-        directive: props.source?.directive ?? "server",
-        description: props.source?.description,
-        prefer: props.source?.prefer,
-      });
-    });
-    setTouched(reconcile({}));
-  };
-
-  const [open, setOpen] = createSignal(false);
   const [saving, setSaving] = createSignal(false);
   const valid = createMemo(() => {
     const address = state.address ? isValidNtpAddress(state.address) : false;
@@ -717,184 +730,159 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
     return address && id && description;
   });
 
-  onSettled(() => syncState());
-
-  // Resync from the source while closed, and once when the editor opens.
-  createEffect(
-    () => ({
-      isOpen: open(),
-      id: props.source?.id,
-      address: props.source?.address,
-      directive: props.source?.directive,
-      description: props.source?.description,
-      prefer: props.source?.prefer,
-    }),
-    (next, prev) => {
-      if (!next.isOpen || !prev?.isOpen) syncState();
-    },
-  );
-
   return (
-    <Dialog open={open()} onOpenChange={setOpen}>
-      <DialogTrigger as={Button}>
-        {props.source ? "Edit" : "Add Source"}
-      </DialogTrigger>
-      <DialogContent class="overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle>{props.source ? "Edit" : "Add"} NTP Source</DialogTitle>
-        </DialogHeader>
-        <div class="flex flex-col gap-4 text-sm">
-          <TextField
-            class="flex flex-col gap-2"
-            required
-            disabled={!!props.source || saving()}
-            value={state.id}
-            onChange={(value) =>
-              setState((draft) => {
-                draft.id = value;
-              })
-            }
-            onFocusOut={() =>
-              setTouched((draft) => {
-                draft.name = true;
-              })
-            }
-            validationState={
-              !touched.name || (state.id && isValidNtpSourceId(state.id))
-                ? "valid"
-                : "invalid"
-            }
-          >
-            <TextFieldLabel>Name</TextFieldLabel>
-            <TextFieldInput placeholder="Name" />
-            <TextFieldErrorMessage>
-              Name is required and may contain only letters, digits, and
-              hyphens, and may not start or end with a hyphen.
-            </TextFieldErrorMessage>
-          </TextField>
-          <TextField
-            class="flex flex-col gap-2"
-            required
-            value={state.description}
-            disabled={saving()}
-            onChange={(value) =>
-              setState((draft) => {
-                draft.description = value;
-              })
-            }
-            validationState={
-              isValidNtpDescription(state.description ?? "")
-                ? "valid"
-                : "invalid"
-            }
-          >
-            <TextFieldLabel>Description</TextFieldLabel>
-            <TextFieldInput placeholder="Description" />
-            <TextFieldErrorMessage>
-              Description must be a maximum of 62 characters and may only
-              contain letters, numbers, spaces, periods, hyphens, and
-              underscores.
-            </TextFieldErrorMessage>
-          </TextField>
-          <TextField
-            class="flex flex-col gap-2"
-            required
-            value={state.address}
-            disabled={saving()}
-            onChange={(value) =>
-              setState((draft) => {
-                draft.address = value;
-              })
-            }
-            onFocusOut={() =>
-              setTouched((draft) => {
-                draft.address = true;
-              })
-            }
-            validationState={
-              !touched.address ||
-              (state.address && isValidNtpAddress(state.address))
-                ? "valid"
-                : "invalid"
-            }
-          >
-            <TextFieldLabel>Address</TextFieldLabel>
-            <TextFieldInput placeholder="Address" />
-            <TextFieldErrorMessage>
-              Address is required and must be a valid hostname or IPv4 address.
-            </TextFieldErrorMessage>
-          </TextField>
-          <SegmentedControl
-            disabled={saving()}
-            value={state.directive}
-            onChange={(value) =>
-              setState((draft) => {
-                draft.directive = value;
-              })
-            }
-          >
-            <SegmentedControlLabel>Type</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList class="grid grid-cols-3">
-                <For each={["server", "pool", "peer"]}>
-                  {(directive) => (
-                    <SegmentedControlItem value={directive}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        {directive}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
-          <SimpleSwitch
-            disabled={saving()}
-            label="Prefer this source"
-            checked={state.prefer}
-            onChange={(value) =>
-              setState((draft) => {
-                draft.prefer = value;
-              })
-            }
-          />
-        </div>
-        <DialogFooter>
-          <Button
-            disabled={saving() || !valid()}
-            onClick={async () => {
-              const { id, address, directive, description, prefer } = state;
-              if (!id || !address || !directive) return;
-              setSaving(true);
-              try {
-                if (props.source) {
-                  await radio()?.ntpSource(id)?.replace({
-                    address,
-                    directive,
-                    description,
-                    prefer,
-                  });
-                } else {
-                  await radio()?.createNtpSource({
-                    id,
-                    address,
-                    directive,
-                    description,
-                    prefer,
-                  });
-                }
-                setOpen(false);
-              } finally {
-                setSaving(false);
+    <>
+      <DialogHeader>
+        <DialogTitle>{props.source ? "Edit" : "Add"} NTP Source</DialogTitle>
+      </DialogHeader>
+      <div class="flex flex-col gap-4 text-sm">
+        <TextField
+          class="flex flex-col gap-2"
+          required
+          disabled={!!props.source || saving()}
+          value={state.id}
+          onChange={(value) =>
+            setState((draft) => {
+              draft.id = value;
+            })
+          }
+          onFocusOut={() =>
+            setTouched((draft) => {
+              draft.name = true;
+            })
+          }
+          validationState={
+            !touched.name || (state.id && isValidNtpSourceId(state.id))
+              ? "valid"
+              : "invalid"
+          }
+        >
+          <TextFieldLabel>Name</TextFieldLabel>
+          <TextFieldInput placeholder="Name" />
+          <TextFieldErrorMessage>
+            Name is required and may contain only letters, digits, and hyphens,
+            and may not start or end with a hyphen.
+          </TextFieldErrorMessage>
+        </TextField>
+        <TextField
+          class="flex flex-col gap-2"
+          required
+          value={state.description}
+          disabled={saving()}
+          onChange={(value) =>
+            setState((draft) => {
+              draft.description = value;
+            })
+          }
+          validationState={
+            isValidNtpDescription(state.description ?? "") ? "valid" : "invalid"
+          }
+        >
+          <TextFieldLabel>Description</TextFieldLabel>
+          <TextFieldInput placeholder="Description" />
+          <TextFieldErrorMessage>
+            Description must be a maximum of 62 characters and may only contain
+            letters, numbers, spaces, periods, hyphens, and underscores.
+          </TextFieldErrorMessage>
+        </TextField>
+        <TextField
+          class="flex flex-col gap-2"
+          required
+          value={state.address}
+          disabled={saving()}
+          onChange={(value) =>
+            setState((draft) => {
+              draft.address = value;
+            })
+          }
+          onFocusOut={() =>
+            setTouched((draft) => {
+              draft.address = true;
+            })
+          }
+          validationState={
+            !touched.address ||
+            (state.address && isValidNtpAddress(state.address))
+              ? "valid"
+              : "invalid"
+          }
+        >
+          <TextFieldLabel>Address</TextFieldLabel>
+          <TextFieldInput placeholder="Address" />
+          <TextFieldErrorMessage>
+            Address is required and must be a valid hostname or IPv4 address.
+          </TextFieldErrorMessage>
+        </TextField>
+        <SegmentedControl
+          disabled={saving()}
+          value={state.directive}
+          onChange={(value) =>
+            setState((draft) => {
+              draft.directive = value;
+            })
+          }
+        >
+          <SegmentedControlLabel>Type</SegmentedControlLabel>
+          <SegmentedControlIndicator />
+          <SegmentedControlGroup>
+            <SegmentedControlItemsList class="grid grid-cols-3">
+              <For each={["server", "pool", "peer"]}>
+                {(directive) => (
+                  <SegmentedControlItem value={directive}>
+                    <SegmentedControlItemLabel class="capitalize">
+                      {directive}
+                    </SegmentedControlItemLabel>
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControlItemsList>
+          </SegmentedControlGroup>
+        </SegmentedControl>
+        <SimpleSwitch
+          disabled={saving()}
+          label="Prefer this source"
+          checked={state.prefer}
+          onChange={(value) =>
+            setState((draft) => {
+              draft.prefer = value;
+            })
+          }
+        />
+      </div>
+      <DialogFooter>
+        <Button
+          disabled={saving() || !valid()}
+          onClick={async () => {
+            const { id, address, directive, description, prefer } = state;
+            if (!id || !address || !directive) return;
+            setSaving(true);
+            try {
+              if (props.source) {
+                await radio()?.ntpSource(id)?.replace({
+                  address,
+                  directive,
+                  description,
+                  prefer,
+                });
+              } else {
+                await radio()?.createNtpSource({
+                  id,
+                  address,
+                  directive,
+                  description,
+                  prefer,
+                });
               }
-            }}
-          >
-            Save
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+              props.onSaved();
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          Save
+        </Button>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -1178,7 +1166,12 @@ function RadioSettingsInner(props: { radio: Radio }) {
           <InfoItem label="MAC Address" value={state.status.radio.macAddress} />
         </CardContent>
         <CardFooter class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 items-stretch">
-          <NetworkSettings radio={props.radio} />
+          <Dialog>
+            <DialogTrigger as={Button}>Advanced</DialogTrigger>
+            <DialogContent>
+              <NetworkSettingsContent radio={props.radio} />
+            </DialogContent>
+          </Dialog>
         </CardFooter>
       </Card>
 

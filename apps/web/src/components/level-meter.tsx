@@ -7,6 +7,7 @@ import {
   For,
   Show,
   omit,
+  untrack,
 } from "solid-js";
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
@@ -139,14 +140,11 @@ export const LevelMeter = <T extends ValidComponent = "div">(
 
   // Peak hold: a lower reading only replaces the peak once it is 1 s old.
   let peakExpires = 0;
-  createEffect(
-    () => ({ v: value(), peak: peakValue() }),
-    ({ v, peak }) => {
-      if (v < peak && Date.now() < peakExpires) return;
-      setPeakValue(v);
-      peakExpires = Date.now() + 1000;
-    },
-  );
+  createEffect(value, (v) => {
+    if (v < untrack(peakValue) && Date.now() < peakExpires) return;
+    setPeakValue(v);
+    peakExpires = Date.now() + 1000;
+  });
 
   return (
     <MeterPrimitive.Root

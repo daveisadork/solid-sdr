@@ -1,9 +1,4 @@
-import {
-  createEffect,
-  createMemo,
-  createStore,
-  type ParentComponent,
-} from "solid-js";
+import { createMemo, createProjection, type ParentComponent } from "solid-js";
 import { reconcileSlotAssignments, SLOT_COUNT } from "~/lib/panafall-layout";
 import useFlexRadio from "./flexradio";
 import { PanafallLayoutContext } from "./panafall-layout";
@@ -23,19 +18,14 @@ export const PanafallLayoutProvider: ParentComponent = (props) => {
       .toSorted(),
   );
 
-  const [assignments, setAssignments] = createStore<(string | null)[]>(
-    Array.from({ length: SLOT_COUNT }, () => null),
-  );
-
-  createEffect(
-    () => reconcileSlotAssignments(assignments, panStreams()),
-    (next) => {
-      setAssignments((draft) => {
-        for (let i = 0; i < SLOT_COUNT; i++) {
-          if (draft[i] !== next[i]) draft[i] = next[i];
-        }
-      });
+  const assignments = createProjection<(string | null)[]>(
+    (draft) => {
+      const next = reconcileSlotAssignments(draft, panStreams());
+      for (let i = 0; i < SLOT_COUNT; i++) {
+        if (draft[i] !== next[i]) draft[i] = next[i];
+      }
     },
+    Array.from({ length: SLOT_COUNT }, () => null),
   );
 
   return (

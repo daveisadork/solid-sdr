@@ -50,14 +50,61 @@ import { useRtc } from "./rtc";
 
 const WS_STATES = ["Connecting...", "Established", "Closing...", "Closed"];
 
-// Shallow-merges a radio diff into an entity record, creating it if absent.
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+// Radio diffs are frozen, and a v2 store writes into the objects it holds, so
+// anything stored from a diff is a copy (or the next in-place sync throws).
+const copy = <T,>(value: T): T =>
+  typeof value === "object" && value !== null ? structuredClone(value) : value;
+
+/** Makes `current` match `next` field by field, keeping `current` itself. */
+const syncObject = (current: Record<string, unknown>, next: object) => {
+  for (const [field, value] of Object.entries(next))
+    if (current[field] !== value) current[field] = copy(value);
+  for (const field of Object.keys(current))
+    if (!(field in next)) delete current[field];
+};
+
+// TODO: investigate turning the remaining arrays of objects in radio state
+// (filterPreset.ssb/cw/am/digital/rtty, radio.logModules, dvk.recordings) into
+// records keyed by id, as was done for the other entities. They were left as
+// arrays because they're nested inside another entity, where records are
+// awkward.
+/** Makes `current` match `next` position by position, keeping `current`
+ *  itself. Object items are synced field by field (every array of objects in
+ *  radio state is positional), other items are written only if they changed,
+ *  and extra trailing items are removed. */
+const syncArray = (current: unknown[], next: readonly unknown[]) => {
+  next.forEach((value, i) => {
+    const item = current[i];
+    if (isPlainObject(item) && isPlainObject(value)) syncObject(item, value);
+    else if (item !== value) current[i] = copy(value);
+  });
+  if (current.length > next.length) current.splice(next.length);
+};
+
+/** Merges a radio diff into an entity. The radio resends lists like the
+ *  profile names whenever they might have changed, so arrays are synced in
+ *  place rather than replaced: an identical resend then writes nothing. */
+const mergeFields = (existing: Record<string, unknown>, diff: object) => {
+  for (const [field, value] of Object.entries(diff)) {
+    const current = existing[field];
+    if (Array.isArray(current) && Array.isArray(value))
+      syncArray(current, value);
+    else if (current !== value) existing[field] = copy(value);
+  }
+};
+
+// Merges a radio diff into an entity record, creating it if absent.
 function mergeEntry(
   collection: Record<string, object>,
   id: string,
   diff: object,
 ) {
-  if (collection[id]) Object.assign(collection[id], diff);
-  else collection[id] = { ...diff };
+  const existing = collection[id] as Record<string, unknown> | undefined;
+  if (existing) mergeFields(existing, diff);
+  else collection[id] = copy(diff);
 }
 
 export const FlexRadioProvider: ParentComponent = (props) => {
@@ -93,6 +140,8 @@ export const FlexRadioProvider: ParentComponent = (props) => {
       flush();
     }
     setActiveRadio(null);
+    // Run radio() cleanups (unsubscribes etc.) before disconnecting.
+    flush();
     currentRadio
       ?.disconnect()
       .then(() => console.log("disconnected"))
@@ -213,7 +262,10 @@ export const FlexRadioProvider: ParentComponent = (props) => {
           // singleton entities are never removed
           if (!change.removed) {
             setState((s) => {
-              Object.assign(s.status[change.entity], change.diff);
+              mergeFields(
+                s.status[change.entity] as unknown as Record<string, unknown>,
+                change.diff,
+              );
             });
           }
           break;
@@ -271,31 +323,6 @@ export const FlexRadioProvider: ParentComponent = (props) => {
       throw error;
     }
   };
-
-  // Falls back to our first own panadapter when the selection is missing.
-  // `undefined` means the current selection is fine and nothing is written.
-  createEffect(
-    (): string | null | undefined => {
-      if (!state.clientHandleInt) return undefined;
-      const selectedPanadapter = state.selectedPanadapter;
-      if (selectedPanadapter && state.status.panadapter[selectedPanadapter]) {
-        return undefined;
-      }
-      return (
-        Object.keys(state.status.panadapter).find(
-          (streamId) =>
-            state.status.panadapter[streamId]?.clientHandle ===
-            state.clientHandleInt,
-        ) ?? null
-      );
-    },
-    (firstOwnPan) => {
-      if (firstOwnPan === undefined) return;
-      setState((s) => {
-        s.selectedPanadapter = firstOwnPan;
-      });
-    },
-  );
 
   const previousToasts: Record<string, number> = {};
 

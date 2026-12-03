@@ -35,8 +35,8 @@ export const PanafallProvider: ParentComponent<{
   const panadapterWrapperSize = createElementSize(panadapterWrapper);
   const cellEdges = () => props.edges ?? ALL_EDGES;
   const panadapter = createMemo(() => {
-    const streamId = props.streamId ?? state.selectedPanadapter;
-    return streamId != null ? state.status.panadapter[streamId] : undefined;
+    const streamId = props.streamId;
+    return streamId ? state.status.panadapter[streamId] : undefined;
   });
   const waterfall = createMemo(() => {
     const streamId = panadapter()?.waterfallStreamId;

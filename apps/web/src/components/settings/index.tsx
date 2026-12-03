@@ -6,7 +6,6 @@ import {
   Errored,
   lazy,
   Loading,
-  onSettled,
   Show,
 } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
@@ -190,9 +189,12 @@ function SettingsError(props: {
       radioModel: radioModel(),
     });
 
-  onSettled(() => {
-    console.error("Settings window failed", props.error);
-  });
+  createEffect(
+    () => ({ error: props.error, tab: props.tab }),
+    ({ error, tab }) => {
+      console.error("Settings window", tab, "failed", error);
+    },
+  );
 
   return (
     <DialogContent class="flex max-h-10/12 flex-col gap-4 overflow-hidden text-sm">

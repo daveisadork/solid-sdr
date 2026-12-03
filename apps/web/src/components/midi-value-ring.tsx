@@ -39,7 +39,7 @@ export function MidiValueRing(props: {
   message: ParsedMidiMessage;
   forceNote?: boolean;
 }) {
-  const [latchedOn, setLatchedOn] = createSignal(isNoteOn(props.message));
+  const [latchedOn, setLatchedOn] = createSignal(false);
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const isNoteMessage = (message: ParsedMidiMessage) => {

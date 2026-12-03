@@ -175,7 +175,7 @@ function SpotCluster(props: { layout: ClusterLayout; pan: PanadapterState }) {
 
 export function Spots(props: { pan: PanadapterState }) {
   const { spots, radio } = useFlexRadio();
-  const { freqToAnchorX } = usePanafall();
+  const { freqToAnchorX, pxPerMHz } = usePanafall();
   const { preferences } = usePreferences();
 
   const [zeroLenRef, setZeroLenRef] = createSignal<HTMLElement>();
@@ -195,7 +195,6 @@ export function Spots(props: { pan: PanadapterState }) {
   // previous level when possible so the display doesn't shuffle every FT8 cycle.
   let prevLevels = new Map<string, number>();
 
-  // Pure: reads the layout inputs (tracked when run as an effect's compute).
   const computeLayout = () => {
     const maxLevels = preferences.spots.levels;
     const { bandwidthMHz, centerFrequencyMHz } = props.pan;
@@ -312,8 +311,20 @@ export function Spots(props: { pan: PanadapterState }) {
     setLayout(next.result);
   };
 
-  createEffect(computeLayout, applyLayout);
-  // Spot list changes are deliberately untracked above; recompute on a throttle.
+  // View geometry re-lays out immediately; spot data changes (often bursty)
+  // only arrive through the throttled radio listener below.
+  createEffect(
+    () => ({
+      levels: preferences.spots.levels,
+      center: props.pan.centerFrequencyMHz,
+      bandwidth: props.pan.bandwidthMHz,
+      estimateWidth: estimateWidthFunc(),
+      scale: pxPerMHz(),
+    }),
+    () => {
+      applyLayout(untrack(computeLayout));
+    },
+  );
   const throttledCalculateLayout = throttle(
     () => applyLayout(untrack(computeLayout)),
     250,

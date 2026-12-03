@@ -14,6 +14,7 @@ import {
   onCleanup,
   Show,
   Switch,
+  untrack,
   useContext,
   omit,
 } from "solid-js";
@@ -107,7 +108,7 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
 
   // This is the internal state of the sidebar.
   // We use open and onOpenChange for control from outside the component.
-  const [_open, _setOpen] = createSignal(local.defaultOpen);
+  const [_open, _setOpen] = createSignal(untrack(() => local.defaultOpen));
   const open = () => local.open ?? _open();
   const setOpen = (value: boolean | ((value: boolean) => boolean)) => {
     if (local.onOpenChange) {

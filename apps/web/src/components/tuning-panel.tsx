@@ -32,7 +32,11 @@ export const TuningPanel: Component = () => {
       (slice) => slice.isActive && slice.clientHandle === state.clientHandleInt,
     ),
   );
-  const activeId = createMemo(() => activeSlice()?.id);
+
+  const activeSliceCtrl = createMemo(() => {
+    const activeId = activeSlice()?.id;
+    return activeId ? radio()?.slice(activeId) : null;
+  });
 
   // Drive the display from a local value while the panel is open, seeded from
   // the slice on open and whenever the targeted slice changes. This mirrors the
@@ -40,15 +44,10 @@ export const TuningPanel: Component = () => {
   // don't race the radio's frequency echo.
   const [valueHz, setValueHz] = createSignal(0);
 
-  const seed = () => {
-    const slice = activeSlice();
-    setValueHz(slice ? Math.round(slice.frequencyMHz * 1e6) : 0);
-  };
-  createEffect(activeId, () => seed());
   createEffect(
-    () => runtime.tuningPanelOpen,
-    (open) => {
-      if (open) seed();
+    () => ({ open: runtime.tuningPanelOpen, ctrl: activeSliceCtrl() }),
+    ({ open, ctrl }) => {
+      if (open) setValueHz(ctrl ? Math.round(ctrl.frequencyMHz * 1e6) : 0);
     },
   );
 
@@ -91,13 +90,9 @@ export const TuningPanel: Component = () => {
   });
 
   const adjust = (deltaHz: number) => {
-    const slice = activeSlice();
-    if (!slice) return;
     const next = Math.max(0, valueHz() + deltaHz);
     setValueHz(next);
-    radio()
-      ?.slice(slice.id)
-      ?.setFrequency(next / 1e6, false);
+    activeSliceCtrl()?.setFrequency(next / 1e6, false);
   };
 
   return (

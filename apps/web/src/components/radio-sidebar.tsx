@@ -1,13 +1,7 @@
 import { minBreakInDelayMs } from "@repo/flexlib";
 import type { EqualizerBand } from "@repo/flexlib/flex/state/equalizer";
 import { debounce } from "@solid-primitives/scheduled";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import {
   Accordion,
   AccordionContent,
@@ -155,55 +149,49 @@ function TxSection() {
       <AccordionContent>
         <div class="text-sm flex flex-col gap-3 overflow-visible">
           <Show when={fwdPwrMeter()}>
-            {(acc) => {
-              const meter = acc();
-              return (
-                <SimpleMeter
-                  meter={meter}
-                  maxValue={state.status.radio.maxInternalPaPowerWatts * 1.2}
-                  value={
-                    state.status.radio.interlockTxClientHandle ===
-                    state.clientHandleInt
-                      ? fwdPwrWatts()
-                      : 0
-                  }
-                  getValueLabel={({ value }) => `${value} W`}
-                  label="RF Power"
-                  showTicks
-                  showTickLabels
-                  containTickLabels
-                  tickLabelFilter={({ index }) => index % 2 === 0}
-                />
-              );
-            }}
+            {(acc) => (
+              <SimpleMeter
+                meter={acc()}
+                maxValue={state.status.radio.maxInternalPaPowerWatts * 1.2}
+                value={
+                  state.status.radio.interlockTxClientHandle ===
+                  state.clientHandleInt
+                    ? fwdPwrWatts()
+                    : 0
+                }
+                getValueLabel={({ value }) => `${value} W`}
+                label="RF Power"
+                showTicks
+                showTickLabels
+                containTickLabels
+                tickLabelFilter={({ index }) => index % 2 === 0}
+              />
+            )}
           </Show>
           <Show when={refPwrMeter()}>
-            {(acc) => {
-              const meter = acc();
-              return (
-                <SimpleMeter
-                  meter={meter}
-                  minValue={1}
-                  maxValue={3}
-                  value={
-                    state.status.radio.interlockTxClientHandle ===
-                    state.clientHandleInt
-                      ? swr()
-                      : 1
-                  }
-                  getValueLabel={() => {
-                    // We don't use the passed in value because it's clamped to the maxValue,
-                    // and we want to show the actual SWR even if it exceeds the max.
-                    return `${(Math.round(swr() * 10) / 10).toFixed(1)}:1`;
-                  }}
-                  label="RF SWR"
-                  showTicks
-                  showTickLabels
-                  containTickLabels
-                  tickLabelFilter={({ index }) => index % 2 === 0}
-                />
-              );
-            }}
+            {(acc) => (
+              <SimpleMeter
+                meter={acc()}
+                minValue={1}
+                maxValue={3}
+                value={
+                  state.status.radio.interlockTxClientHandle ===
+                  state.clientHandleInt
+                    ? swr()
+                    : 1
+                }
+                getValueLabel={() => {
+                  // We don't use the passed in value because it's clamped to the maxValue,
+                  // and we want to show the actual SWR even if it exceeds the max.
+                  return `${(Math.round(swr() * 10) / 10).toFixed(1)}:1`;
+                }}
+                label="RF SWR"
+                showTicks
+                showTickLabels
+                containTickLabels
+                tickLabelFilter={({ index }) => index % 2 === 0}
+              />
+            )}
           </Show>
           <SimpleSlider
             minValue={0}
@@ -513,60 +501,54 @@ function MicSection() {
         )}
       </Show>
       <Show when={micMeter()}>
-        {(acc) => {
-          const meter = acc();
-          return (
-            <SimpleMeter
-              meter={meter}
-              peakValue={afInputPeak()}
-              value={
-                useBrowserLevel()
-                  ? browserReading(browserLevel())
-                  : !state.status.radio.meterInRx && !state.status.radio.mox
-                    ? -150
-                    : undefined
-              }
-              minValue={-40}
-              maxValue={0}
-              getValueLabel={() => `${afInputPeak().toFixed(1)} dB`}
-              label="AF Input Level"
-              showTicks
-              showTickLabels
-              containTickLabels
-              tickLabelFilter={({ index }) => index % 2 === 0}
-            />
-          );
-        }}
+        {(acc) => (
+          <SimpleMeter
+            meter={acc()}
+            peakValue={afInputPeak()}
+            value={
+              useBrowserLevel()
+                ? browserReading(browserLevel())
+                : !state.status.radio.meterInRx && !state.status.radio.mox
+                  ? -150
+                  : undefined
+            }
+            minValue={-40}
+            maxValue={0}
+            getValueLabel={() => `${afInputPeak().toFixed(1)} dB`}
+            label="AF Input Level"
+            showTicks
+            showTickLabels
+            containTickLabels
+            tickLabelFilter={({ index }) => index % 2 === 0}
+          />
+        )}
       </Show>
       <Show when={compPeakMeter()}>
-        {(acc) => {
-          const meter = acc();
-          return (
-            <SimpleMeter
-              meter={meter}
-              // the meter description is "Signal strength of signals just before CLIPPER (Compression)"
-              // the assumption is that the signal level coming OUT of the clipper is at most 0dB, so any
-              // value over 0 on this meter means the clipper will compress by that much. The meter shows
-              // gain reduction in -dB, so we just negate the value and let the meter component clamp to
-              // the min/max values naturally.
-              value={-compPeakValue()}
-              minValue={-25}
-              maxValue={0}
-              getValueLabel={({ value }) =>
-                `${roundToDecimals(value, 1).toFixed(1)} dB`
-              }
-              label="Compression"
-              class="bg-linear-to-l/decreasing"
-              style={{
-                "clip-path": "inset(0 0 0 var(--kb-meter-fill-width))",
-              }}
-              showTicks
-              showTickLabels
-              minStops={5}
-              containTickLabels
-            />
-          );
-        }}
+        {(acc) => (
+          <SimpleMeter
+            meter={acc()}
+            // the acc() description is "Signal strength of signals just before CLIPPER (Compression)"
+            // the assumption is that the signal level coming OUT of the clipper is at most 0dB, so any
+            // value over 0 on this acc() means the clipper will compress by that much. The acc() shows
+            // gain reduction in -dB, so we just negate the value and let the acc() component clamp to
+            // the min/max values naturally.
+            value={-compPeakValue()}
+            minValue={-25}
+            maxValue={0}
+            getValueLabel={({ value }) =>
+              `${roundToDecimals(value, 1).toFixed(1)} dB`
+            }
+            label="Compression"
+            class="bg-linear-to-l/decreasing"
+            style={{
+              "clip-path": "inset(0 0 0 var(--kb-acc()-fill-width))",
+            }}
+            showTicks
+            showTickLabels
+            minStops={5}
+            containTickLabels
+          />
+        )}
       </Show>
       <Select
         class="flex flex-col gap-2 select-none relative"
@@ -712,8 +694,8 @@ function MicSection() {
             radio()?.setSpeechProcessorLevel(PROCESSOR_LEVELS.indexOf(value));
           }}
         >
+          <SegmentedControlIndicator />
           <SegmentedControlGroup>
-            <SegmentedControlIndicator />
             <SegmentedControlItemsList>
               <For each={PROCESSOR_LEVELS}>
                 {(level) => (

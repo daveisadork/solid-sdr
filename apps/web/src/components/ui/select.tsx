@@ -2,11 +2,26 @@ import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as SelectPrimitive from "@kobalte/core/select";
 import { cva } from "class-variance-authority";
 import type { JSX, ValidComponent } from "@solidjs/web";
-import { omit } from "solid-js";
+import { createMemo, omit } from "solid-js";
 
-import { cn } from "~/lib/utils";
+import { cn, shallowArrayEqual } from "~/lib/utils";
 
-const Select = SelectPrimitive.Root;
+// Kobalte rebuilds its collection and re-resolves the selection whenever
+// `options` is a new array, which can re-fire onChange. Radio state often
+// re-sends identical lists (e.g. profile lists after a profile change), so
+// only hand Kobalte a new array when the contents actually change.
+const Select = <Option, OptGroup = never, T extends ValidComponent = "div">(
+  props: PolymorphicProps<
+    T,
+    SelectPrimitive.SelectRootProps<Option, OptGroup, T>
+  >,
+) => {
+  const options = createMemo(() => [...props.options], {
+    equals: shallowArrayEqual,
+  });
+  const others = omit(props, "options");
+  return <SelectPrimitive.Root options={options()} {...others} />;
+};
 const SelectValue = SelectPrimitive.Value;
 const SelectHiddenSelect = SelectPrimitive.HiddenSelect;
 

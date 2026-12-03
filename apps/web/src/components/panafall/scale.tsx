@@ -1,6 +1,6 @@
+import { Handle as ResizableHandle } from "@kobalte/core/resizable";
 import { createElementSize } from "@solid-primitives/resize-observer";
 import type { ComponentProps } from "@solidjs/web";
-import { ResizableHandle } from "@ui-sdk/solid/resizable";
 import { createEffect, createMemo, createSignal, For, omit } from "solid-js";
 import type { PanadapterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";

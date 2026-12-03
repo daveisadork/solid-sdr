@@ -3,6 +3,7 @@ import type {
   AudioStreamTxController,
   DaxIqAudioStreamController,
   DaxRxAudioStreamController,
+  Radio,
   RemoteAudioTxStreamController,
 } from "@repo/flexlib";
 import { createMicrophones } from "@solid-primitives/devices";
@@ -12,6 +13,7 @@ import {
   createMemo,
   createSignal,
   type ParentComponent,
+  untrack,
 } from "solid-js";
 import { showToast } from "~/components/ui/toast";
 import { DaxAudioSink } from "~/lib/dax-audio-sink";
@@ -148,23 +150,29 @@ export const AudioProvider: ParentComponent = (props) => {
   // the next change).
   const manageRemoteStream = <T extends AudioStreamController>(
     streamId: () => string | null | undefined,
-    create: () => Promise<T> | undefined,
+    create: (activeRadio: Radio) => Promise<T> | undefined,
   ) => {
     let pending: Promise<T> | undefined;
-    createEffect(streamId, (id) => {
-      if (id === undefined) {
-        pending = undefined;
-        return;
-      }
-      if (id === null) {
-        pending = create();
-        return;
-      }
-      const promise = pending;
-      return () => {
-        promise?.then((stream) => radio()?.audioStream(stream.id)?.close());
-      };
-    });
+    createEffect(
+      () => ({ id: streamId(), activeRadio: radio() }),
+      ({ id, activeRadio }) => {
+        if (id === undefined || !activeRadio) {
+          pending = undefined;
+          return;
+        }
+        if (id === null) {
+          pending = create(activeRadio);
+          return;
+        }
+        const promise = pending;
+        // The captured radio, not radio(): on teardown radio() is already null.
+        return () => {
+          promise?.then((stream) =>
+            activeRadio.audioStream(stream.id)?.close(),
+          );
+        };
+      },
+    );
   };
 
   manageRemoteStream<AudioStreamController>(
@@ -172,7 +180,8 @@ export const AudioProvider: ParentComponent = (props) => {
       state.clientHandle && preferences.remoteAudio.rx.enabled
         ? (remoteAudioRxStreamId() ?? null)
         : undefined,
-    () => radio()?.createRemoteAudioRxStream({ compression: "OPUS" }),
+    (activeRadio) =>
+      activeRadio.createRemoteAudioRxStream({ compression: "OPUS" }),
   );
 
   manageRemoteStream<RemoteAudioTxStreamController>(
@@ -182,7 +191,8 @@ export const AudioProvider: ParentComponent = (props) => {
       preferences.remoteAudio.tx.enabled
         ? (remoteAudioTxStreamId() ?? null)
         : undefined,
-    () => radio()?.createRemoteAudioTxStream({ compression: "OPUS" }),
+    (activeRadio) =>
+      activeRadio.createRemoteAudioTxStream({ compression: "OPUS" }),
   );
 
   // getUserMedia constraints for remote audio TX
@@ -205,10 +215,12 @@ export const AudioProvider: ParentComponent = (props) => {
   const [remoteTxGain, setRemoteTxGain] = createSignal<RemoteTxGain>();
 
   createEffect(
-    () => !!remoteAudioTxStreamId(),
-    (hasStream) => {
-      if (!hasStream) return;
-      const graph = new RemoteTxGain(state.status.radio.micLevel);
+    () => ({ hasStream: !!remoteAudioTxStreamId(), activeRadio: radio() }),
+    ({ hasStream, activeRadio }) => {
+      if (!(hasStream && activeRadio)) return;
+      // The controller's value, not the store's: a one-time starting level
+      // (the mic level effect keeps it in sync after this).
+      const graph = new RemoteTxGain(activeRadio.micLevel);
       setRemoteTxGain(graph);
       setRemoteAudioTxStream(graph.stream);
       setRemoteAudioTxTrack(graph.stream.getAudioTracks()[0] ?? null);
@@ -273,7 +285,7 @@ export const AudioProvider: ParentComponent = (props) => {
             // disconnect the store snapshot is already gone, so reading the
             // getter would throw FlexStateUnavailableError.
             daxRxControllers.delete(daxChannel);
-            radio()?.audioStream(stream.id)?.close();
+            activeRadio.audioStream(stream.id)?.close();
           });
         };
       },
@@ -316,12 +328,13 @@ export const AudioProvider: ParentComponent = (props) => {
     );
 
     createEffect(
-      () => ({
-        controller: daxRxControllers.get(daxChannel),
-        gain: preferences.dax.rx[daxChannel].gain,
-      }),
-      ({ controller, gain }) => {
-        controller?.setRxGain(gain);
+      () => {
+        const controller = daxRxControllers.get(daxChannel);
+        if (!controller) return undefined;
+        return { controller, gain: preferences.dax.rx[daxChannel].gain };
+      },
+      (target) => {
+        target?.controller.setRxGain(target.gain);
       },
     );
   }
@@ -331,11 +344,11 @@ export const AudioProvider: ParentComponent = (props) => {
     const iqChannel = channel;
 
     // Stream lifecycle: preference enabled flag drives create/close.
-    // Initial sampleRate is read without tracking so subsequent rate changes
-    // go through setSampleRate (in the rate-sync effect below) instead of
-    // tearing the stream down and recreating it.
-    // The sample rate is read in apply (untracked), so rate changes go through
-    // setSampleRate below instead of recreating the stream.
+    // The sample rate is only the stream's starting rate: later changes are
+    // applied in place by the "Sample rate sync" effect below (setSampleRate),
+    // not by recreating the stream. The untrack marks that read as a deliberate
+    // one-time snapshot; tracking it here would tear the stream down and
+    // recreate it on every rate change, racing the sync effect.
     createEffect(
       () =>
         state.clientHandle && preferences.dax.iq[iqChannel]?.enabled
@@ -345,7 +358,7 @@ export const AudioProvider: ParentComponent = (props) => {
         if (!activeRadio) return;
         const promise = activeRadio.createDaxIqStream({
           daxIqChannel: iqChannel,
-          sampleRate: preferences.dax.iq[iqChannel].sampleRate,
+          sampleRate: untrack(() => preferences.dax.iq[iqChannel].sampleRate),
         });
         promise.then((controller) =>
           daxIqControllers.set(iqChannel, controller),
@@ -356,7 +369,7 @@ export const AudioProvider: ParentComponent = (props) => {
             // disconnect the store snapshot is already gone, so reading the
             // getter would throw FlexStateUnavailableError.
             daxIqControllers.delete(iqChannel);
-            radio()?.audioStream(stream.id)?.close();
+            activeRadio.audioStream(stream.id)?.close();
           });
         };
       },

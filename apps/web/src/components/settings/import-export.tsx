@@ -167,22 +167,14 @@ type SectionKey =
   | "MEMORIES";
 
 function createSelectionState(getMeta: () => ParsedMeta | null) {
-  const [sel, setSel] = createStore<SelectionState>({
-    GLOBAL_PROFILES: {},
-    HW_PROFILES: {},
-    MIC_PROFILES: {},
-    MEMORIES: {},
-    preferences: false,
-    TNFS: false,
-    XVTRS: false,
-    USB_CABLES: false,
-  });
-
-  createEffect(getMeta, (m) => {
-    if (!m) return;
-    const toRecord = (items: string[]) =>
-      Object.fromEntries(items.map((k) => [k, true]));
-    setSel((draft) => {
+  // Selects everything whenever new metadata arrives; the user's toggles
+  // stick until the next one.
+  const [sel, setSel] = createStore<SelectionState>(
+    (draft) => {
+      const m = getMeta();
+      if (!m) return;
+      const toRecord = (items: string[]) =>
+        Object.fromEntries(items.map((k) => [k, true]));
       Object.assign(draft, {
         GLOBAL_PROFILES: toRecord(m.GLOBAL_PROFILES),
         HW_PROFILES: toRecord(m.HW_PROFILES),
@@ -193,8 +185,18 @@ function createSelectionState(getMeta: () => ParsedMeta | null) {
         XVTRS: m.XVTRS,
         USB_CABLES: m.USB_CABLES,
       });
-    });
-  });
+    },
+    {
+      GLOBAL_PROFILES: {},
+      HW_PROFILES: {},
+      MIC_PROFILES: {},
+      MEMORIES: {},
+      preferences: false,
+      TNFS: false,
+      XVTRS: false,
+      USB_CABLES: false,
+    },
+  );
 
   const allSelected = createMemo(() => {
     const m = getMeta();

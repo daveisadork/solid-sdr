@@ -244,48 +244,42 @@ export function TxMeter() {
     <Switch>
       <Match when={preferences.sliceTxMeter === "power"}>
         <Show when={fwdPwrMeter()}>
-          {(acc) => {
-            const meter = acc();
-            return (
-              <Meter
-                meter={meter}
-                maxValue={state.status.radio.maxInternalPaPowerWatts * 1.2}
-                value={fwdPwrWatts()}
-                containTickLabels
-                tickLabelFilter={({ index, isEdge }) =>
-                  index % 2 === 0 && !isEdge
-                }
-                getValueLabel={({ value }) =>
-                  `${Math.round(value)}W`.padStart(5, " ")
-                }
-              />
-            );
-          }}
+          {(acc) => (
+            <Meter
+              meter={acc()}
+              maxValue={state.status.radio.maxInternalPaPowerWatts * 1.2}
+              value={fwdPwrWatts()}
+              containTickLabels
+              tickLabelFilter={({ index, isEdge }) =>
+                index % 2 === 0 && !isEdge
+              }
+              getValueLabel={({ value }) =>
+                `${Math.round(value)}W`.padStart(5, " ")
+              }
+            />
+          )}
         </Show>
       </Match>
       <Match when={preferences.sliceTxMeter === "swr"}>
         <Show when={refPwrMeter()}>
-          {(acc) => {
-            const meter = acc();
-            return (
-              <Meter
-                meter={meter}
-                minValue={1}
-                maxValue={3}
-                value={swr()}
-                containTickLabels
-                tickLabelFilter={({ index }) => index % 2 === 0}
-                getValueLabel={() => {
-                  // We don't use the passed in value because it's clamped to the maxValue,
-                  // and we want to show the actual SWR even if it exceeds the max.
-                  return `${(Math.round(swr() * 10) / 10).toPrecision(2)}:1`.padStart(
-                    5,
-                    " ",
-                  );
-                }}
-              />
-            );
-          }}
+          {(acc) => (
+            <Meter
+              meter={acc()}
+              minValue={1}
+              maxValue={3}
+              value={swr()}
+              containTickLabels
+              tickLabelFilter={({ index }) => index % 2 === 0}
+              getValueLabel={() => {
+                // We don't use the passed in value because it's clamped to the maxValue,
+                // and we want to show the actual SWR even if it exceeds the max.
+                return `${(Math.round(swr() * 10) / 10).toPrecision(2)}:1`.padStart(
+                  5,
+                  " ",
+                );
+              }}
+            />
+          )}
         </Show>
       </Match>
     </Switch>

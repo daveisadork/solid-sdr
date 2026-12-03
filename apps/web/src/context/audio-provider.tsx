@@ -7,7 +7,12 @@ import type {
 } from "@repo/flexlib";
 import { createMicrophones } from "@solid-primitives/devices";
 import { ReactiveMap } from "@solid-primitives/map";
-import { createMemo, createSignal, type ParentComponent } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  type ParentComponent,
+  untrack,
+} from "solid-js";
 import { showToast } from "~/components/ui/toast";
 import { DaxAudioSink } from "~/lib/dax-audio-sink";
 import { DaxAudioTx } from "~/lib/dax-audio-tx";
@@ -167,8 +172,9 @@ export const AudioProvider: ParentComponent = (props) => {
     () => ({
       enabled: !!state.clientHandle && preferences.remoteAudio.rx.enabled,
       streamId: remoteAudioRxStreamId(),
+      radio: radio(),
     }),
-    ({ enabled, streamId }) => {
+    ({ enabled, streamId, radio }) => {
       if (!enabled) {
         remoteAudioRxPromise = undefined;
         return;
@@ -176,10 +182,10 @@ export const AudioProvider: ParentComponent = (props) => {
       if (streamId) {
         const promise = remoteAudioRxPromise;
         return () => {
-          promise?.then((stream) => radio()?.audioStream(stream.id)?.close());
+          promise?.then((stream) => radio?.audioStream(stream.id)?.close());
         };
       }
-      remoteAudioRxPromise = radio()?.createRemoteAudioRxStream({
+      remoteAudioRxPromise = radio?.createRemoteAudioRxStream({
         compression: "OPUS",
       });
     },
@@ -194,8 +200,9 @@ export const AudioProvider: ParentComponent = (props) => {
         preferences.remoteAudio.rx.enabled &&
         preferences.remoteAudio.tx.enabled,
       streamId: remoteAudioTxStreamId(),
+      radio: radio(),
     }),
-    ({ enabled, streamId }) => {
+    ({ enabled, streamId, radio }) => {
       if (!enabled) {
         remoteAudioTxPromise = undefined;
         return;
@@ -203,10 +210,10 @@ export const AudioProvider: ParentComponent = (props) => {
       if (streamId) {
         const promise = remoteAudioTxPromise;
         return () => {
-          promise?.then((stream) => radio()?.audioStream(stream.id)?.close());
+          promise?.then((stream) => radio?.audioStream(stream.id)?.close());
         };
       }
-      remoteAudioTxPromise = radio()?.createRemoteAudioTxStream({
+      remoteAudioTxPromise = radio?.createRemoteAudioTxStream({
         compression: "OPUS",
       });
     },
@@ -231,19 +238,22 @@ export const AudioProvider: ParentComponent = (props) => {
 
   const [remoteTxGain, setRemoteTxGain] = createSignal<RemoteTxGain>();
 
-  createEffect(remoteAudioTxStreamId, (streamId) => {
-    if (!streamId) return;
-    const graph = new RemoteTxGain(state.status.radio.micLevel);
-    setRemoteTxGain(graph);
-    setRemoteAudioTxStream(graph.stream);
-    setRemoteAudioTxTrack(graph.stream.getAudioTracks()[0] ?? null);
-    return () => {
-      setRemoteTxGain(undefined);
-      setRemoteAudioTxStream(undefined);
-      setRemoteAudioTxTrack(null);
-      void graph.close();
-    };
-  });
+  createEffect(
+    () => ({ streamId: remoteAudioTxStreamId(), activeRadio: radio() }),
+    ({ streamId, activeRadio }) => {
+      if (!(streamId && activeRadio)) return;
+      const graph = new RemoteTxGain(activeRadio.micLevel);
+      setRemoteTxGain(graph);
+      setRemoteAudioTxStream(graph.stream);
+      setRemoteAudioTxTrack(graph.stream.getAudioTracks()[0] ?? null);
+      return () => {
+        setRemoteTxGain(undefined);
+        setRemoteAudioTxStream(undefined);
+        setRemoteAudioTxTrack(null);
+        void graph.close();
+      };
+    },
+  );
 
   createEffect(
     () => ({ graph: remoteTxGain(), constraints: preferredInputDevice() }),
@@ -300,7 +310,7 @@ export const AudioProvider: ParentComponent = (props) => {
             // disconnect the store snapshot is already gone, so reading the
             // getter would throw FlexStateUnavailableError.
             daxRxControllers.delete(daxChannel);
-            radio()?.audioStream(stream.id)?.close();
+            activeRadio?.audioStream(stream.id)?.close();
           });
         };
       },
@@ -373,7 +383,8 @@ export const AudioProvider: ParentComponent = (props) => {
         if (!enabled) return;
         const promise = activeRadio?.createDaxIqStream({
           daxIqChannel: iqChannel,
-          sampleRate: preferences.dax.iq[iqChannel].sampleRate,
+          // Explicit untrack() to silence SolidJS warnings
+          sampleRate: untrack(() => preferences.dax.iq[iqChannel].sampleRate),
         });
         promise?.then((controller) =>
           daxIqControllers.set(iqChannel, controller),
@@ -384,7 +395,7 @@ export const AudioProvider: ParentComponent = (props) => {
             // disconnect the store snapshot is already gone, so reading the
             // getter would throw FlexStateUnavailableError.
             daxIqControllers.delete(iqChannel);
-            radio()?.audioStream(stream.id)?.close();
+            activeRadio?.audioStream(stream.id)?.close();
           });
         };
       },

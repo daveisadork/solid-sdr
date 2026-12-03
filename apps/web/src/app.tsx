@@ -108,22 +108,27 @@ function RouteGuard() {
   const [searchParams] = useSearchParams();
 
   createEffect(
-    () => state.connectModal.status,
-    (status, prevStatus) => {
-      if (status === prevStatus) return;
+    () => ({
+      status: state.connectModal.status,
+      pathname: location.pathname,
+      next: searchParams.next,
+    }),
+    ({ status, pathname, next }, prev) => {
+      if (status === prev?.status) return;
       if (status === ConnectionState.disconnected) {
-        if (location.pathname !== "/connect") {
-          const next = location.pathname === "/" ? null : location.pathname;
+        if (pathname !== "/connect") {
+          const nextPath = pathname === "/" ? null : pathname;
           navigate(
-            next ? `/connect?next=${encodeURIComponent(next)}` : "/connect",
+            nextPath
+              ? `/connect?next=${encodeURIComponent(nextPath)}`
+              : "/connect",
             { replace: true },
           );
         }
       } else if (
         status === ConnectionState.connected &&
-        location.pathname === "/connect"
+        pathname === "/connect"
       ) {
-        const next = searchParams.next;
         navigate(
           typeof next === "string" && next.startsWith("/") ? next : "/",
           { replace: true },

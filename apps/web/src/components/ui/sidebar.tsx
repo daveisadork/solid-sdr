@@ -9,7 +9,14 @@ import type {
   JSX,
   ValidComponent,
 } from "solid-js";
-import { createMemo, createSignal, Match, Show, Switch } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  Match,
+  Show,
+  Switch,
+  untrack,
+} from "solid-js";
 import type { ButtonProps } from "~/components/ui/button";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogContent } from "~/components/ui/dialog";
@@ -106,7 +113,7 @@ const SidebarProvider: Component<SidebarProviderProps> = (rawProps) => {
 
   // This is the internal state of the sidebar.
   // We use open and onOpenChange for control from outside the component.
-  const [_open, _setOpen] = createSignal(props.defaultOpen);
+  const [_open, _setOpen] = createSignal(untrack(() => props.defaultOpen));
   const open = () => props.open ?? _open();
   const setOpen = (value: boolean | ((value: boolean) => boolean)) => {
     if (props.onOpenChange) {

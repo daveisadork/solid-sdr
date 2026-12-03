@@ -4,6 +4,7 @@ import {
   createSignal,
   For,
   Show,
+  untrack,
   type ValidComponent,
 } from "solid-js";
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
@@ -139,7 +140,7 @@ export const LevelMeter = <T extends ValidComponent = "div">(
 
   let peakExpires = 0;
   createEffect(value, (v) => {
-    if (v < peakValue() && Date.now() < peakExpires) return;
+    if (v < untrack(peakValue) && Date.now() < peakExpires) return;
     setPeakValue(v);
     peakExpires = Date.now() + 1000;
   });

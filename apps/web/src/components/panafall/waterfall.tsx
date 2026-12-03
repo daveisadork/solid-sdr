@@ -1,6 +1,6 @@
 import type { VitaWaterfallPacket, WaterfallController } from "@repo/flexlib";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { batch, createMemo, createSignal, Show } from "solid-js";
+import { batch, createMemo, Show } from "solid-js";
 import useFlexRadio, {
   type PanadapterState,
   type WaterfallState,
@@ -8,7 +8,7 @@ import useFlexRadio, {
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
-import { createEffect } from "~/lib/solid2";
+import { createEffect, createSignal } from "~/lib/solid2";
 import { LinearScale } from "../linear-scale";
 
 /**
@@ -30,20 +30,29 @@ export function Waterfall(props: {
   const { mhzToAnchorPx } = usePanafall();
   const { state } = useFlexRadio();
 
-  // Reclaim this stream's history buffer if it exists (cell remount), and
-  // drop buffers whose streams have closed.
-  for (const id of historyBuffers.keys()) {
-    if (!state.status.waterfall[id]) historyBuffers.delete(id);
-  }
-  const cachedOffscreen = historyBuffers.get(props.waterfall.streamId);
-  const offscreen =
-    cachedOffscreen ?? new OffscreenCanvas(1, window.screen.height);
-  if (!cachedOffscreen) {
-    historyBuffers.set(props.waterfall.streamId, offscreen);
-  }
+  // This stream's history buffer, reclaimed after a cell remount. Follows the
+  // stream id, so a different stream gets its own buffer (and history).
+  const historyBuffer = createMemo(() => {
+    const id = props.waterfall.streamId;
+    let buffer = historyBuffers.get(id);
+    if (!buffer) {
+      buffer = new OffscreenCanvas(1, window.screen.height);
+      historyBuffers.set(id, buffer);
+    }
+    return buffer;
+  });
 
-  const [canvasWidth, setCanvasWidth] = createSignal(
-    Math.max(1, offscreen.width),
+  // Drop history buffers whose streams have closed.
+  createEffect(
+    () => Object.keys(state.status.waterfall),
+    (ids) => {
+      for (const id of historyBuffers.keys())
+        if (!ids.includes(id)) historyBuffers.delete(id);
+    },
+  );
+
+  const [canvasWidth, setCanvasWidth] = createSignal(() =>
+    Math.max(1, historyBuffer().width),
   );
   const [binBandwidth, setBinBandwidth] = createSignal(1);
   const [canvasRef, setCanvasRef] = createSignal<HTMLCanvasElement>();
@@ -83,8 +92,8 @@ export function Waterfall(props: {
   // Opaque mode is partly a "my device is too slow for glass" preference, so
   // it deliberately keeps the cheap panel-sized canvas and accepts that the
   // split drag erases history. Both are intentional tradeoffs.
-  const [canvasHeight, setCanvasHeight] = createSignal(
-    offscreen.width > 1 ? offscreen.height : 1,
+  const [canvasHeight, setCanvasHeight] = createSignal(() =>
+    historyBuffer().width > 1 ? historyBuffer().height : 1,
   );
 
   const frameTimes: number[] = [];
@@ -197,6 +206,7 @@ export function Waterfall(props: {
     if (!screenCtx) return;
     screenCtx.imageSmoothingEnabled = false;
 
+    const offscreen = historyBuffer();
     const offscreenCtx = offscreen.getContext("2d");
     if (!offscreenCtx) return;
     offscreenCtx.imageSmoothingEnabled = false;

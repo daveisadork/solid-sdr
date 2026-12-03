@@ -318,7 +318,7 @@ export function Spots(props: { pan: PanadapterState }) {
       scale: pxPerMHz(),
     }),
     () => {
-      calculateLayout();
+      untrack(calculateLayout);
     },
   );
   const throttledCalculateLayout = throttle(calculateLayout, 250);

@@ -68,15 +68,15 @@ export function WaveformSettings() {
   const [target, setTarget] = createSignal("waveform_docker_image");
 
   createEffect(
-    () => ({ file: uploadFile(), connectedRadio: radio() }),
-    ({ file, connectedRadio }) => {
+    () => ({ file: uploadFile(), connectedRadio: radio(), target: target() }),
+    ({ file, connectedRadio, target }) => {
       setUploadProgress(0);
       if (!file || !connectedRadio) return;
 
       connectedRadio
         .uploadFile({
           filename: file.name,
-          target: target(),
+          target,
           data: file.stream().values(),
           totalBytes: file.size,
         })

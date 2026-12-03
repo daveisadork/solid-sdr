@@ -376,45 +376,42 @@ export function CwxPanel() {
    * line is append-only, so collapsing the caret to the end is safe. Text is
    * read back out of the DOM so a keystroke racing a `sent=` cannot be lost.
    */
-  const paintComposer = () => {
-    if (!composer) return;
-    const text = composer.textContent ?? "";
-    const sent = Math.min(composerBuffer.sent, text.length);
-    const erasedFrom = composerBuffer.erasedFrom;
-    const parts: HTMLElement[] = [];
-    const push = (className: string, part: string) => {
-      if (!part) return;
-      const span = document.createElement("span");
-      span.className = className;
-      span.textContent = part;
-      parts.push(span);
-    };
-    // Sent characters are plain foreground and pending ones are muted. The
-    // history bubble gets its contrast the other way round, from a blue base
-    // against text-primary — but --primary equals --foreground, so that pair
-    // would be invisible here.
-    push("text-foreground", text.slice(0, sent));
-    push("text-muted-foreground", text.slice(sent, erasedFrom ?? undefined));
-    if (erasedFrom !== null)
-      push("text-muted-foreground line-through", text.slice(erasedFrom));
-    composer.replaceChildren(...parts);
-    if (document.activeElement !== composer) return;
-    const range = document.createRange();
-    range.selectNodeContents(composer);
-    range.collapse(false);
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-  };
-
   createEffect(
-    () => ({
-      sent: composerBuffer.sent,
-      erasedFrom: composerBuffer.erasedFrom,
-    }),
-    ({ sent, erasedFrom }) => {
+    () => {
+      const text = composer?.textContent ?? "";
+      return {
+        text,
+        sent: Math.min(composerBuffer.sent, text.length),
+        erasedFrom: composerBuffer.erasedFrom,
+      };
+    },
+    ({ text, sent, erasedFrom }) => {
       if (sent === 0 && erasedFrom === null) return;
-      paintComposer();
+      if (!composer) return;
+      const parts: HTMLElement[] = [];
+      const push = (className: string, part: string) => {
+        if (!part) return;
+        const span = document.createElement("span");
+        span.className = className;
+        span.textContent = part;
+        parts.push(span);
+      };
+      // Sent characters are plain foreground and pending ones are muted. The
+      // history bubble gets its contrast the other way round, from a blue base
+      // against text-primary — but --primary equals --foreground, so that pair
+      // would be invisible here.
+      push("text-foreground", text.slice(0, sent));
+      push("text-muted-foreground", text.slice(sent, erasedFrom ?? undefined));
+      if (erasedFrom !== null)
+        push("text-muted-foreground line-through", text.slice(erasedFrom));
+      composer.replaceChildren(...parts);
+      if (document.activeElement !== composer) return;
+      const range = document.createRange();
+      range.selectNodeContents(composer);
+      range.collapse(false);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
     },
   );
 

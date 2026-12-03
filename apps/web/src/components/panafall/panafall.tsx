@@ -8,6 +8,7 @@ import {
   For,
   type JSX,
   Show,
+  untrack,
   type ValidComponent,
 } from "solid-js";
 import { useControls } from "~/context/controls";
@@ -267,17 +268,19 @@ export function Panafall(props: { index: number }) {
   });
 
   const updateScroll = (prevCenter: number, newCenter: number) => {
-    if (dragOffset() === 0) {
+    const oldOffset = dragOffset();
+    if (oldOffset === 0) {
       return;
     }
     const deltaPx = mhzToPx(newCenter - prevCenter);
     let offset =
-      preferences.smoothScroll && drag.down ? dragOffset() + deltaPx : 0;
+      preferences.smoothScroll && drag.down ? oldOffset + deltaPx : 0;
     let originX = drag.down ? drag.originX - deltaPx : 0;
-    if (Math.abs(deltaPx) > (panadapterWrapperSize.width ?? 0)) {
+    const wrapperWidth = panadapterWrapperSize.width ?? 0;
+    if (Math.abs(deltaPx) > wrapperWidth) {
       // this typically happens when changing bands
       offset = 0;
-      originX = (panadapterWrapperSize.width ?? 0) / 2;
+      originX = wrapperWidth / 2;
     }
     setDragOffset(offset);
     drag.originX = originX;
@@ -291,7 +294,7 @@ export function Panafall(props: { index: number }) {
         // bandwidth changed or screen resize
         setDragOffset(0);
       } else if (prev?.center && center && prev.center !== center) {
-        updateScroll(prev.center, center);
+        untrack(() => updateScroll(prev.center, center));
       }
     },
   );

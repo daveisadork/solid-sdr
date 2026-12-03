@@ -30,8 +30,7 @@ import type {
 } from "@repo/flexlib";
 import type { ReactiveMap } from "@solid-primitives/map";
 import type { Accessor } from "solid-js";
-import type { SetStoreFunction } from "solid-js/store";
-import { createContext, useContext } from "~/lib/solid2";
+import { createContext, type StoreSetter, useContext } from "~/lib/solid2";
 
 declare global {
   // Debug handles exposed for use from the browser console
@@ -180,7 +179,7 @@ export const initialState = () =>
 
 export const FlexRadioContext = createContext<{
   state: AppState;
-  setState: SetStoreFunction<AppState>;
+  setState: StoreSetter<AppState>;
   spots: ReactiveMap<string, SpotState>;
   bands: ReactiveMap<string, string>;
   radio: () => Radio | null;

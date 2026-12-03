@@ -52,7 +52,7 @@ const SegmentedControlGroup: Component<ComponentProps<"div">> = (props) => {
   return (
     <div
       role="presentation"
-      class={cn("relative m-0 p-0 w-full", props.class)}
+      class={cn("m-0 p-0 w-full", props.class)}
       {...others}
     />
   );

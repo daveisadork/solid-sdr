@@ -350,8 +350,8 @@ export function AppSettings() {
             }}
           >
             <SegmentedControlLabel>Peak Style</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["none", "points", "line"]}>
                   {(style) => (
@@ -375,8 +375,8 @@ export function AppSettings() {
             }}
           >
             <SegmentedControlLabel>Fill Style</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["none", "solid", "gradient"]}>
                   {(style) => (
@@ -400,8 +400,8 @@ export function AppSettings() {
             }}
           >
             <SegmentedControlLabel>Gradient Style</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["color", "classic"]}>
                   {(style) => (
@@ -425,8 +425,8 @@ export function AppSettings() {
             }}
           >
             <SegmentedControlLabel>Theme</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["system", "light", "dark"]}>
                   {(style) => (

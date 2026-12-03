@@ -123,8 +123,8 @@ function DisplaySettings(props: {
         }}
       >
         <SegmentedControlLabel>Peak Style</SegmentedControlLabel>
+        <SegmentedControlIndicator />
         <SegmentedControlGroup>
-          <SegmentedControlIndicator />
           <SegmentedControlItemsList>
             <For each={["none", "points", "line"]}>
               {(style) => (
@@ -148,8 +148,8 @@ function DisplaySettings(props: {
         }}
       >
         <SegmentedControlLabel>Fill Style</SegmentedControlLabel>
+        <SegmentedControlIndicator />
         <SegmentedControlGroup>
-          <SegmentedControlIndicator />
           <SegmentedControlItemsList>
             <For each={["none", "solid", "gradient"]}>
               {(style) => (
@@ -173,8 +173,8 @@ function DisplaySettings(props: {
         }}
       >
         <SegmentedControlLabel>Gradient Style</SegmentedControlLabel>
+        <SegmentedControlIndicator />
         <SegmentedControlGroup>
-          <SegmentedControlIndicator />
           <SegmentedControlItemsList>
             <For each={["color", "classic"]}>
               {(style) => (

@@ -387,8 +387,8 @@ function NetworkSettings(props: { radio: Radio }) {
             onChange={setRawNetworkMode}
           >
             <SegmentedControlLabel>Network Mode</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["DHCP", "Static"]}>
                   {(mode) => (
@@ -822,8 +822,8 @@ function EditNtpSource(props: { source?: NtpSourceState }) {
             }
           >
             <SegmentedControlLabel>Type</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList class="grid grid-cols-3">
                 <For each={["server", "pool", "peer"]}>
                   {(directive) => (
@@ -1383,8 +1383,8 @@ function RadioSettingsInner(props: { radio: Radio }) {
             }}
           >
             <SegmentedControlLabel>RCA TX Req</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["low", "high"]}>
                   {(polarity) => (
@@ -1408,8 +1408,8 @@ function RadioSettingsInner(props: { radio: Radio }) {
             }}
           >
             <SegmentedControlLabel>Accessory TX Req</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["low", "high"]}>
                   {(polarity) => (
@@ -1456,8 +1456,8 @@ function RadioSettingsInner(props: { radio: Radio }) {
             }}
           >
             <SegmentedControlLabel>Tune Mode</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["single_tone", "two_tone"]}>
                   {(mode) => (
@@ -1545,8 +1545,8 @@ function RadioSettingsInner(props: { radio: Radio }) {
             }}
           >
             <SegmentedControlLabel>Iambic Mode</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["a", "b"]}>
                   {(mode) => (
@@ -1568,8 +1568,8 @@ function RadioSettingsInner(props: { radio: Radio }) {
             }}
           >
             <SegmentedControlLabel>Sideband</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList>
                 <For each={["cwu", "cwl"]}>
                   {(sideband) => (
@@ -1710,8 +1710,8 @@ function RadioSettingsInner(props: { radio: Radio }) {
             }}
           >
             <SegmentedControlLabel>Source</SegmentedControlLabel>
+            <SegmentedControlIndicator />
             <SegmentedControlGroup>
-              <SegmentedControlIndicator />
               <SegmentedControlItemsList class="grid grid-cols-4">
                 <For each={Object.entries(oscillatorSources())}>
                   {([id, label]) => (

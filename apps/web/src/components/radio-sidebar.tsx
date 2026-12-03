@@ -709,8 +709,8 @@ function MicSection() {
             radio()?.setSpeechProcessorLevel(PROCESSOR_LEVELS.indexOf(value));
           }}
         >
+          <SegmentedControlIndicator />
           <SegmentedControlGroup>
-            <SegmentedControlIndicator />
             <SegmentedControlItemsList>
               <For each={PROCESSOR_LEVELS}>
                 {(level) => (

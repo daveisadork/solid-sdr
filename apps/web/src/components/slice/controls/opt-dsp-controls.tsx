@@ -61,8 +61,8 @@ export const OptDspControls = (props: {
               }}
             >
               <SegmentedControlLabel>Tone Mode</SegmentedControlLabel>
+              <SegmentedControlIndicator />
               <SegmentedControlGroup>
-                <SegmentedControlIndicator />
                 <SegmentedControlItemsList>
                   <For
                     each={[
@@ -118,8 +118,8 @@ export const OptDspControls = (props: {
               }}
             >
               <SegmentedControlLabel>Offset Direction</SegmentedControlLabel>
+              <SegmentedControlIndicator />
               <SegmentedControlGroup>
-                <SegmentedControlIndicator />
                 <SegmentedControlItemsList>
                   <For each={["DOWN", "SIMPLEX", "UP"]}>
                     {(value) => (

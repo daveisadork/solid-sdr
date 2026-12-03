@@ -17,14 +17,12 @@ import {
 import { BridgeTransport } from "@repo/flexlib/bridge";
 import { ReactiveMap } from "@solid-primitives/map";
 import {
-  batch,
   createMemo,
   createSignal,
   onCleanup,
   type ParentComponent,
   Show,
 } from "solid-js";
-import { createStore, produce, reconcile } from "solid-js/store";
 import { InfoItem } from "~/components/settings/common";
 import {
   AlertDialog,
@@ -35,7 +33,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Timeline } from "~/components/ui/timeline";
 import { showToast } from "~/components/ui/toast";
-import { createEffect } from "~/lib/solid2";
+import { createEffect, createStore, flush, reconcile } from "~/lib/solid2";
 import { useDebugMode } from "./debug-mode";
 import {
   ConnectionStage,
@@ -48,6 +46,17 @@ import { usePreferences } from "./preferences";
 import { useRtc } from "./rtc";
 
 const WS_STATES = ["Connecting...", "Established", "Closing...", "Closed"];
+
+/** Merges `diff` into `table[key]`, or stores it there if the entry is new. */
+const mergeInto = (
+  table: Record<string, object | undefined>,
+  key: string,
+  diff: object,
+) => {
+  const existing = table[key];
+  if (existing) Object.assign(existing, diff);
+  else table[key] = diff;
+};
 
 export const FlexRadioProvider: ParentComponent = (props) => {
   const [state, setState] = createStore(initialState());
@@ -73,8 +82,10 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     if (resetState) {
       setState(reconcile(initialState()));
       spots.clear();
+      flush();
     }
     setActiveRadio(null);
+    flush();
     currentRadio
       ?.disconnect()
       .then(() => console.log("disconnected"))
@@ -93,18 +104,14 @@ export const FlexRadioProvider: ParentComponent = (props) => {
 
   const updateDiscoveryRadio = (descriptor?: FlexRadioDescriptor) => {
     if (!descriptor) return;
-    if (state.discoveredRadios[descriptor.host]) {
+    setState(({ discoveredRadios }) => {
+      const existing = discoveredRadios[descriptor.host];
       // Each discovery packet is a complete snapshot: reconcile so fields the
       // radio stopped reporting (e.g. guiClients after the last client
       // disconnects) are removed instead of merged over.
-      setState(
-        "discoveredRadios",
-        descriptor.host,
-        reconcile({ ...descriptor }),
-      );
-    } else {
-      setState("discoveredRadios", descriptor.host, { ...descriptor });
-    }
+      if (existing) reconcile({ ...descriptor })(existing);
+      else discoveredRadios[descriptor.host] = { ...descriptor };
+    });
   };
 
   createEffect(flexClient, (client) => {
@@ -118,12 +125,9 @@ export const FlexRadioProvider: ParentComponent = (props) => {
         updateDiscoveryRadio(radio.descriptor),
       ),
       client.on("radioLost", (radio) =>
-        setState(
-          "discoveredRadios",
-          produce((radios) => {
-            delete radios[radio.endpoint.host];
-          }),
-        ),
+        setState(({ discoveredRadios }) => {
+          delete discoveredRadios[radio.endpoint.host];
+        }),
       ),
     ];
 
@@ -150,18 +154,22 @@ export const FlexRadioProvider: ParentComponent = (props) => {
   const handleSpotChange = (change: SpotStateChange) => {
     if (change.removed) {
       const callsign = state.status.spot[change.id].callsign;
-      setState(
-        "status",
-        "spot",
-        produce((items) => {
-          delete items[change.id];
-        }),
-      );
+      setState(({ status }) => {
+        delete status.spot[change.id];
+      });
       if (spots.get(callsign)?.id === change.id) {
         spots.delete(callsign);
       }
     } else {
-      setState("status", change.entity, change.id, change.diff);
+      // TODO(solid 2): this reads the spot back right after writing it. In 2.0
+      // writes apply on a microtask, so a new spot isn't in `state` yet and
+      // `.callsign` throws. Fix: take the callsign from the draft inside the
+      // setter, and make `spots` map callsign -> spot id (its one consumer,
+      // calculateLayout in spots.tsx, looks the spot up by id). Needs testing
+      // on a machine that receives spots.
+      setState(({ status }) => {
+        mergeInto(status.spot, change.id, change.diff);
+      });
       const callsign = state.status.spot[change.id].callsign;
       if (spots.get(callsign)?.id !== change.id) {
         spots.set(callsign, state.status.spot[change.id]);
@@ -170,21 +178,17 @@ export const FlexRadioProvider: ParentComponent = (props) => {
   };
 
   const handleDisplayMarkerChange = (change: DisplayMarkerStateChange) => {
-    if (change.removed) {
-      setState(
-        "status",
-        change.entity,
-        change.group,
-        produce((items) => {
-          delete items[change.id];
-        }),
-      );
-    } else {
-      batch(() => {
-        setState("status", change.entity, change.group, {});
-        setState("status", change.entity, change.group, change.id, change.diff);
-      });
-    }
+    setState(({ status }) => {
+      const groups = status.displayMarker;
+      if (change.removed) {
+        delete groups[change.group]?.[change.id];
+        return;
+      }
+      if (!groups[change.group]) groups[change.group] = {};
+      // Re-read rather than keep the {} above: that's the plain object, and
+      // writes to it would skip the store's change tracking.
+      mergeInto(groups[change.group], change.id, change.diff);
+    });
   };
 
   const handleStateChange = (change: RadioStateChange) => {
@@ -203,23 +207,25 @@ export const FlexRadioProvider: ParentComponent = (props) => {
         case "filterPreset":
         case "radio":
           // singleton entities are never removed
-          if (!change.removed) setState("status", change.entity, change.diff);
+          if (!change.removed)
+            setState(({ status }) => {
+              mergeInto(
+                status as unknown as Record<string, object | undefined>,
+                change.entity,
+                change.diff,
+              );
+            });
           break;
         case "unknown":
           console.warn("Unknown state change", change);
           break;
         default:
-          if (change.removed) {
-            setState(
-              "status",
-              change.entity,
-              produce((items) => {
-                delete items[change.id];
-              }),
-            );
-          } else {
-            setState("status", change.entity, change.id, change.diff);
-          }
+          setState(({ status }) => {
+            const table: Record<string, object | undefined> =
+              status[change.entity];
+            if (change.removed) delete table[change.id];
+            else mergeInto(table, change.id, change.diff);
+          });
           break;
       }
     } catch (err) {
@@ -355,10 +361,12 @@ export const FlexRadioProvider: ParentComponent = (props) => {
 
   const connect = async (addr: { host: string; port: number }) => {
     console.log("Connecting to", addr);
-    setState("connectModal", {
-      status: ConnectionState.connecting,
-      selectedRadio: addr.host,
-      stage: ConnectionStage.TCP,
+    setState((draft) => {
+      Object.assign(draft.connectModal, {
+        status: ConnectionState.connecting,
+        selectedRadio: addr.host,
+        stage: ConnectionStage.TCP,
+      });
     });
     const client = flexClient();
     if (!client) return;
@@ -368,10 +376,12 @@ export const FlexRadioProvider: ParentComponent = (props) => {
         description: "Selected radio is unavailable",
         variant: "error",
       });
-      setState("connectModal", {
-        status: ConnectionState.disconnected,
-        selectedRadio: null,
-        stage: ConnectionStage.TCP,
+      setState((draft) => {
+        Object.assign(draft.connectModal, {
+          status: ConnectionState.disconnected,
+          selectedRadio: null,
+          stage: ConnectionStage.TCP,
+        });
       });
       return;
     }
@@ -380,10 +390,12 @@ export const FlexRadioProvider: ParentComponent = (props) => {
         description: "Selected radio handle is unavailable",
         variant: "error",
       });
-      setState("connectModal", {
-        status: ConnectionState.disconnected,
-        selectedRadio: null,
-        stage: ConnectionStage.TCP,
+      setState((draft) => {
+        Object.assign(draft.connectModal, {
+          status: ConnectionState.disconnected,
+          selectedRadio: null,
+          stage: ConnectionStage.TCP,
+        });
       });
       return;
     }
@@ -391,18 +403,24 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     const handleProgress = (progress: ConnectionProgressDetail) => {
       switch (progress.stage) {
         case "tcp":
-          setState("connectModal", "stage", ConnectionStage.TCP);
+          setState((draft) => {
+            draft.connectModal.stage = ConnectionStage.TCP;
+          });
           break;
         case "sync":
-          setState("connectModal", "stage", ConnectionStage.Data);
+          setState((draft) => {
+            draft.connectModal.stage = ConnectionStage.Data;
+          });
           break;
         case "udp":
-          setState("connectModal", "stage", ConnectionStage.UDP);
+          setState((draft) => {
+            draft.connectModal.stage = ConnectionStage.UDP;
+          });
           break;
         case "ready":
-          setState("connectModal", {
-            stage: ConnectionStage.Done,
-            status: ConnectionState.connected,
+          setState((draft) => {
+            draft.connectModal.stage = ConnectionStage.Done;
+            draft.connectModal.status = ConnectionState.connected;
           });
           break;
       }
@@ -426,10 +444,13 @@ export const FlexRadioProvider: ParentComponent = (props) => {
         description: "Failed to connect to radio",
         variant: "error",
       });
-      setState("connectModal", "status", ConnectionState.disconnected);
-      setState("connectModal", "selectedRadio", null);
-      setState("connectModal", "stage", ConnectionStage.TCP);
-      setState({ clientHandle: null, clientHandleInt: null });
+      setState((draft) => {
+        draft.connectModal.status = ConnectionState.disconnected;
+        draft.connectModal.selectedRadio = null;
+        draft.connectModal.stage = ConnectionStage.TCP;
+        draft.clientHandle = null;
+        draft.clientHandleInt = null;
+      });
       cleanupRadioSubscriptions();
       if (activeRadio() === radio) {
         setActiveRadio(null);
@@ -441,11 +462,11 @@ export const FlexRadioProvider: ParentComponent = (props) => {
       }
       return;
     }
-    setState({
-      clientHandle: radio.clientHandle,
-      clientHandleInt: radio.clientHandle
+    setState((draft) => {
+      draft.clientHandle = radio.clientHandle;
+      draft.clientHandleInt = radio.clientHandle
         ? parseInt(radio.clientHandle, 16)
-        : null,
+        : null;
     });
     // Tearing down a connection clears radio.clientId. Persisting that null
     // would make the next connect send a bare "client gui", and the radio

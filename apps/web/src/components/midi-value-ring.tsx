@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, Show } from "solid-js";
+import { createSignal, onCleanup, Show, untrack } from "solid-js";
 import type { ParsedMidiMessage } from "~/lib/midi";
 import { createEffect } from "~/lib/solid2";
 
@@ -40,7 +40,7 @@ export function MidiValueRing(props: {
   message: ParsedMidiMessage;
   forceNote?: boolean;
 }) {
-  const [latchedOn, setLatchedOn] = createSignal(isNoteOn(props.message));
+  const [latchedOn, setLatchedOn] = createSignal(false);
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const isNoteMessage = (message: ParsedMidiMessage) => {

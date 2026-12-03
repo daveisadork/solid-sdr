@@ -41,6 +41,10 @@ export function Panadapter(props: {
   const { preferences } = usePreferences();
 
   const [canvasRef, setCanvasRef] = createSignal<HTMLCanvasElement>();
+  // TODO(solid 2): LinearScale reports its ticks up through an effect
+  // (onTicksChange), so the grid is always a flush behind the scale
+  // (EFFECT_RELAY_TEAR). Compute the ticks here in a memo instead, as
+  // frequencyTicks does, and pass them to both the grid and the scale.
   const [levelTicks, setLevelTicks] = createSignal<LinearScaleTick[]>([]);
   const [worker, setWorker] = createSignal<Worker>();
 

@@ -47,23 +47,39 @@ import { useRtc } from "./rtc";
 
 const WS_STATES = ["Connecting...", "Established", "Closing...", "Closed"];
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Makes `current` match `next` field by field, keeping `current` itself.
+ *  Writes of an unchanged value don't notify, so assigning everything is fine. */
+const syncObject = (current: Record<string, unknown>, next: object) => {
+  Object.assign(current, next);
+  for (const field of Object.keys(current))
+    if (!(field in next)) delete current[field];
+};
+
+// TODO: investigate turning the remaining arrays of objects in radio state
+// (filterPreset.ssb/cw/am/digital/rtty, radio.logModules, dvk.recordings) into
+// records keyed by id, as was done for the other entities. They were left as
+// arrays because they're nested inside another entity, where records are
+// awkward.
 /** Makes `current` match `next` position by position, keeping `current`
- *  itself. Only changed slots are written; extra trailing items are removed. */
+ *  itself. Object items are synced field by field (every array of objects in
+ *  radio state is positional), other items are written only if they changed,
+ *  and extra trailing items are removed. */
 const syncArray = (current: unknown[], next: readonly unknown[]) => {
   next.forEach((value, i) => {
-    if (current[i] !== value) current[i] = value;
+    const item = current[i];
+    if (isPlainObject(item) && isPlainObject(value)) syncObject(item, value);
+    else if (item !== value) current[i] = value;
   });
   if (current.length > next.length) current.splice(next.length);
 };
 
-const isPrimitiveArray = (value: unknown): value is readonly unknown[] =>
-  Array.isArray(value) &&
-  value.every((item) => item === null || typeof item !== "object");
-
 /** Merges `diff` into `table[key]`, or stores it there if the entry is new.
  *  The radio resends lists like the profile names whenever they might have
- *  changed, so arrays of plain values are synced in place rather than
- *  replaced: an identical resend then writes nothing. */
+ *  changed, so arrays are synced in place rather than replaced: an identical
+ *  resend then writes nothing. */
 const mergeInto = (
   table: Record<string, object | undefined>,
   key: string,
@@ -76,7 +92,7 @@ const mergeInto = (
   }
   for (const [field, value] of Object.entries(diff)) {
     const current = existing[field];
-    if (Array.isArray(current) && isPrimitiveArray(value))
+    if (Array.isArray(current) && Array.isArray(value))
       syncArray(current, value);
     else existing[field] = value;
   }

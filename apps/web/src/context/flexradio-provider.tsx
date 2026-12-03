@@ -47,15 +47,39 @@ import { useRtc } from "./rtc";
 
 const WS_STATES = ["Connecting...", "Established", "Closing...", "Closed"];
 
-/** Merges `diff` into `table[key]`, or stores it there if the entry is new. */
+/** Makes `current` match `next` position by position, keeping `current`
+ *  itself. Only changed slots are written; extra trailing items are removed. */
+const syncArray = (current: unknown[], next: readonly unknown[]) => {
+  next.forEach((value, i) => {
+    if (current[i] !== value) current[i] = value;
+  });
+  if (current.length > next.length) current.splice(next.length);
+};
+
+const isPrimitiveArray = (value: unknown): value is readonly unknown[] =>
+  Array.isArray(value) &&
+  value.every((item) => item === null || typeof item !== "object");
+
+/** Merges `diff` into `table[key]`, or stores it there if the entry is new.
+ *  The radio resends lists like the profile names whenever they might have
+ *  changed, so arrays of plain values are synced in place rather than
+ *  replaced: an identical resend then writes nothing. */
 const mergeInto = (
   table: Record<string, object | undefined>,
   key: string,
   diff: object,
 ) => {
-  const existing = table[key];
-  if (existing) Object.assign(existing, diff);
-  else table[key] = diff;
+  const existing = table[key] as Record<string, unknown> | undefined;
+  if (!existing) {
+    table[key] = diff;
+    return;
+  }
+  for (const [field, value] of Object.entries(diff)) {
+    const current = existing[field];
+    if (Array.isArray(current) && isPrimitiveArray(value))
+      syncArray(current, value);
+    else existing[field] = value;
+  }
 };
 
 export const FlexRadioProvider: ParentComponent = (props) => {

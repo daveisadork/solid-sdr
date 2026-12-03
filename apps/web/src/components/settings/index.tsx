@@ -4,13 +4,14 @@ import {
   createEffect,
   createMemo,
   Errored,
-  lazy,
   Loading,
+  lazy,
   Show,
 } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { APP_VERSION } from "~/lib/version";
 import AreaChartIcon from "~icons/material-symbols/area-chart";
+import BookmarksIcon from "~icons/material-symbols/bookmarks";
 import CableIcon from "~icons/material-symbols/cable";
 import NetworkCheckIcon from "~icons/material-symbols/network-check";
 import PianoIcon from "~icons/material-symbols/piano";
@@ -43,8 +44,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { ProfileSettings } from "./profile-settings";
 
-// Lazy tabs keep settings-only code (and deps like @tanstack/table-core and
-// fflate) out of the entry chunk. ProfileSettings stays static because
+// Lazy tabs keep settings-only code (and deps like fflate) out of the entry
+// chunk. ProfileSettings stays static because
 // CreateProfileDialog already pins its module into the entry chunk.
 const tabs = {
   app: lazy(() =>
@@ -53,9 +54,9 @@ const tabs = {
   radio: lazy(() =>
     import("./radio-settings").then((m) => ({ default: m.RadioSettings })),
   ),
-  // memory: lazy(() =>
-  //   import("./memory-settings").then((m) => ({ default: m.MemorySettings })),
-  // ),
+  memory: lazy(() =>
+    import("./memory-settings").then((m) => ({ default: m.MemorySettings })),
+  ),
   spots: lazy(() =>
     import("./spots-settings").then((m) => ({ default: m.SpotsSettings })),
   ),
@@ -305,15 +306,15 @@ export function Settings() {
             </DropdownMenuIcon>
             Radio Setup
           </DropdownMenuItem>
-          {/* <DropdownMenuItem */}
-          {/*   disabled={disconnected()} */}
-          {/*   onSelect={() => setActiveTab("memory")} */}
-          {/* > */}
-          {/*   <DropdownMenuIcon> */}
-          {/*     <BookmarksIcon /> */}
-          {/*   </DropdownMenuIcon> */}
-          {/*   Memory */}
-          {/* </DropdownMenuItem> */}
+          <DropdownMenuItem
+            disabled={disconnected()}
+            onSelect={() => setActiveTab("memory")}
+          >
+            <DropdownMenuIcon>
+              <BookmarksIcon />
+            </DropdownMenuIcon>
+            Memory
+          </DropdownMenuItem>
           <DropdownMenuItem
             disabled={disconnected()}
             onSelect={() => setActiveTab("spots")}

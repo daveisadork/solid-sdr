@@ -1,6 +1,6 @@
-import { createDraggable } from "@neodrag/solid";
-import { createSignal, For, onSettled } from "solid-js";
+import { createPointerListeners } from "@solid-primitives/pointer";
 import { Portal } from "@solidjs/web";
+import { createSignal, createStore, For, onSettled } from "solid-js";
 import { Card, CardContent } from "~/components/ui/card";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
@@ -24,8 +24,32 @@ export function FPSCounter() {
   const [running, setRunning] = createSignal(true);
   const { runtime, setRuntime } = useRuntime();
   const { setPreferences } = usePreferences();
-  // biome-ignore lint/correctness/noUnusedVariables: Solid.js directive, referenced via use:draggable in JSX
-  const { draggable } = createDraggable();
+  const [dragState, setDragState] = createStore({
+    xPos: 0,
+    yPos: 0,
+    isDragging: false,
+  });
+
+  createPointerListeners({
+    onMove(event) {
+      if (!dragState.isDragging) return;
+      setDragState((state) => {
+        state.xPos += event.movementX;
+        state.yPos += event.movementY;
+      });
+    },
+    onUp() {
+      setDragState((draft) => {
+        draft.isDragging = false;
+      });
+    },
+    onLeave() {
+      setDragState((draft) => {
+        draft.isDragging = false;
+      });
+    },
+  });
+
   let lastTime = performance.now();
   const frameTimes: number[] = [];
 
@@ -53,10 +77,23 @@ export function FPSCounter() {
   return (
     <Portal>
       <ContextMenu>
-        <div use:draggable={{ handle: ".handle" }} class="absolute z-50">
+        <div
+          class="absolute z-50 translate-y-(--y-pos) translate-x-(--x-pos)"
+          style={{
+            "--x-pos": `${dragState.xPos}px`,
+            "--y-pos": `${dragState.yPos}px`,
+          }}
+        >
           <ContextMenuTrigger>
-            <Card class="fancy-bg-card! handle cursor-move">
-              <CardContent class="py-2 px-4 select-none">
+            <Card
+              class="fancy-bg-card! handle cursor-move"
+              onPointerDown={() =>
+                setDragState((draft) => {
+                  draft.isDragging = true;
+                })
+              }
+            >
+              <CardContent class="py-2 px-4 select-none pointer-events-none">
                 <For each={Object.keys(runtime.fps)}>
                   {(key, i) => (
                     <div

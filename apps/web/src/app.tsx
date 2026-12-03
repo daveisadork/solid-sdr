@@ -23,7 +23,7 @@ import { createEffect, Loading, onSettled, Show } from "solid-js";
 import BaselineViewSidebar from "~icons/ic/baseline-view-sidebar";
 import MaterialSymbolsOpenInNew from "~icons/material-symbols/open-in-new";
 import { DebugBanner } from "./components/debug-mode/banner";
-// import { FPSCounter } from "./components/fps";
+import { FPSCounter } from "./components/fps";
 import { Panafalls } from "./components/panafall/panafalls";
 import { RadioSidebar } from "./components/radio-sidebar";
 import { ReleaseNotification } from "./components/release-notification";
@@ -85,9 +85,9 @@ function AppInner() {
             </SidebarProvider>
             <StatusBar />
           </SidebarProvider>
-          {/* <Show when={preferences.showFps}> */}
-          {/*   <FPSCounter /> */}
-          {/* </Show> */}
+          <Show when={preferences.showFps}>
+            <FPSCounter />
+          </Show>
         </div>
       </PanafallLayoutProvider>
     </ChromeInsetsProvider>

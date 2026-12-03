@@ -5,9 +5,8 @@ import {
   createMemo,
   createSignal,
   For,
-  Show,
   omit,
-  untrack,
+  Show,
 } from "solid-js";
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
@@ -69,7 +68,6 @@ export const LevelMeter = <T extends ValidComponent = "div">(
     "labelStyle",
   );
   const { preferences, setPreferences } = usePreferences();
-  const [peakValue, setPeakValue] = createSignal(-133);
 
   const [value, setValue] = createSignal(0);
   const { radio } = useFlexRadio();
@@ -138,12 +136,14 @@ export const LevelMeter = <T extends ValidComponent = "div">(
     },
   );
 
-  // Peak hold: a lower reading only replaces the peak once it is 1 s old.
+  // Peak hold: follows the value up immediately, and holds for a second
+  // before following it back down.
   let peakExpires = 0;
-  createEffect(value, (v) => {
-    if (v < untrack(peakValue) && Date.now() < peakExpires) return;
-    setPeakValue(v);
+  const peakValue = createMemo<number>((prev) => {
+    const v = value();
+    if (prev !== undefined && v < prev && Date.now() < peakExpires) return prev;
     peakExpires = Date.now() + 1000;
+    return v;
   });
 
   return (

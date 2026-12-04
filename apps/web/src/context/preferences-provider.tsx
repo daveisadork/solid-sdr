@@ -3,7 +3,6 @@ import { createResource, type ParentComponent, Show } from "solid-js";
 import {
   createStore,
   produce,
-  reconcile,
   type SetStoreFunction,
   type Store,
 } from "solid-js/store";
@@ -318,7 +317,7 @@ const getDefaults = (): Preferences => ({
   },
 });
 
-const deepMerge = <T extends object>(target: T, source: Partial<T>): T => {
+const deepMerge = <T extends object>(source: Partial<T>, target: T): T => {
   const targetRecord = target as Record<string, unknown>;
   for (const [key, value] of Object.entries(source)) {
     const targetValue = targetRecord[key];
@@ -329,61 +328,68 @@ const deepMerge = <T extends object>(target: T, source: Partial<T>): T => {
     }
     targetRecord[key] =
       typeof value === "object" && value !== null
-        ? deepMerge(targetValue as object, value as object)
+        ? deepMerge(value as object, targetValue as object)
         : value;
   }
   return target;
 };
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+// Returns only what differs from the defaults (undefined if nothing does), so
+// users who never changed a pref pick up new defaults. Arrays are compared
+// whole.
+const diffFromDefaults = (value: unknown, defaults: unknown): unknown => {
+  if (isPlainObject(value) && isPlainObject(defaults)) {
+    const diff: Record<string, unknown> = {};
+    for (const [key, v] of Object.entries(value)) {
+      const d = diffFromDefaults(v, defaults[key]);
+      if (d !== undefined) diff[key] = d;
+    }
+    return Object.keys(diff).length > 0 ? diff : undefined;
+  }
+  return JSON.stringify(value) === JSON.stringify(defaults) ? undefined : value;
+};
+
 export const PreferencesProviderInner: ParentComponent<{
   getDefaults: () => Preferences;
 }> = (props) => {
-  let rawPersisted: Record<string, unknown> = {};
-  try {
-    rawPersisted =
-      JSON.parse(localStorage.getItem("preferences") ?? "{}") ?? {};
-  } catch {
-    // corrupt payload; fall back to defaults
-  }
-
   // makePersisted (storage 4.x) drives the 1.x setter itself, so the store
   // stays on the 1.x API underneath and the app gets a 2.0-style draft setter.
   const [store, setStore] = createStore(props.getDefaults());
+  // getDefaults builds a fresh object, so this copy is never written to.
+  const defaults = props.getDefaults();
   const [preferences, setPersisted] = makePersisted<
     Preferences,
     [Store<Preferences>, SetStoreFunction<Preferences>]
-  >([store, setStore], { name: "preferences" });
+  >([store, setStore], {
+    name: "preferences",
+    serialize: (prefs) =>
+      JSON.stringify(diffFromDefaults(prefs, defaults) ?? {}),
+    // populate any missing defaults, and clean up any deprecated/removed prefs
+    deserialize: (data) => deepMerge(JSON.parse(data), props.getDefaults()),
+  });
   const setPreferences: StoreSetter<Preferences> = (fn) =>
     setPersisted(produce(fn));
-
-  // populate any missing defaults, and clean up any deprecated/removed prefs
-  setPersisted(
-    reconcile(
-      deepMerge(props.getDefaults(), rawPersisted as Partial<Preferences>),
-    ),
-  );
 
   createEffect(
     () => preferences.enableTransparencyEffects,
     (enableTransparencyEffects) => {
-      if (!enableTransparencyEffects) {
-        document.documentElement.classList.add("disable-transparency-effects");
-      } else {
-        document.documentElement.classList.remove(
-          "disable-transparency-effects",
-        );
-      }
+      document.documentElement.classList.toggle(
+        "disable-transparency-effects",
+        !enableTransparencyEffects,
+      );
     },
   );
 
   createEffect(
     () => preferences.enableBlurEffects,
     (enableBlurEffects) => {
-      if (!enableBlurEffects) {
-        document.documentElement.classList.add("disable-blur-effects");
-      } else {
-        document.documentElement.classList.remove("disable-blur-effects");
-      }
+      document.documentElement.classList.toggle(
+        "disable-blur-effects",
+        !enableBlurEffects,
+      );
     },
   );
 
@@ -396,11 +402,11 @@ export const PreferencesProviderInner: ParentComponent<{
 
 export const PreferencesProvider: ParentComponent = (props) => {
   const [serverDefaults] = createResource<Partial<Preferences>>(async () => {
+    const defaults = getDefaults();
     try {
       const response = await fetch("/defaults.json");
       if (!response.ok) throw new Error(response.statusText);
       const serverDefaults = await response.json();
-      const defaults = getDefaults();
       for (const key in serverDefaults) {
         if (!(key in defaults)) {
           console.warn("Unknown key in serverDefaults:", key);
@@ -411,7 +417,7 @@ export const PreferencesProvider: ParentComponent = (props) => {
           "serverDefaults contains guiClientId, which is not recommended!",
         );
       }
-      return serverDefaults;
+      return deepMerge(serverDefaults, defaults);
     } catch (err) {
       console.error(err);
       showToast({
@@ -419,7 +425,7 @@ export const PreferencesProvider: ParentComponent = (props) => {
         title: "Failed to load server defaults",
         description: String(err),
       });
-      return {};
+      return defaults;
     }
   });
 
@@ -434,7 +440,7 @@ export const PreferencesProvider: ParentComponent = (props) => {
     >
       {(serverDefaults) => (
         <PreferencesProviderInner
-          getDefaults={() => deepMerge(getDefaults(), serverDefaults())}
+          getDefaults={() => deepMerge(serverDefaults(), getDefaults())}
         >
           {props.children}
         </PreferencesProviderInner>

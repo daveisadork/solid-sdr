@@ -22,6 +22,7 @@ export type { NetworkQuality };
 export const RuntimeContext = createContext<{
   runtime: RuntimeState;
   setRuntime: StoreSetter<RuntimeState>;
+  historyBuffers: Map<string, OffscreenCanvas>;
 }>();
 
 export function useRuntime() {

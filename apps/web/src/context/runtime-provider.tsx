@@ -30,6 +30,8 @@ export const RuntimeProvider: ParentComponent = (props) => {
     tuningPanelOpen: false,
   });
 
+  const historyBuffers = new Map<string, OffscreenCanvas>();
+
   const visible = createPageVisibility();
   const [wakeLock, setWakeLock] = createSignal<WakeLockSentinel>();
   const networkTelemetry = new NetworkTelemetryAggregator();
@@ -45,6 +47,15 @@ export const RuntimeProvider: ParentComponent = (props) => {
     networkTelemetry.reset();
     syncNetwork();
   };
+
+  createEffect(
+    () => Object.keys(state.status.waterfall),
+    (waterfallIds) => {
+      for (const id of historyBuffers.keys()) {
+        if (!waterfallIds.includes(id)) historyBuffers.delete(id);
+      }
+    },
+  );
 
   createEffect(
     () => ({
@@ -194,7 +205,7 @@ export const RuntimeProvider: ParentComponent = (props) => {
   });
 
   return (
-    <RuntimeContext value={{ runtime, setRuntime }}>
+    <RuntimeContext value={{ runtime, setRuntime, historyBuffers }}>
       {props.children}
     </RuntimeContext>
   );

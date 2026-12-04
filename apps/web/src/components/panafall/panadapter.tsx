@@ -10,7 +10,7 @@ import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
 import { deviceScale, pixelDensity } from "~/lib/device-scale";
-import { createEffect, snapshot } from "~/lib/solid2";
+import { createEffect, onSettled, snapshot } from "~/lib/solid2";
 import type { LinearScaleTick } from "../linear-scale";
 import { LinearScale } from "../linear-scale";
 import { DetachedSlices, Slice } from "../slice";
@@ -128,6 +128,11 @@ export function Panadapter(props: {
       width: Math.round((width * density) / scale) || props.pan.width,
       height: Math.round((height * density) / scale) || props.pan.height,
     };
+  });
+
+  onSettled(() => {
+    // set initial size without waiting for debounce
+    props.controller.setSize(targetPanSize());
   });
 
   createEffect(

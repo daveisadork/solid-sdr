@@ -1,6 +1,6 @@
 import type { VitaWaterfallPacket, WaterfallController } from "@repo/flexlib";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { batch, createMemo, Show } from "solid-js";
+import { batch, createMemo, Show, untrack } from "solid-js";
 import useFlexRadio, {
   type PanadapterState,
   type WaterfallState,
@@ -11,24 +11,14 @@ import { useRuntime } from "~/context/runtime";
 import { createEffect, createSignal } from "~/lib/solid2";
 import { LinearScale } from "../linear-scale";
 
-/**
- * Waterfall history buffers, keyed by waterfall stream id. Module-scoped so
- * history survives component remounts — adding or removing a panafall
- * reshapes the layout tree and remounts every cell, which must not wipe the
- * surviving panafalls' waterfalls. Entries for closed streams are pruned on
- * the next mount.
- */
-const historyBuffers = new Map<string, OffscreenCanvas>();
-
 export function Waterfall(props: {
   waterfall: WaterfallState;
   pan: PanadapterState;
   controller: WaterfallController;
 }) {
-  const { setRuntime } = useRuntime();
+  const { setRuntime, historyBuffers } = useRuntime();
   const { preferences } = usePreferences();
   const { mhzToAnchorPx } = usePanafall();
-  const { state } = useFlexRadio();
 
   // This stream's history buffer, reclaimed after a cell remount. Follows the
   // stream id, so a different stream gets its own buffer (and history).
@@ -42,22 +32,15 @@ export function Waterfall(props: {
     return buffer;
   });
 
-  // Drop history buffers whose streams have closed.
-  createEffect(
-    () => Object.keys(state.status.waterfall),
-    (ids) => {
-      for (const id of historyBuffers.keys())
-        if (!ids.includes(id)) historyBuffers.delete(id);
-    },
-  );
-
   const [canvasWidth, setCanvasWidth] = createSignal(() =>
     Math.max(1, historyBuffer().width),
   );
   const [binBandwidth, setBinBandwidth] = createSignal(1);
   const [canvasRef, setCanvasRef] = createSignal<HTMLCanvasElement>();
   const [wrapper, setWrapper] = createSignal<HTMLDivElement>();
-  const [lastCalculatedCenter, setLastCalculatedCenter] = createSignal(0);
+  const [lastCalculatedCenter, setLastCalculatedCenter] = createSignal(
+    untrack(() => props.pan.centerFrequencyMHz * 1_000_000),
+  );
   const [lastBandwidth, setLastBandwidth] = createSignal(0);
   const [autoBlackLevel, setAutoBlackLevel] = createSignal(0);
   const [black, setBlack] = createSignal("#000000");

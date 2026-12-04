@@ -1,6 +1,6 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as ResizablePrimitive from "@kobalte/core/resizable";
-import type { ComponentProps } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import { omit, Show } from "solid-js";
 
 import { cn } from "~/lib/utils";
@@ -12,17 +12,35 @@ type ResizableProps = Omit<
   class?: string;
 };
 
-const Resizable = (props: ResizableProps) => (
-  <ResizablePrimitive.Root
-    {...props}
-    class={cn(
-      "flex size-full data-[orientation=vertical]:flex-col",
-      props.class,
-    )}
-  />
-);
+// Kobalte's Root and Panel read `children` twice (a typeof check, then the
+// render), which creates our children twice; the first copy is never mounted
+// or disposed. Passing a function child makes both reads return the same
+// function, so our children are created once.
+const Resizable = (props: ResizableProps) => {
+  const rest = omit(props, "class", "children");
+  return (
+    <ResizablePrimitive.Root
+      {...rest}
+      class={cn(
+        "flex size-full data-[orientation=vertical]:flex-col",
+        props.class,
+      )}
+    >
+      {() => props.children as JSX.Element}
+    </ResizablePrimitive.Root>
+  );
+};
 
-const ResizablePanel = ResizablePrimitive.Panel;
+const ResizablePanel = (
+  props: ComponentProps<typeof ResizablePrimitive.Panel>,
+) => {
+  const rest = omit(props, "children");
+  return (
+    <ResizablePrimitive.Panel {...rest}>
+      {() => props.children as JSX.Element}
+    </ResizablePrimitive.Panel>
+  );
+};
 
 type ResizableHandleProps = Omit<
   ComponentProps<typeof ResizablePrimitive.Handle>,

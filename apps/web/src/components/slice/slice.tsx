@@ -2,16 +2,16 @@ import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { SliceController } from "@repo/flexlib";
 import { createPointerListeners } from "@solid-primitives/pointer";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { Portal } from "@solidjs/web";
 import type { ComponentProps, JSX } from "@solidjs/web";
+import { Portal } from "@solidjs/web";
 import type { Accessor, Component } from "solid-js";
 import {
   createEffect,
   createMemo,
   createSignal,
   createStore,
-  Show,
   omit,
+  Show,
 } from "solid-js";
 import { FrequencyInput } from "~/components/frequency-input";
 import { LevelMeter } from "~/components/level-meter";
@@ -136,17 +136,6 @@ export function Slice(props: {
     }
   });
 
-  // Effect-mirrored so flagSide never pairs a new center frequency with the
-  // not-yet-rebased dragOffset (rebasing happens in a Panafall effect) —
-  // that transient would latch a spurious side flip.
-  const [anchorX, setAnchorX] = createSignal(visualAnchorX(props.slice));
-  createEffect(
-    () => visualAnchorX(props.slice),
-    (x) => {
-      setAnchorX(x);
-    },
-  );
-
   // Hysteresis reducer: keeps the current side until the flag would poke past
   // a visible edge, then flips to whichever side has more room.
   const flagSide = createMemo<"left" | "right">((side = "left") => {
@@ -162,7 +151,7 @@ export function Slice(props: {
     const width = panadapterWrapperSize.width ?? 0;
     if (!width) return side;
     const insets = settledInsets();
-    const x = anchorX();
+    const x = visualAnchorX(props.slice);
     const flagWidth = flagSize.width ?? 0;
     const visRight = width - insets.right;
     const flagLeft = side === "left" ? x - flagWidth : x;

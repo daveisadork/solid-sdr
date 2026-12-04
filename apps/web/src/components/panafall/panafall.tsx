@@ -3,7 +3,7 @@ import { createPointerListeners } from "@solid-primitives/pointer";
 import { createWindowSize } from "@solid-primitives/resize-observer";
 import { debounce } from "@solid-primitives/scheduled";
 import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
-import { createEffect, createSignal, For, omit, Show, untrack } from "solid-js";
+import { createEffect, createSignal, For, omit, Show } from "solid-js";
 import { useControls } from "~/context/controls";
 import useFlexRadio from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
@@ -132,7 +132,7 @@ export function Panafall(props: { index: number }) {
     setPanafallPortalRef,
     panafallPortalRef,
     dragOffset,
-    setDragOffset,
+    setDragCenter,
   } = usePanafall();
 
   /** Cell-local mouse x, converted once per position change. */
@@ -149,7 +149,7 @@ export function Panafall(props: { index: number }) {
       drag.originX = 0;
       drag.originFreq = 0;
       setDragging(false);
-      setDragOffset(0);
+      setDragCenter(undefined);
     },
     { defer: true },
   );
@@ -157,7 +157,11 @@ export function Panafall(props: { index: number }) {
   const _setPanCenter = (newCenter: number) => {
     newCenter = parseFloat(newCenter.toFixed(6));
     if (newCenter === panadapter()?.centerFrequencyMHz) {
-      if (!drag.down) drag.originX = 0;
+      // No center update is coming to end the drag offset, so end it here.
+      if (!drag.down) {
+        drag.originX = 0;
+        setDragCenter(undefined);
+      }
       return;
     }
     panadapterController()?.setCenterFrequency(newCenter);
@@ -234,6 +238,7 @@ export function Panafall(props: { index: number }) {
     }
     const newOffset = clientXToCellX(event.x) - drag.originX;
     const freq = drag.originFreq - pxToMHz(newOffset);
+    setDragCenter(freq);
     setPanCenter(freq);
   };
 
@@ -244,6 +249,7 @@ export function Panafall(props: { index: number }) {
 
       drag.down = true;
       drag.downX = clientXToCellX(x);
+      drag.originX = 0;
       drag.originFreq = panadapter()?.centerFrequencyMHz ?? 0;
     },
     onMove(event) {
@@ -255,7 +261,7 @@ export function Panafall(props: { index: number }) {
       const newOffset = clientXToCellX(event.x) - drag.originX;
       const freq = drag.originFreq - pxToMHz(newOffset);
       if (preferences.smoothScroll) {
-        setDragOffset(newOffset);
+        setDragCenter(freq);
       }
       setPanCenter(freq, preferences.smoothScroll);
     },
@@ -263,37 +269,32 @@ export function Panafall(props: { index: number }) {
     onLeave: finalizeDrag,
   });
 
-  const updateScroll = (prevCenter: number, newCenter: number) => {
-    if (dragOffset() === 0) {
-      return;
-    }
-    const deltaPx = mhzToPx(newCenter - prevCenter);
-    let offset =
-      preferences.smoothScroll && drag.down ? dragOffset() + deltaPx : 0;
-    let originX = drag.down ? drag.originX - deltaPx : 0;
-    if (Math.abs(deltaPx) > (panadapterWrapperSize.width ?? 0)) {
-      // this typically happens when changing bands
-      offset = 0;
-      originX = (panadapterWrapperSize.width ?? 0) / 2;
-    }
-    setDragOffset(offset);
-    drag.originX = originX;
-    drag.originFreq = newCenter;
-  };
-
+  // Ends the drag offset when it no longer applies. dragOffset itself is
+  // derived, so these writes only clean up; nothing reads a stale offset.
   createEffect(
     () => ({
       center: panadapter()?.centerFrequencyMHz,
       pxPerMHz: pxPerMHz(),
     }),
     (next, prev) => {
-      if (prev?.pxPerMHz !== next.pxPerMHz) {
+      if (!prev || next.center === undefined) return;
+      if (prev.pxPerMHz !== next.pxPerMHz) {
         // bandwidth changed or screen resize
-        setDragOffset(0);
-      } else if (prev?.center && next.center && prev.center !== next.center) {
-        // Reacts to the center moving only: dragOffset (which this writes),
-        // smoothScroll and the wrapper width are read as of that moment.
-        untrack(() => updateScroll(prev.center, next.center));
+        setDragCenter(undefined);
+      } else if (prev.center !== undefined && prev.center !== next.center) {
+        if (!drag.down) {
+          // the drag's final center landed
+          setDragCenter(undefined);
+        } else if (
+          Math.abs(mhzToPx(next.center - prev.center)) >
+          (panadapterWrapperSize.width ?? 0)
+        ) {
+          // this typically happens when changing bands: re-anchor the drag
+          // at the pointer so it continues from the new center
+          setDragCenter(undefined);
+          drag.originFreq = next.center;
+          drag.originX = cellPosX();
+        }
       }
     },
   );

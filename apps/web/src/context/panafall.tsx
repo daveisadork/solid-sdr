@@ -131,13 +131,17 @@ export const PanafallContext = createContext<{
    */
   visualAnchorX: (slice: SliceState) => number;
   /**
-   * The transient pan-drag translate, in px. The pan drag machinery owns this
-   * signal: it writes it via `setDragOffset` and renders it as --drag-offset.
-   * Position math must go through `visualAnchorX` instead of reading it.
+   * The transient pan-drag translate, in px, derived from the drag target
+   * (`setDragCenter`) and the panadapter's actual center. The pan drag
+   * machinery renders it as --drag-offset. Position math must go through
+   * `visualAnchorX` instead of reading it.
    */
   dragOffset: Accessor<number>;
-  /** Rounds to device pixels internally — callers pass raw pointer deltas. */
-  setDragOffset: (px: number) => void;
+  /**
+   * The center frequency (MHz) the view is being dragged to, or undefined
+   * when no drag offset should apply.
+   */
+  setDragCenter: (mhz: number | undefined) => void;
   /** Converts a cell-local x pixel position to an absolute frequency (MHz). */
   xToFreq: (x: number) => number;
 }>();

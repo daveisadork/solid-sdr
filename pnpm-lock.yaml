@@ -69,8 +69,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
       '@solid-primitives/presence':
-        specifier: 1.0.0
-        version: 1.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
+        specifier: ^1.1.0
+        version: 1.1.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
       '@solid-primitives/resize-observer':
         specifier: ^4.0.0
         version: 4.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
@@ -81,8 +81,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
       '@solid-primitives/storage':
-        specifier: ^5.0.0
-        version: 5.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
+        specifier: ^5.0.1
+        version: 5.0.1(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
       '@solid-primitives/websocket':
         specifier: ^2.0.0
         version: 2.0.0(solid-js@2.0.4)
@@ -1552,11 +1552,6 @@ packages:
       '@solidjs/web': ^2.0.0
       solid-js: ^2.0.0
 
-  '@solid-primitives/presence@1.0.0':
-    resolution: {integrity: sha512-U7z2vjkoI5CN359mtVFI8DJXRs4qBvTRMbx6iRHKLrK6TBURfENUzIThsAl9gzdendObqoYIE1LzUYVhKnWDxw==}
-    peerDependencies:
-      solid-js: ^2.0.0
-
   '@solid-primitives/presence@1.1.0':
     resolution: {integrity: sha512-WB6GiMkXSZ6+EXrmNgofyjubqgHG1qHIqUaVWpN3JVqzdrU8P9luc3oRtEOQqmpYa7LmePPqTSttqew42lDBIg==}
     peerDependencies:
@@ -1616,8 +1611,8 @@ packages:
       '@solidjs/web': ^2.0.0
       solid-js: ^2.0.0
 
-  '@solid-primitives/storage@5.0.0':
-    resolution: {integrity: sha512-HNZxmWrOqiz8kzxrSkghP2DTVrIxzgYmE2txT9K/OiHV1ReCbcW/OzCFchvUguJzhxqi4YCkU36B2JSUgO5/Og==}
+  '@solid-primitives/storage@5.0.1':
+    resolution: {integrity: sha512-euC7xJ/skaiAbgv3k6wmM7I6IuEpsp55CKCwx01XT4kN1Y5EKj50Duce/h0QifmHAyT+7ZCq/7x442ml0R1R+Q==}
     peerDependencies:
       '@solidjs/web': ^2.0.0
       '@tauri-apps/plugin-store': '*'
@@ -4988,13 +4983,6 @@ snapshots:
       '@solidjs/web': 2.0.3(solid-js@2.0.4)
       solid-js: 2.0.4
 
-  '@solid-primitives/presence@1.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)':
-    dependencies:
-      '@solid-primitives/utils': 7.0.1(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
-      solid-js: 2.0.4
-    transitivePeerDependencies:
-      - '@solidjs/web'
-
   '@solid-primitives/presence@1.1.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:
       '@solid-primitives/utils': 7.0.1(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
@@ -5064,7 +5052,7 @@ snapshots:
       '@solidjs/web': 2.0.3(solid-js@2.0.4)
       solid-js: 2.0.4
 
-  '@solid-primitives/storage@5.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)':
+  '@solid-primitives/storage@5.0.1(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:
       '@solid-primitives/utils': 7.0.1(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
       '@solidjs/web': 2.0.3(solid-js@2.0.4)

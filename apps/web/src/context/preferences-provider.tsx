@@ -1,17 +1,13 @@
+import { makePersisted } from "@solid-primitives/storage";
 import {
   createEffect,
   createMemo,
   createStore,
-  latest,
   Loading,
-  onSettled,
   type ParentComponent,
   Show,
-  type StoreSetter,
-  snapshot,
+  untrack,
 } from "solid-js";
-
-const STORAGE_KEY = "preferences";
 import { showToast } from "~/components/ui/toast";
 import { SLOT_COUNT } from "~/lib/panafall-layout";
 import {
@@ -322,7 +318,7 @@ const getDefaults = (): Preferences => ({
   },
 });
 
-const deepMerge = <T extends object>(target: T, source: Partial<T>): T => {
+const deepMerge = <T extends object>(source: Partial<T>, target: T): T => {
   const targetRecord = target as Record<string, unknown>;
   for (const [key, value] of Object.entries(source)) {
     const targetValue = targetRecord[key];
@@ -333,39 +329,45 @@ const deepMerge = <T extends object>(target: T, source: Partial<T>): T => {
     }
     targetRecord[key] =
       typeof value === "object" && value !== null
-        ? deepMerge(targetValue as object, value as object)
+        ? deepMerge(value as object, targetValue as object)
         : value;
   }
   return target;
 };
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+// Returns only what differs from the defaults (undefined if nothing does), so
+// users who never changed a pref pick up new defaults. Arrays are compared
+// whole.
+const diffFromDefaults = (value: unknown, defaults: unknown): unknown => {
+  if (isPlainObject(value) && isPlainObject(defaults)) {
+    const diff: Record<string, unknown> = {};
+    for (const [key, v] of Object.entries(value)) {
+      const d = diffFromDefaults(v, defaults[key]);
+      if (d !== undefined) diff[key] = d;
+    }
+    return Object.keys(diff).length > 0 ? diff : undefined;
+  }
+  return JSON.stringify(value) === JSON.stringify(defaults) ? undefined : value;
+};
+
 export const PreferencesProviderInner: ParentComponent<{
   getDefaults: () => Preferences;
 }> = (props) => {
-  // Built already merged with the stored prefs (populating missing defaults and
-  // dropping deprecated/removed ones), so mounting performs no store write.
-  let stored: Partial<Preferences> = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") ?? {};
-  } catch {
-    // corrupt payload; fall back to defaults
-  }
-  const [preferences, setStore] = createStore(
-    deepMerge(props.getDefaults(), stored),
+  // The store writes into the object it holds, so diff against a copy.
+  const defaults = structuredClone(untrack(props.getDefaults));
+  // populate any missing defaults, and clean up any deprecated/removed prefs
+  const [preferences, setPreferences] = makePersisted(
+    createStore(props.getDefaults),
+    {
+      name: "preferences",
+      merge: deepMerge,
+      serialize: (prefs) =>
+        JSON.stringify(diffFromDefaults(prefs, defaults) ?? {}),
+    },
   );
-
-  // latest() sees the write before it commits; snapshot() drops the proxies.
-  const persist = () =>
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(latest(() => snapshot(preferences))),
-    );
-  const setPreferences: StoreSetter<Preferences> = (fn) => {
-    setStore(fn);
-    persist();
-  };
-  // Save the cleaned-up merge once, as the reconcile-on-load used to.
-  onSettled(persist);
 
   createEffect(
     () => !preferences.enableTransparencyEffects,
@@ -395,12 +397,12 @@ export const PreferencesProviderInner: ParentComponent<{
 };
 
 export const PreferencesProvider: ParentComponent = (props) => {
-  const serverDefaults = createMemo(async (): Promise<Partial<Preferences>> => {
+  const serverDefaults = createMemo(async (): Promise<Preferences> => {
+    const defaults = getDefaults();
     try {
       const response = await fetch("/defaults.json");
       if (!response.ok) throw new Error(response.statusText);
       const serverDefaults = await response.json();
-      const defaults = getDefaults();
       for (const key in serverDefaults) {
         if (!(key in defaults)) {
           console.warn("Unknown key in serverDefaults:", key);
@@ -411,7 +413,7 @@ export const PreferencesProvider: ParentComponent = (props) => {
           "serverDefaults contains guiClientId, which is not recommended!",
         );
       }
-      return serverDefaults;
+      return deepMerge(serverDefaults, defaults);
     } catch (err) {
       console.error(err);
       showToast({
@@ -419,7 +421,7 @@ export const PreferencesProvider: ParentComponent = (props) => {
         title: "Failed to load server defaults",
         description: String(err),
       });
-      return {};
+      return defaults;
     }
   });
 
@@ -431,16 +433,9 @@ export const PreferencesProvider: ParentComponent = (props) => {
         </div>
       }
     >
-      {/* Mount only once defaults resolve: the inner store reads them at setup. */}
-      <Show when={serverDefaults()}>
-        {(defaults) => (
-          <PreferencesProviderInner
-            getDefaults={() => deepMerge(getDefaults(), defaults())}
-          >
-            {props.children}
-          </PreferencesProviderInner>
-        )}
-      </Show>
+      <PreferencesProviderInner getDefaults={serverDefaults}>
+        {props.children}
+      </PreferencesProviderInner>
     </Loading>
   );
 };

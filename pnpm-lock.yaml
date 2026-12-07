@@ -30,8 +30,8 @@ importers:
   apps/web:
     dependencies:
       '@kobalte/core':
-        specifier: ^2.0.0
-        version: 2.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
+        specifier: ^2.1.0
+        version: 2.1.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
       '@kobalte/utils':
         specifier: ^2.0.0
         version: 2.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)
@@ -1005,8 +1005,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kobalte/core@2.0.0':
-    resolution: {integrity: sha512-32Wcjj/2zZEkpuXPx4cCkuihbhtX3T7moLD4DETtwQsq2iFaZN99WIYFPtI+9iQUSYvRykgxPriIbzfBoRIU4A==}
+  '@kobalte/core@2.1.0':
+    resolution: {integrity: sha512-SnmZfZKYP6MQyYvufhQHqzDptgXEtjEmiMTSnLOBznLuXJLSWv0VA9G0fUbgSLsc3DsLW+8IqKOlw6si7kFr/A==}
     peerDependencies:
       '@solidjs/web': ^2.0.0
       solid-js: ^2.0.0
@@ -4554,7 +4554,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@kobalte/core@2.0.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)':
+  '@kobalte/core@2.1.0(@solidjs/web@2.0.3(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@internationalized/number': 3.6.9

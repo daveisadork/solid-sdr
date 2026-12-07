@@ -35,7 +35,7 @@
     "vitest": "^5.1.0"
   },
   "dependencies": {
-    "@kobalte/core": "^2.0.0",
+    "@kobalte/core": "^2.1.0",
     "@kobalte/utils": "^2.0.0",
     "@solid-primitives/bounds": "^1.0.0",
     "@solid-primitives/clipboard": "^2.0.0",

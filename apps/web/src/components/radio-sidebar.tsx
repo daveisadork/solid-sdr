@@ -527,10 +527,10 @@ function MicSection() {
         {(acc) => (
           <SimpleMeter
             meter={acc()}
-            // the acc() description is "Signal strength of signals just before CLIPPER (Compression)"
+            // the meter description is "Signal strength of signals just before CLIPPER (Compression)"
             // the assumption is that the signal level coming OUT of the clipper is at most 0dB, so any
-            // value over 0 on this acc() means the clipper will compress by that much. The acc() shows
-            // gain reduction in -dB, so we just negate the value and let the acc() component clamp to
+            // value over 0 on this meter means the clipper will compress by that much. The meter shows
+            // gain reduction in -dB, so we just negate the value and let the meter component clamp to
             // the min/max values naturally.
             value={-compPeakValue()}
             minValue={-25}
@@ -541,7 +541,7 @@ function MicSection() {
             label="Compression"
             class="bg-linear-to-l/decreasing"
             style={{
-              "clip-path": "inset(0 0 0 var(--kb-acc()-fill-width))",
+              "clip-path": "inset(0 0 0 var(--kb-meter-fill-width))",
             }}
             showTicks
             showTickLabels

@@ -1,9 +1,6 @@
-import ResizablePrimitive, {
-  type DynamicProps,
-  type HandleProps,
-} from "@corvu/resizable";
+import { Handle as ResizableHandle } from "@kobalte/core/resizable";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import type { ValidComponent } from "@solidjs/web";
+import type { ComponentProps } from "@solidjs/web";
 import { createMemo, createSignal, For } from "solid-js";
 import type { PanadapterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
@@ -94,22 +91,14 @@ export function buildFrequencyGrid(params: {
   return ticks;
 }
 
-type ResizableHandleProps<T extends ValidComponent = "button"> =
-  HandleProps<T> & {
-    class?: string;
-    pan: PanadapterState;
-    onGridChange?: (ticks: FrequencyGridTick[]) => void;
-  };
+type ScaleProps = Omit<ComponentProps<typeof ResizableHandle>, "class"> & {
+  class?: string;
+  pan: PanadapterState;
+  onGridChange?: (ticks: FrequencyGridTick[]) => void;
+};
 
-export const Scale = <T extends ValidComponent = "button">(
-  props: DynamicProps<T, ResizableHandleProps<T>>,
-) => {
-  const rest = omit(
-    props as ResizableHandleProps,
-    "class",
-    "pan",
-    "onGridChange",
-  );
+export const Scale = (props: ScaleProps) => {
+  const rest = omit(props, "class", "pan", "onGridChange");
   const [ref, setRef] = createSignal<HTMLDivElement>();
   const size = createElementSize(ref);
   const { preferences } = usePreferences();
@@ -135,7 +124,7 @@ export const Scale = <T extends ValidComponent = "button">(
 
   return (
     <div class="relative overflow-visible w-full h-0">
-      <ResizablePrimitive.Handle
+      <ResizableHandle
         class={cn(
           "fancy-bg-background flex items-center w-full h-freq-scale bottom-freq-scale justify-around select-none font-mono z-(--z-cell-overlays) translate-x-(--drag-offset)",
           props.class,
@@ -153,7 +142,7 @@ export const Scale = <T extends ValidComponent = "button">(
             </div>
           )}
         </For>
-      </ResizablePrimitive.Handle>
+      </ResizableHandle>
     </div>
   );
 };

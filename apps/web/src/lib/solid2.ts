@@ -13,6 +13,7 @@ export {
   flush,
   merge,
   omit,
+  onFlush,
   onSettled,
   reconcile,
   type Store,

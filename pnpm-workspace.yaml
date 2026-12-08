@@ -10,6 +10,10 @@ patchedDependencies:
   tailwindcss-animate@1.0.7: patches/tailwindcss-animate@1.0.7.patch
 
 permissions:
+  "@solidjs/web":
+    skills: true
+  solid-js:
+    skills: [reactivity-diagnostics, solid-2.0, solid-2.0-cheatsheet]
   tsdown:
     skills: true
 

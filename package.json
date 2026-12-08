@@ -16,7 +16,7 @@
     "release": "goreleaser release --clean && rm -rf apps/server/internal/static/web"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.7",
+    "@biomejs/biome": "2.6.10",
     "turbo": "^2.11.11",
     "typescript": "^7.0.2"
   },

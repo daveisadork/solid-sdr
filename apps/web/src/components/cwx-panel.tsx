@@ -665,7 +665,7 @@ export function CwxPanel() {
             spellcheck={false}
             enterkeyhint="send"
             autocapitalize="characters"
-            tabIndex={0}
+            tabindex={0}
             aria-label="CWX message"
             class="min-h-7 cursor-text p-2 outline-none"
             onInput={handleInput}

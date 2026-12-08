@@ -349,7 +349,7 @@ const SidebarRail: Component<ComponentProps<"button">> = (props) => {
     <button
       data-sidebar="rail"
       aria-label="Toggle Sidebar"
-      tabIndex={-1}
+      tabindex={-1}
       onClick={toggleSidebar}
       title="Toggle Sidebar"
       class={cn(

@@ -100,13 +100,13 @@ const ColorFieldLabel = <T extends ValidComponent = "label">(
   );
 };
 
-type ColorFieldDescriptionProps<T extends ValidComponent = "div"> =
-  ColorFieldPrimitive.ColorFieldDescriptionProps<T> & {
+type ColorFieldDescriptionProps =
+  ColorFieldPrimitive.ColorFieldDescriptionProps & {
     class?: string | undefined;
   };
 
 const ColorFieldDescription = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, ColorFieldDescriptionProps<T>>,
+  props: PolymorphicProps<T, ColorFieldDescriptionProps>,
 ) => {
   const others = omit(props as ColorFieldDescriptionProps, "class");
   return (

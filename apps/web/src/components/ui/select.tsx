@@ -156,13 +156,12 @@ const SelectLabel = <T extends ValidComponent = "label">(
   );
 };
 
-type SelectDescriptionProps<T extends ValidComponent = "div"> =
-  SelectPrimitive.SelectDescriptionProps<T> & {
-    class?: string | undefined;
-  };
+type SelectDescriptionProps = SelectPrimitive.SelectDescriptionProps & {
+  class?: string | undefined;
+};
 
 const SelectDescription = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, SelectDescriptionProps<T>>,
+  props: PolymorphicProps<T, SelectDescriptionProps>,
 ) => {
   const others = omit(props as SelectDescriptionProps, "class");
   return (

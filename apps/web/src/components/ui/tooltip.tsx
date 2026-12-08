@@ -1,6 +1,7 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as TooltipPrimitive from "@kobalte/core/tooltip";
-import type { Component, ValidComponent } from "solid-js";
+import type { ValidComponent } from "@solidjs/web";
+import type { Component } from "solid-js";
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 

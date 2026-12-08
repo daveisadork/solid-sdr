@@ -1,5 +1,6 @@
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { createMemo, createSignal, For, type JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createMemo, createSignal, For } from "solid-js";
 import { cn } from "~/lib/utils";
 
 export type LinearScaleProps = {

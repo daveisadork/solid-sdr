@@ -3,7 +3,8 @@ import ResizablePrimitive, {
   type HandleProps,
 } from "@corvu/resizable";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { createMemo, createSignal, For, type ValidComponent } from "solid-js";
+import type { ValidComponent } from "@solidjs/web";
+import { createMemo, createSignal, For } from "solid-js";
 import type { PanadapterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
 import { createEffect, omit } from "~/lib/solid2";

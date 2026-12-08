@@ -1,15 +1,9 @@
 import { Key } from "@solid-primitives/keyed";
 import { createElementSize } from "@solid-primitives/resize-observer";
 import { throttle } from "@solid-primitives/scheduled";
+import type { JSX } from "@solidjs/web";
 import { cva } from "class-variance-authority";
-import {
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-  Show,
-  untrack,
-} from "solid-js";
+import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import useFlexRadio, {
   type PanadapterState,
   type SpotState,
@@ -332,10 +326,12 @@ export function Spots(props: { pan: PanadapterState }) {
 
   return (
     <div
-      class="absolute font-mono inset-0 bottom-freq-scale -translate-y-(--spots-position) z-(--z-cell-flags) pointer-events-none"
-      classList={{
-        [FONT_SIZES[preferences.spots.fontSize]]: true,
-      }}
+      class={[
+        "absolute font-mono inset-0 bottom-freq-scale -translate-y-(--spots-position) z-(--z-cell-flags) pointer-events-none",
+        {
+          [FONT_SIZES[preferences.spots.fontSize]]: true,
+        },
+      ]}
       style={{
         "--spots-position": `${preferences.spots.position}%`,
         "--spot-spacing": `${preferences.spots.verticalSpacing}%`,

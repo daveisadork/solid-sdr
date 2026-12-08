@@ -1,11 +1,6 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
-import {
-  createMemo,
-  createSignal,
-  For,
-  Show,
-  type ValidComponent,
-} from "solid-js";
+import type { ValidComponent } from "@solidjs/web";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
 import { createEffect, omit } from "~/lib/solid2";

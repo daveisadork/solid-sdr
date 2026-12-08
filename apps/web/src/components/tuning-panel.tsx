@@ -119,8 +119,10 @@ export const TuningPanel: Component = () => {
                     <>
                       <Show when={col.separatorBefore}>
                         <div
-                          class="flex w-2 shrink-0 items-center justify-center text-3xl text-muted-foreground sm:text-4xl"
-                          classList={{ "opacity-30": col.leading }}
+                          class={[
+                            "flex w-2 shrink-0 items-center justify-center text-3xl text-muted-foreground sm:text-4xl",
+                            { "opacity-30": col.leading },
+                          ]}
                         >
                           .
                         </div>
@@ -135,8 +137,10 @@ export const TuningPanel: Component = () => {
                           <MaterialSymbolsKeyboardArrowUp />
                         </Button>
                         <span
-                          class="text-3xl tabular-nums sm:text-4xl"
-                          classList={{ "opacity-30": col.leading }}
+                          class={[
+                            "text-3xl tabular-nums sm:text-4xl",
+                            { "opacity-30": col.leading },
+                          ]}
                         >
                           {col.digit}
                         </span>

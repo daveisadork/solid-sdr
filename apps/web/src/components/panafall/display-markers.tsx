@@ -55,7 +55,7 @@ function DisplayMarker(props: {
       ref={setTextRef}
     >
       <span
-        classList={{
+        class={{
           invisible: hidden(),
         }}
       >

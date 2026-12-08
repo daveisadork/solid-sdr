@@ -1,14 +1,8 @@
 import type { Radio } from "@repo/flexlib";
+import type { JSX } from "@solidjs/web";
+import { Dynamic } from "@solidjs/web";
 import { unzip, zip } from "fflate";
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  Show,
-} from "solid-js";
-import { Dynamic } from "solid-js/web";
+import { createMemo, createResource, createSignal, For, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { createEffect, createStore, type StoreSetter } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
@@ -269,10 +263,9 @@ type CheckboxRowProps = {
 
 const CheckboxRow = (props: CheckboxRowProps) => (
   <Label
-    class={cn("flex gap-2 items-center", props.class)}
-    classList={{
+    class={cn(cn("flex gap-2 items-center", props.class), {
       "opacity-50": props.disabled,
-    }}
+    })}
   >
     <Checkbox
       class="pointer-events-none"

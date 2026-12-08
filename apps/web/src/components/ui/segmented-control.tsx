@@ -1,7 +1,8 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import type * as RadioGroupPrimitive from "@kobalte/core/radio-group";
 import * as SegmentedControlPrimitive from "@kobalte/core/segmented-control";
-import type { Component, ComponentProps, JSX, ValidComponent } from "solid-js";
+import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
+import type { Component } from "solid-js";
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 

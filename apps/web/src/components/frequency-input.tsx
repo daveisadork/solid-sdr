@@ -1,4 +1,5 @@
-import type { Component, JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import type { Component } from "solid-js";
 import { createMemo, createSignal, omit } from "~/lib/solid2";
 
 type FrequencyInputProps = Omit<
@@ -357,7 +358,7 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
       {...others}
       value={formattedValue()}
       type="text"
-      inputMode="numeric"
+      inputmode="numeric"
       autocomplete="off"
       spellcheck={false}
       class={props.class}

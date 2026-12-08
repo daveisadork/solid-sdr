@@ -1,6 +1,7 @@
 import * as HoverCardPrimitive from "@kobalte/core/hover-card";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
-import type { Component, ValidComponent } from "solid-js";
+import type { ValidComponent } from "@solidjs/web";
+import type { Component } from "solid-js";
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 

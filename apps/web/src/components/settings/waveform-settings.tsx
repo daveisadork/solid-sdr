@@ -1,6 +1,6 @@
 import type { WaveformController } from "@repo/flexlib";
+import { Dynamic } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
 import { createEffect } from "~/lib/solid2";
 import BaselineDelete from "~icons/ic/baseline-delete";

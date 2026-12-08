@@ -1,13 +1,6 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
-import {
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-  Match,
-  Show,
-  Switch,
-} from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
@@ -168,12 +161,14 @@ function Meter(props: MeterProps) {
           <For each={tickLabels()}>
             {(label) => (
               <div
-                class="w-0 basis-0 flex flex-col"
-                classList={{
-                  "items-center": !(label.isEdge && props.containTickLabels),
-                  "items-start": label.isMin && props.containTickLabels,
-                  "items-end": label.isMax && props.containTickLabels,
-                }}
+                class={[
+                  "w-0 basis-0 flex flex-col",
+                  {
+                    "items-center": !(label.isEdge && props.containTickLabels),
+                    "items-start": label.isMin && props.containTickLabels,
+                    "items-end": label.isMax && props.containTickLabels,
+                  },
+                ]}
               >
                 <Show
                   when={

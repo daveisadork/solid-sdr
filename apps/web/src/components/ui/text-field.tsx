@@ -1,7 +1,8 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as TextFieldPrimitive from "@kobalte/core/text-field";
+import type { ValidComponent } from "@solidjs/web";
 import { cva } from "class-variance-authority";
-import type { ValidComponent } from "solid-js";
+
 import { merge, omit } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";

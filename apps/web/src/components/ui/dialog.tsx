@@ -1,14 +1,9 @@
 import * as DialogPrimitive from "@kobalte/core/dialog";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { createMediaQuery } from "@solid-primitives/media";
+import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
 import { cva, type VariantProps } from "class-variance-authority";
-import type {
-  Accessor,
-  Component,
-  ComponentProps,
-  JSX,
-  ValidComponent,
-} from "solid-js";
+import type { Accessor, Component } from "solid-js";
 import { Show } from "solid-js";
 import { createContext, omit, useContext } from "~/lib/solid2";
 import { cn } from "~/lib/utils";

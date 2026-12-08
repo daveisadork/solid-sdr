@@ -1,10 +1,12 @@
 import { getModelInfo } from "@repo/flexlib";
 import { Key } from "@solid-primitives/keyed";
 import { useMatch, useNavigate } from "@solidjs/router";
-import { type ComponentProps, For, Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import type { ComponentProps } from "@solidjs/web";
+import { Dynamic } from "@solidjs/web";
+import { For, Show } from "solid-js";
 import useFlexRadio, { ConnectionState } from "~/context/flexradio";
 import { createEffect } from "~/lib/solid2";
+import { cn } from "~/lib/utils";
 import MdiCheckNetworkOutline from "~icons/mdi/check-network-outline";
 import MdiCloseNetworkOutline from "~icons/mdi/close-network-outline";
 import MdiMinusNetworkOutline from "~icons/mdi/minus-network-outline";
@@ -185,13 +187,12 @@ export default function Connect() {
                     <div>
                       <Button
                         size="icon"
-                        classList={{
+                        class={cn("[&_svg]:size-full p-2", {
                           "bg-success text-success-foreground":
                             radio.availableClients > 0,
                           "bg-warning text-warning-foreground":
                             !radio.availableClients,
-                        }}
-                        class="[&_svg]:size-full p-2"
+                        })}
                         disabled={
                           state.connectModal.status ===
                             ConnectionState.connecting ||

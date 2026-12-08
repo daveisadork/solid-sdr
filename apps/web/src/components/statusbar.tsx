@@ -1,14 +1,9 @@
 import { Button } from "@kobalte/core/button";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import { createDateNow } from "@solid-primitives/date";
-import {
-  createMemo,
-  createSignal,
-  type JSXElement,
-  Show,
-  type ValidComponent,
-} from "solid-js";
-import { Dynamic } from "solid-js/web";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import { Dynamic } from "@solidjs/web";
+import { createMemo, createSignal, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { usePanafallLayout } from "~/context/panafall-layout";
 import { usePreferences } from "~/context/preferences";
@@ -82,15 +77,14 @@ function RemoteAudioToggle(props: { class?: string | undefined }) {
     <Tooltip>
       <TooltipTrigger
         as={ToggleButton}
-        class={cn("size-control aspect-square", props.class)}
-        classList={{
+        class={cn(cn("size-control aspect-square", props.class), {
           "text-error-foreground":
             preferences.remoteAudio.rx.enabled &&
             audioPermission() === "denied",
           "text-warning-foreground":
             preferences.remoteAudio.rx.enabled &&
             audioPermission() === "prompt",
-        }}
+        })}
         pressed={preferences.remoteAudio.rx.enabled}
         aria-label={label()}
         onChange={(pressed) =>
@@ -122,7 +116,7 @@ const qualityIcons: Record<NetworkQuality, ValidComponent> = {
   off: MaterialSymbolsSignalWifiBadOutline,
 };
 
-const InfoItem = (props: { label: JSXElement; value: JSXElement }) => (
+const InfoItem = (props: { label: JSX.Element; value: JSX.Element }) => (
   <>
     <span class="font-medium">{props.label}:</span>
     <span class="text-right">{props.value}</span>
@@ -136,12 +130,11 @@ function NetworkStatus() {
       <HoverCardTrigger as={"div"} class="flex gap-1 items-center font-mono">
         <Dynamic
           component={qualityIcons[runtime.network.overall.quality]}
-          class="size-control"
-          classList={{
+          class={cn("size-control", {
             "text-yellow-500": runtime.network.overall.quality === "good",
             "text-orange-500": runtime.network.overall.quality === "fair",
             "text-red-500": runtime.network.overall.quality === "poor",
-          }}
+          })}
         />
       </HoverCardTrigger>
       <HoverCardContent class="w-auto fancy-bg-background text-sm">
@@ -238,10 +231,12 @@ export function StatusBar() {
 
   return (
     <div
-      class="absolute inset-x-0 bottom-0 h-statusbar flex shrink-0 items-center w-full py-2 sm:gap-4 sm:px-3 justify-evenly text-sm font-mono select-none z-(--z-chrome) fancy-bg-background"
-      classList={{
-        "border-t": !preferences.enableTransparencyEffects,
-      }}
+      class={[
+        "absolute inset-x-0 bottom-0 h-statusbar flex shrink-0 items-center w-full py-2 sm:gap-4 sm:px-3 justify-evenly text-sm font-mono select-none z-(--z-chrome) fancy-bg-background",
+        {
+          "border-t": !preferences.enableTransparencyEffects,
+        },
+      ]}
     >
       <Connect />
       <AddPanafallButton />

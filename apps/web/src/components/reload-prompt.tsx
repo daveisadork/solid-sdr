@@ -1,8 +1,8 @@
 import { useRegisterSW } from "virtual:pwa-register/solid";
-import { createPageVisibility } from "@solid-primitives/page-visibility";
+import { createPageVisibility } from "@solid-primitives/page-utilities";
 import { createPresence } from "@solid-primitives/presence";
+import { Portal } from "@solidjs/web";
 import { onCleanup, Show } from "solid-js";
-import { Portal } from "solid-js/web";
 import { createEffect, onSettled } from "~/lib/solid2";
 import RefreshIcon from "~icons/material-symbols/refresh";
 import { Button } from "./ui/button";

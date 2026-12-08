@@ -1,5 +1,6 @@
-import type { ComponentProps, ParentComponent } from "solid-js";
-import { type Component, For, type JSXElement, Show } from "solid-js";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import type { ParentComponent } from "solid-js";
+import { type Component, For, Show } from "solid-js";
 import { merge, omit } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
@@ -56,9 +57,9 @@ const Timeline: Component<TimelineProps> = (rawProps) => {
 };
 
 export type TimelineItemProps = {
-  title: JSXElement;
-  description?: JSXElement;
-  bullet?: JSXElement;
+  title: JSX.Element;
+  description?: JSX.Element;
+  bullet?: JSX.Element;
   isLast?: boolean;
   isActive: boolean;
   isActiveBullet: boolean;
@@ -109,7 +110,7 @@ const TimelineItem: Component<TimelineItemProps> = (props) => {
 };
 
 export type TimelineItemBulletProps = {
-  children?: JSXElement;
+  children?: JSX.Element;
   isActive?: boolean;
   bulletSize: number;
   lineSize: number;

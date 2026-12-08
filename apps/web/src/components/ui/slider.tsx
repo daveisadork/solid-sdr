@@ -1,6 +1,7 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as SliderPrimitive from "@kobalte/core/slider";
-import type { JSX, ValidComponent } from "solid-js";
+import type { JSX, ValidComponent } from "@solidjs/web";
+
 import { Label } from "~/components/ui/label";
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";

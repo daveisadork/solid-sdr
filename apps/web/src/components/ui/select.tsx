@@ -1,7 +1,8 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as SelectPrimitive from "@kobalte/core/select";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import { cva } from "class-variance-authority";
-import type { JSX, ValidComponent } from "solid-js";
+
 import { createMemo, omit } from "~/lib/solid2";
 import { cn, shallowArrayEqual } from "~/lib/utils";
 

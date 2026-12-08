@@ -1,4 +1,5 @@
-import type { Component, ComponentProps, JSX } from "solid-js";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import type { Component } from "solid-js";
 import { Show } from "solid-js";
 import { omit } from "~/lib/solid2";
 import { cn } from "../../lib/utils";

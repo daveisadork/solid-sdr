@@ -1,4 +1,4 @@
-import { createPageVisibility } from "@solid-primitives/page-visibility";
+import { createPageVisibility } from "@solid-primitives/page-utilities";
 import { createSignal, type ParentComponent } from "solid-js";
 import {
   createInitialNetworkState,

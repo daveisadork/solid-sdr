@@ -265,13 +265,15 @@ export function FilterControls(props: {
         <SliderTrack>
           <SliderFill />
           <div
-            class="absolute w-0.75 bg-red-500 h-[200%] rounded-sm -translate-y-1/4"
-            classList={{
-              "left-0 -translate-x-1/2": filterMinHz() === 0,
-              "right-0 translate-x-1/2": filterMaxHz() === 0,
-              "left-1/2 -translate-x-1/2":
-                filterMinHz() < 0 && filterMaxHz() > 0,
-            }}
+            class={[
+              "absolute w-0.75 bg-red-500 h-[200%] rounded-sm -translate-y-1/4",
+              {
+                "left-0 -translate-x-1/2": filterMinHz() === 0,
+                "right-0 translate-x-1/2": filterMaxHz() === 0,
+                "left-1/2 -translate-x-1/2":
+                  filterMinHz() < 0 && filterMaxHz() > 0,
+              },
+            ]}
           />
           <SliderThumb />
           <SliderThumb />

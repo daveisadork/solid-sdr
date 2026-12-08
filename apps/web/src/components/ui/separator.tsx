@@ -1,6 +1,7 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as SeparatorPrimitive from "@kobalte/core/separator";
-import type { ValidComponent } from "solid-js";
+import type { ValidComponent } from "@solidjs/web";
+
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 

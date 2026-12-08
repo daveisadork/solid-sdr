@@ -2,9 +2,10 @@ import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { SliceController } from "@repo/flexlib";
 import { createPointerListeners } from "@solid-primitives/pointer";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import type { Accessor, Component, ComponentProps, JSX } from "solid-js";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { Portal } from "@solidjs/web";
+import type { Accessor, Component } from "solid-js";
 import { batch, createMemo, createSignal, Show } from "solid-js";
-import { Portal } from "solid-js/web";
 import { FrequencyInput } from "~/components/frequency-input";
 import { LevelMeter } from "~/components/level-meter";
 import { Separator } from "~/components/ui/separator";
@@ -306,11 +307,13 @@ export function Slice(props: {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: keyboard activation is handled via focus on child controls */
       /* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard activation is handled via focus on child controls */}
       <div
-        class="absolute inset-y-0 translate-x-(--slice-offset) z-(--z-cell-overlays)"
-        classList={{
-          "translate-z-1": isActive(),
-          "pointer-events-auto": !props.slice.diversityChild,
-        }}
+        class={[
+          "absolute inset-y-0 translate-x-(--slice-offset) z-(--z-cell-overlays)",
+          {
+            "translate-z-1": isActive(),
+            "pointer-events-auto": !props.slice.diversityChild,
+          },
+        ]}
         style={{
           "--slice-offset": `${sliceAnchorX(props.slice)}px`,
         }}
@@ -318,11 +321,13 @@ export function Slice(props: {
       >
         <Show when={!props.slice.diversityChild}>
           <div
-            class="absolute inset-y-0 pointer-coarse:w-10 -translate-x-1/2 touch-none"
-            classList={{
-              "cursor-grab": !dragState.dragging,
-              "cursor-grabbing": dragState.dragging,
-            }}
+            class={[
+              "absolute inset-y-0 pointer-coarse:w-10 -translate-x-1/2 touch-none",
+              {
+                "cursor-grab": !dragState.dragging,
+                "cursor-grabbing": dragState.dragging,
+              },
+            ]}
             onPointerDown={(event) => {
               setDragState((draft) => {
                 draft.dragging = true;
@@ -362,51 +367,55 @@ export function Slice(props: {
           </div>
         </Show>
         <div
-          class="absolute inset-y-0 max-w-px w-px flex flex-col items-center m-auto top-0 pointer-events-none"
-          classList={{
-            "bg-yellow-300 z-10": props.slice.isActive,
-            "bg-red-500 -z-10":
-              !props.slice.isActive && !props.slice.diversityChild,
-          }}
+          class={[
+            "absolute inset-y-0 max-w-px w-px flex flex-col items-center m-auto top-0 pointer-events-none",
+            {
+              "bg-yellow-300 z-10": props.slice.isActive,
+              "bg-red-500 -z-10":
+                !props.slice.isActive && !props.slice.diversityChild,
+            },
+          ]}
         >
           <Show when={props.slice.isActive}>
             <Triangle
-              class="relative top-0"
-              classList={{
+              class={cn("relative top-0", {
                 "bg-red-500 -z-10": props.slice.diversityChild,
                 "bg-yellow-300": !props.slice.diversityChild,
-              }}
+              })}
             />
             <Show when={props.slice.diversityEnabled}>
               <Triangle
-                class="relative -translate-y-1/2"
-                classList={{
+                class={cn("relative -translate-y-1/2", {
                   "bg-red-500 -z-10 -translate-z-1":
                     props.slice.diversityParent,
                   "bg-yellow-300": props.slice.diversityChild,
-                }}
+                })}
               />
             </Show>
           </Show>
         </div>
         <Portal mount={panafallPortalRef()}>
           <div
-            class="absolute top-0 left-0 w-0 max-w-0 translate-x-(--flag-offset) overflow-visible"
-            classList={{
-              "z-(--z-cell-flags)": isActive(),
-              "z-(--z-cell-overlays)": !isActive(),
-            }}
+            class={[
+              "absolute top-0 left-0 w-0 max-w-0 translate-x-(--flag-offset) overflow-visible",
+              {
+                "z-(--z-cell-flags)": isActive(),
+                "z-(--z-cell-overlays)": !isActive(),
+              },
+            ]}
             style={{
               "--flag-offset": `calc(var(--drag-offset) + ${sliceAnchorX(props.slice)}px)`,
             }}
           >
             {/* biome-ignore lint/a11y/noStaticElementInteractions: pointer-events-none panel; onMouseDown only stops propagation from children, not user interaction */}
             <div
-              class="absolute top-0 pt-1 pb-4 z-20 overflow-visible pointer-events-none"
-              classList={{
-                "left-px": flagSide() === "right",
-                "right-0": flagSide() === "left",
-              }}
+              class={[
+                "absolute top-0 pt-1 pb-4 z-20 overflow-visible pointer-events-none",
+                {
+                  "left-px": flagSide() === "right",
+                  "right-0": flagSide() === "left",
+                },
+              ]}
               style={{
                 // Quantize the box width to the device pixel grid so both
                 // edges land on device pixels; the ≤1-device-px slack sits at
@@ -418,18 +427,19 @@ export function Slice(props: {
               onMouseDown={(e) => e.stopPropagation()}
             >
               <div
-                class="w-max px-1"
-                classList={{ "ml-auto": flagSide() === "left" }}
+                class={["w-max px-1", { "ml-auto": flagSide() === "left" }]}
                 ref={setFlag}
               >
                 <Show
                   when={!compactLayout()}
                   fallback={
                     <div
-                      class="flex items-center gap-1 flex-row-reverse"
-                      classList={{
-                        "flex-row-reverse": flagSide() === "right",
-                      }}
+                      class={[
+                        "flex items-center gap-1 flex-row-reverse",
+                        {
+                          "flex-row-reverse": flagSide() === "right",
+                        },
+                      ]}
                     >
                       <span class="font-mono font-normal text-xl text-shadow-black text-shadow-sm">
                         {(props.slice.frequencyMHz * 1_000_000).toLocaleString(
@@ -463,8 +473,10 @@ export function Slice(props: {
                   }
                 >
                   <div
-                    class="flex gap-0.5 pointer-events-auto"
-                    classList={{ "flex-row-reverse": flagSide() === "right" }}
+                    class={[
+                      "flex gap-0.5 pointer-events-auto",
+                      { "flex-row-reverse": flagSide() === "right" },
+                    ]}
                   >
                     <Show when={!props.slice.diversityChild}>
                       <ExtraSliceControls
@@ -473,17 +485,21 @@ export function Slice(props: {
                       />
                     </Show>
                     <div
-                      class="h-fit border rounded-md overflow-hidden flex flex-col p-1.5 gap-1 pointer-events-auto text-sm font-mono drop-shadow-black fancy-bg-background"
-                      classList={{
-                        "drop-shadow-lg": isActive(),
-                        "drop-shadow-md": !isActive(),
-                      }}
+                      class={[
+                        "h-fit border rounded-md overflow-hidden flex flex-col p-1.5 gap-1 pointer-events-auto text-sm font-mono drop-shadow-black fancy-bg-background",
+                        {
+                          "drop-shadow-lg": isActive(),
+                          "drop-shadow-md": !isActive(),
+                        },
+                      ]}
                     >
                       <div
-                        class="absolute top-0 left-0 right-0 bottom-0 pointer-events-none rounded-md"
-                        classList={{
-                          "bg-background/25": !isActive(),
-                        }}
+                        class={[
+                          "absolute top-0 left-0 right-0 bottom-0 pointer-events-none rounded-md",
+                          {
+                            "bg-background/25": !isActive(),
+                          },
+                        ]}
                       />
                       <div class="flex justify-between items-center gap-1">
                         <RxAntennaSelect
@@ -585,7 +601,7 @@ export function Slice(props: {
                         </div>
                       </Show>
                       <div
-                        classList={{
+                        class={{
                           hidden:
                             props.slice.isTransmitEnabled &&
                             state.status.radio.interlockTxClientHandle ===
@@ -600,7 +616,7 @@ export function Slice(props: {
                       </div>
                       <Show when={props.slice.isTransmitEnabled}>
                         <div
-                          classList={{
+                          class={{
                             hidden:
                               state.status.radio.interlockTxClientHandle !==
                               state.clientHandleInt,

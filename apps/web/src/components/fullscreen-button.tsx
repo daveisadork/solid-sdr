@@ -4,8 +4,8 @@ import type { TooltipTriggerProps } from "@kobalte/core/tooltip";
 import { createFullscreen } from "@solid-primitives/fullscreen";
 import type { ValidComponent } from "@solidjs/web";
 import { Dynamic } from "@solidjs/web";
-import { createSignal, Show } from "solid-js";
-import { createEffect, omit } from "~/lib/solid2";
+import { Show } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import Fullscreen from "~icons/material-symbols/fullscreen";
 import FullscreenExit from "~icons/material-symbols/fullscreen-exit";
@@ -18,15 +18,12 @@ type FullscreenButtonProps<T extends ValidComponent = "button"> =
 
 export function FullscreenButton(props: FullscreenButtonProps) {
   const others = omit(props, "class");
-  const [fs, setFullscreen] = createSignal(false);
-  const fullscreen = createFullscreen(document.documentElement, fs, {
-    navigationUI: "hide",
-  });
-
-  // If fullscreen state changes outside of this component, keep the signal in sync.
-  createEffect(fullscreen, (value) => {
-    setFullscreen(value);
-  });
+  // isActive follows the real fullscreen state, including exits via Escape.
+  const {
+    enter,
+    exit,
+    isActive: fullscreen,
+  } = createFullscreen(document.documentElement, { navigationUI: "hide" });
 
   const label = () => (fullscreen() ? "Exit Fullscreen" : "Enter Fullscreen");
 
@@ -39,7 +36,7 @@ export function FullscreenButton(props: FullscreenButtonProps) {
           class={cn("aspect-square size-control", props.class)}
           aria-label={label()}
           pressed={fullscreen()}
-          onChange={setFullscreen}
+          onChange={(pressed: boolean) => void (pressed ? enter() : exit())}
         >
           <Dynamic
             component={fullscreen() ? FullscreenExit : Fullscreen}

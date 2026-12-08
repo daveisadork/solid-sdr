@@ -1,5 +1,6 @@
 import { Button } from "@kobalte/core/button";
 import { ToggleButton } from "@kobalte/core/toggle-button";
+import { createDateNow } from "@solid-primitives/date";
 import {
   createMemo,
   createSignal,
@@ -12,7 +13,6 @@ import useFlexRadio from "~/context/flexradio";
 import { usePanafallLayout } from "~/context/panafall-layout";
 import { usePreferences } from "~/context/preferences";
 import { type NetworkQuality, useRuntime } from "~/context/runtime";
-import { createDateNow } from "~/lib/date-now";
 import { createPermission } from "~/lib/permission";
 import { createEffect } from "~/lib/solid2";
 import { cn, formatKbps } from "~/lib/utils";
@@ -175,7 +175,7 @@ function NetworkStatus() {
 function Clock(props: { class?: string }) {
   const { state } = useFlexRadio();
   const radio = () => state.status.radio;
-  const dateNow = createDateNow();
+  const [dateNow] = createDateNow(250);
 
   const utcTime = () =>
     radio().gpsLock

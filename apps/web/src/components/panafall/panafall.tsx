@@ -2,14 +2,8 @@ import { createMousePosition } from "@solid-primitives/mouse";
 import { createPointerListeners } from "@solid-primitives/pointer";
 import { createWindowSize } from "@solid-primitives/resize-observer";
 import { debounce } from "@solid-primitives/scheduled";
-import {
-  type ComponentProps,
-  createSignal,
-  For,
-  type JSX,
-  Show,
-  type ValidComponent,
-} from "solid-js";
+import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
+import { createSignal, For, Show } from "solid-js";
 import { useControls } from "~/context/controls";
 import useFlexRadio from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
@@ -379,11 +373,10 @@ export function Panafall(props: { index: number }) {
                 </Resizable>
                 <ContextMenu>
                   <ContextMenuTrigger
-                    classList={{
+                    class={cn("absolute inset-0 select-none touch-none", {
                       "cursor-grabbing": dragging(),
                       "cursor-crosshair": !dragging(),
-                    }}
-                    class="absolute inset-0 select-none touch-none"
+                    })}
                     onWheel={
                       preferences.mousewheelTuning
                         ? (e: WheelEvent) => {
@@ -671,13 +664,15 @@ export function Panafall(props: { index: number }) {
                 }
               >
                 <div
-                  class="absolute inset-y-0 w-px translate-x-(--cursor-x) pointer-events-none will-change-transform pointer-coarse:hidden z-(--z-chrome)"
-                  classList={{
-                    "backdrop-invert-100":
-                      preferences.enableTransparencyEffects,
-                    "border-x border-l-foreground border-r-background opacity-75":
-                      !preferences.enableTransparencyEffects,
-                  }}
+                  class={[
+                    "absolute inset-y-0 w-px translate-x-(--cursor-x) pointer-events-none will-change-transform pointer-coarse:hidden z-(--z-chrome)",
+                    {
+                      "backdrop-invert-100":
+                        preferences.enableTransparencyEffects,
+                      "border-x border-l-foreground border-r-background opacity-75":
+                        !preferences.enableTransparencyEffects,
+                    },
+                  ]}
                   style={{
                     "--cursor-x": `${cellPosX()}px`,
                     "--cursor-y": `${pos.y}px`,

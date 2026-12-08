@@ -1,7 +1,8 @@
 import * as FileFieldPrimitive from "@kobalte/core/file-field";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import { cva } from "class-variance-authority";
-import type { JSX, ValidComponent } from "solid-js";
+
 import { children } from "solid-js";
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";

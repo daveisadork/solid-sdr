@@ -1,10 +1,11 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as ToastPrimitive from "@kobalte/core/toast";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import { Portal } from "@solidjs/web";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
-import type { JSX, ValidComponent } from "solid-js";
+
 import { Match, Switch } from "solid-js";
-import { Portal } from "solid-js/web";
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 

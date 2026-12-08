@@ -1,7 +1,7 @@
 import { type DvkRecording, validateDvkWavFile } from "@repo/flexlib";
 import { Key } from "@solid-primitives/keyed";
+import { Dynamic } from "@solidjs/web";
 import { Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
 import { createEffect, createSignal } from "~/lib/solid2";

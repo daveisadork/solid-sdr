@@ -1,4 +1,5 @@
-import { type ComponentProps, createMemo, type JSX, Show } from "solid-js";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { createMemo, Show } from "solid-js";
 import { omit } from "~/lib/solid2";
 import { cn } from "../../lib/utils";
 import {

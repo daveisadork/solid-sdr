@@ -1,11 +1,13 @@
 import { makePersisted } from "@solid-primitives/storage";
-import { createResource, type ParentComponent, Show } from "solid-js";
 import {
+  createResource,
   createStore,
+  type ParentComponent,
   produce,
   type SetStoreFunction,
+  Show,
   type Store,
-} from "solid-js/store";
+} from "solid-js";
 import { showToast } from "~/components/ui/toast";
 import { SLOT_COUNT } from "~/lib/panafall-layout";
 import { createEffect, type StoreSetter } from "~/lib/solid2";

@@ -1,7 +1,7 @@
 import { createPresence } from "@solid-primitives/presence";
+import { Portal } from "@solidjs/web";
 import gt from "semver/functions/gt";
 import { createResource, createSignal, Show } from "solid-js";
-import { Portal } from "solid-js/web";
 import { createEffect, onSettled } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
 import MaterialSymbolsOpenInNew from "~icons/material-symbols/open-in-new";

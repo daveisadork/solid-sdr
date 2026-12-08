@@ -12,6 +12,7 @@ import useFlexRadio, {
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { createEffect, createSignal } from "~/lib/solid2";
+import { cn } from "~/lib/utils";
 import BaselineDisplaySettings from "~icons/ic/baseline-display-settings";
 import { LicenseGate } from "../license-gate";
 import { Button } from "../ui/button";
@@ -646,11 +647,13 @@ export function PanSettings() {
     <div class="absolute top-0 left-(--cell-inset-left) max-h-[calc(100%-var(--cell-inset-bottom))] p-2 flex z-(--z-chrome) pointer-events-none transition-[left] duration-200 ease-linear">
       <div ref={setMenuRef}>
         <ToggleGroup
-          class="grid grid-cols-1 gap-1 pointer-events-auto rounded-lg fancy-bg-card border shadow-black overflow-auto max-h-full"
-          classList={{
-            "p-2": open(),
-            "rounded-r-none border-r-0": Boolean(openSection()) && open(),
-          }}
+          class={cn(
+            "grid grid-cols-1 gap-1 pointer-events-auto rounded-lg fancy-bg-card border shadow-black overflow-auto max-h-full",
+            {
+              "p-2": open(),
+              "rounded-r-none border-r-0": Boolean(openSection()) && open(),
+            },
+          )}
           style={{
             "scrollbar-width": "thin",
           }}

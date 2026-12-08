@@ -1,8 +1,9 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { SliceController } from "@repo/flexlib";
-import type { ValidComponent } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import type { ValidComponent } from "@solidjs/web";
+import { Dynamic } from "@solidjs/web";
+
 import type { SliceState } from "~/context/flexradio";
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";

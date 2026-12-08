@@ -1,14 +1,9 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { Polymorphic } from "@kobalte/core/polymorphic";
+import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
-import type {
-  Accessor,
-  Component,
-  ComponentProps,
-  JSX,
-  ValidComponent,
-} from "solid-js";
+import type { Accessor, Component } from "solid-js";
 import {
   createMemo,
   createSignal,

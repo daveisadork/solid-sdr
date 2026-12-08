@@ -1,7 +1,8 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as ToggleGroupPrimitive from "@kobalte/core/toggle-group";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import type { VariantProps } from "class-variance-authority";
-import type { JSX, ValidComponent } from "solid-js";
+
 import { toggleVariants } from "~/components/ui/toggle";
 import { createContext, omit, useContext } from "~/lib/solid2";
 import { cn } from "~/lib/utils";

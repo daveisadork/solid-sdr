@@ -1,6 +1,7 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as ProgressPrimitive from "@kobalte/core/progress";
-import type { Component, JSX, ValidComponent } from "solid-js";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import type { Component } from "solid-js";
 
 import { Label } from "~/components/ui/label";
 import { omit } from "~/lib/solid2";

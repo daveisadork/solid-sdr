@@ -1,5 +1,6 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
-import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createMemo, createSignal, For, Show } from "solid-js";
 
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { createEffect } from "~/lib/solid2";
@@ -200,11 +201,13 @@ export function SimpleMeter(props: MeterProps) {
               return (
                 <div class="absolute inset-0 rounded-xl overflow-hidden">
                   <div
-                    class="absolute inset-y-px right-full rounded-full aspect-square translate-x-(--peak-position) will-change-transform"
-                    classList={{
-                      "bg-foreground": peakOffset() <= 99.9,
-                      "bg-red-500": peakOffset() > 99.9,
-                    }}
+                    class={[
+                      "absolute inset-y-px right-full rounded-full aspect-square translate-x-(--peak-position) will-change-transform",
+                      {
+                        "bg-foreground": peakOffset() <= 99.9,
+                        "bg-red-500": peakOffset() > 99.9,
+                      },
+                    ]}
                     style={{
                       "--peak-position": `${peakOffset()}cqw`,
                       transition: `transform ${1 / (props.meter?.fps || 4)}s linear`,
@@ -233,12 +236,16 @@ export function SimpleMeter(props: MeterProps) {
             <For each={tickLabels()}>
               {(label) => (
                 <div
-                  class="w-0 basis-0 flex flex-col"
-                  classList={{
-                    "items-center": !(label.isEdge && props.containTickLabels),
-                    "items-start": label.isMin && props.containTickLabels,
-                    "items-end": label.isMax && props.containTickLabels,
-                  }}
+                  class={[
+                    "w-0 basis-0 flex flex-col",
+                    {
+                      "items-center": !(
+                        label.isEdge && props.containTickLabels
+                      ),
+                      "items-start": label.isMin && props.containTickLabels,
+                      "items-end": label.isMax && props.containTickLabels,
+                    },
+                  ]}
                 >
                   <Show
                     when={

@@ -6,6 +6,7 @@ import useFlexRadio, {
 } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { createStore } from "~/lib/solid2";
+import { cn } from "~/lib/utils";
 import BaselineDelete from "~icons/ic/baseline-delete";
 import {
   ContextMenu,
@@ -146,10 +147,9 @@ export function Tnf(props: { tnf: TnfState; pan: PanadapterState }) {
             }}
           >
             <ContextMenuTrigger
-              class="absolute inset-0 touch-none"
-              classList={{
+              class={cn("absolute inset-0 touch-none", {
                 "pointer-events-none": contextMenuOpen(),
-              }}
+              })}
             >
               <div class="absolute inset-0 border-x tnf-stripes" />
             </ContextMenuTrigger>

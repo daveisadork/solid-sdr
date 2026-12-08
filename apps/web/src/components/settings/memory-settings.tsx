@@ -5,7 +5,8 @@ import type { Radio } from "@repo/flexlib";
 import type { MemoryController } from "@repo/flexlib/flex/memory";
 import { Key } from "@solid-primitives/keyed";
 import { ReactiveSet } from "@solid-primitives/set";
-import { createMemo, For, type JSX, type Setter, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createMemo, For, type Setter, Show } from "solid-js";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
@@ -371,7 +372,7 @@ function MemorySettingsInner(componentProps: { radio: Radio }) {
             fallback={
               <TableRow>
                 <TableCell
-                  colSpan={columnHeaders.length + 2}
+                  colspan={columnHeaders.length + 2}
                   class="h-24 text-center"
                 >
                   No results.

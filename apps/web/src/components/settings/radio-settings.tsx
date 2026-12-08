@@ -9,8 +9,8 @@ import {
   type Radio,
   type RadioOscillatorSetting,
 } from "@repo/flexlib";
+import { Dynamic } from "@solidjs/web";
 import { For, Show, untrack } from "solid-js";
-import { Dynamic } from "solid-js/web";
 import useFlexRadio, {
   type FilterPresetState,
   type NtpSourceState,
@@ -22,6 +22,7 @@ import {
   createStore,
   reconcile,
 } from "~/lib/solid2";
+import { cn } from "~/lib/utils";
 import CheckIcon from "~icons/material-symbols/check";
 import CircleIcon from "~icons/material-symbols/circle";
 import CircleOutlineIcon from "~icons/material-symbols/circle-outline";
@@ -1110,10 +1111,10 @@ function RadioSettingsInner(props: { radio: Radio }) {
                       </TableCell>
                       <TableCell class="flex justify-end">
                         <Dynamic
-                          classList={{
+                          class={cn({
                             "text-success-foreground": feature.enabled,
                             "text-error-foreground": !feature.enabled,
-                          }}
+                          })}
                           component={feature.enabled ? CheckIcon : CloseIcon}
                         />
                       </TableCell>

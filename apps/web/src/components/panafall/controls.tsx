@@ -1,5 +1,6 @@
-import type { ComponentProps } from "solid-js";
-import { Portal } from "solid-js/web";
+import type { ComponentProps } from "@solidjs/web";
+import { Portal } from "@solidjs/web";
+
 import { usePanafall } from "~/context/panafall";
 
 type PanafallControlProps = ComponentProps<typeof Portal>;

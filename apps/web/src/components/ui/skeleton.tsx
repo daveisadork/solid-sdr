@@ -1,6 +1,7 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as SkeletonPrimitive from "@kobalte/core/skeleton";
-import type { ValidComponent } from "solid-js";
+import type { ValidComponent } from "@solidjs/web";
+
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 

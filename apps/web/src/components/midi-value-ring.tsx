@@ -113,12 +113,14 @@ export function MidiValueRing(props: {
         y={CENTER}
         text-anchor="middle"
         dominant-baseline="middle"
-        class="text-[24px] font-bold"
-        classList={{
-          "fill-green-500": isNoteMessage(props.message) && latchedOn(),
-          "fill-red-500": isNoteMessage(props.message) && !latchedOn(),
-          "fill-current": !isNoteMessage(props.message),
-        }}
+        class={[
+          "text-[24px] font-bold",
+          {
+            "fill-green-500": isNoteMessage(props.message) && latchedOn(),
+            "fill-red-500": isNoteMessage(props.message) && !latchedOn(),
+            "fill-current": !isNoteMessage(props.message),
+          },
+        ]}
       >
         <Show when={isNoteMessage(props.message)} fallback={`${percent()}%`}>
           {noteLabel()}

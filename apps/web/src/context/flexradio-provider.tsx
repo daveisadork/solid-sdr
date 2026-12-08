@@ -33,7 +33,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Timeline } from "~/components/ui/timeline";
 import { showToast } from "~/components/ui/toast";
-import { createEffect, createStore, flush, reconcile } from "~/lib/solid2";
+import { createEffect, createStore, reconcile } from "~/lib/solid2";
 import { useDebugMode } from "./debug-mode";
 import {
   ConnectionStage,
@@ -115,24 +115,30 @@ export const FlexRadioProvider: ParentComponent = (props) => {
   const teardownRadioConnection = (options?: { resetState?: boolean }) => {
     const { resetState = true } = options ?? {};
     cleanupRadioSubscriptions();
-    const currentRadio = activeRadio();
-    // Reset state BEFORE nulling the radio accessor: components resolve
-    // controllers from state-held ids, so state must unmount them while the
-    // radio can still satisfy the lookups.
     if (resetState) {
       setState(reconcile(initialState()));
       spots.clear();
-      flush();
+    } else {
+      setActiveRadio(null);
     }
-    setActiveRadio(null);
-    flush();
-    currentRadio
-      ?.disconnect()
-      .then(() => console.log("disconnected"))
-      .catch((error) =>
-        console.error("Error closing flex radio session", error),
-      );
   };
+
+  createEffect(
+    () => state.connectModal.status,
+    (status) => {
+      if (status === ConnectionState.disconnected) setActiveRadio(null);
+    },
+  );
+
+  createEffect(activeRadio, (radio) => {
+    return () =>
+      radio
+        ?.disconnect()
+        .then(() => console.log("disconnected"))
+        .catch((error) =>
+          console.error("Error closing flex radio session", error),
+        );
+  });
 
   const debug = useDebugMode();
   const flexClient = createMemo(() => {
@@ -481,25 +487,11 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     } catch (error) {
       console.error("Failed to connect to radio", error);
       showToast({
-        description: "Failed to connect to radio",
+        title: "Failed to connect to radio",
+        description: String(error),
         variant: "error",
       });
-      setState((draft) => {
-        draft.connectModal.status = ConnectionState.disconnected;
-        draft.connectModal.selectedRadio = null;
-        draft.connectModal.stage = ConnectionStage.TCP;
-        draft.clientHandle = null;
-        draft.clientHandleInt = null;
-      });
-      cleanupRadioSubscriptions();
-      if (activeRadio() === radio) {
-        setActiveRadio(null);
-      }
-      try {
-        await radio.disconnect();
-      } catch (closeError) {
-        console.error("Error while closing failed session", closeError);
-      }
+      teardownRadioConnection({ resetState: true });
       return;
     }
     setState((draft) => {

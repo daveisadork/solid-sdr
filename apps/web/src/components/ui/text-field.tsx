@@ -118,13 +118,13 @@ const TextFieldLabel = <T extends ValidComponent = "label">(
   );
 };
 
-type TextFieldDescriptionProps<T extends ValidComponent = "div"> =
-  TextFieldPrimitive.TextFieldDescriptionProps<T> & {
+type TextFieldDescriptionProps =
+  TextFieldPrimitive.TextFieldDescriptionProps & {
     class?: string | undefined;
   };
 
 const TextFieldDescription = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, TextFieldDescriptionProps<T>>,
+  props: PolymorphicProps<T, TextFieldDescriptionProps>,
 ) => {
   const others = omit(props as TextFieldDescriptionProps, "class");
   return (

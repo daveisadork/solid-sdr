@@ -171,13 +171,13 @@ const NumberFieldDecrementTrigger = <T extends ValidComponent = "button">(
   );
 };
 
-type NumberFieldDescriptionProps<T extends ValidComponent = "div"> =
-  NumberFieldPrimitive.NumberFieldDescriptionProps<T> & {
+type NumberFieldDescriptionProps =
+  NumberFieldPrimitive.NumberFieldDescriptionProps & {
     class?: string | undefined;
   };
 
 const NumberFieldDescription = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, NumberFieldDescriptionProps<T>>,
+  props: PolymorphicProps<T, NumberFieldDescriptionProps>,
 ) => {
   const others = omit(props as NumberFieldDescriptionProps, "class");
   return (

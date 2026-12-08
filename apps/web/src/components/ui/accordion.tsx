@@ -7,13 +7,12 @@ import { cn } from "~/lib/utils";
 
 const Accordion = AccordionPrimitive.Root;
 
-type AccordionItemProps<T extends ValidComponent = "div"> =
-  AccordionPrimitive.AccordionItemProps<T> & {
-    class?: string | undefined;
-  };
+type AccordionItemProps = AccordionPrimitive.AccordionItemProps & {
+  class?: string | undefined;
+};
 
 const AccordionItem = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, AccordionItemProps<T>>,
+  props: PolymorphicProps<T, AccordionItemProps>,
 ) => {
   const others = omit(props as AccordionItemProps, "class");
   return (

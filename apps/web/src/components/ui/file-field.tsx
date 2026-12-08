@@ -71,13 +71,13 @@ const FileFieldLabel = <T extends ValidComponent = "label">(
   );
 };
 
-type FileFieldDescriptionProps<T extends ValidComponent = "div"> =
-  FileFieldPrimitive.FileFieldDescriptionProps<T> & {
+type FileFieldDescriptionProps =
+  FileFieldPrimitive.FileFieldDescriptionProps & {
     class?: string | undefined;
   };
 
 const FileFieldDescription = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, FileFieldDescriptionProps<T>>,
+  props: PolymorphicProps<T, FileFieldDescriptionProps>,
 ) => {
   const others = omit(props as FileFieldDescriptionProps, "class");
   return (

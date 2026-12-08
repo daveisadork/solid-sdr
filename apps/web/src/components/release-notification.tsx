@@ -1,7 +1,7 @@
 import { createPresence } from "@solid-primitives/presence";
 import { Portal } from "@solidjs/web";
 import gt from "semver/functions/gt";
-import { createResource, createSignal, Show } from "solid-js";
+import { createMemo, createSignal, refresh, Show } from "solid-js";
 import { createEffect, onSettled } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
 import MaterialSymbolsOpenInNew from "~icons/material-symbols/open-in-new";
@@ -15,29 +15,32 @@ export function ReleaseNotification() {
   const presence = createPresence(show, {
     transitionDuration: 150,
   });
-  const [currentRelease, { refetch }] = createResource<{
-    tag_name: string;
-    name: string;
-    html_url: string;
-    draft: boolean;
-    prerelease: boolean;
-  }>(async () => {
-    const response = await fetch(
-      "https://api.github.com/repos/daveisadork/solid-sdr/releases/latest",
-    );
-    return await response.json();
-  });
-
-  createEffect(
-    () => currentRelease()?.tag_name,
-    (currentVersion) => {
-      if (!currentVersion) return;
-      setHasNewVersion(gt(currentVersion, APP_VERSION));
+  const currentRelease = createMemo(
+    async (): Promise<{
+      tag_name: string;
+      name: string;
+      html_url: string;
+      draft: boolean;
+      prerelease: boolean;
+    }> => {
+      const response = await fetch(
+        "https://api.github.com/repos/daveisadork/solid-sdr/releases/latest",
+      );
+      return await response.json();
     },
   );
 
+  createEffect(() => currentRelease()?.tag_name, {
+    effect: (currentVersion) => {
+      if (!currentVersion) return;
+      setHasNewVersion(gt(currentVersion, APP_VERSION));
+    },
+    // An offline or rate-limited update check must not break the app.
+    error: (err) => console.warn("Release check failed", err),
+  });
+
   onSettled(() => {
-    const interval = setInterval(refetch, 300_000);
+    const interval = setInterval(() => refresh(currentRelease), 300_000);
     return () => clearInterval(interval);
   });
 

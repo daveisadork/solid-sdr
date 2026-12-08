@@ -2,7 +2,7 @@ import type { Radio } from "@repo/flexlib";
 import type { JSX } from "@solidjs/web";
 import { Dynamic } from "@solidjs/web";
 import { unzip, zip } from "fflate";
-import { createMemo, createResource, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Loading, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { createEffect, createStore, type StoreSetter } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
@@ -450,7 +450,7 @@ function ImportExportInner(props: { radio: Radio }) {
   const busy = () => exporting() || importing();
 
   // Export
-  const [exportMeta] = createResource(async () => {
+  const exportMeta = createMemo(async () => {
     const buf = await props.radio.createDownload("db_meta_data").start();
     return parseDbMetaData(new TextDecoder().decode(buf));
   });
@@ -578,22 +578,23 @@ function ImportExportInner(props: { radio: Radio }) {
         </TabsList>
 
         <TabsContent value="export" class="flex flex-col">
-          <Show
-            when={exportMeta()}
+          <Loading
             fallback={<div class="text-muted-foreground text-sm">Loading…</div>}
           >
-            {(m) => (
-              <SelectionPanel
-                meta={m()}
-                sel={exportSel}
-                setSel={setExportSel}
-                allSelected={exportAllSelected()}
-                anySelected={exportAnySelected()}
-                onToggleAll={exportToggleAll}
-                onToggleSection={exportToggleSection}
-              />
-            )}
-          </Show>
+            <Show when={exportMeta()}>
+              {(m) => (
+                <SelectionPanel
+                  meta={m()}
+                  sel={exportSel}
+                  setSel={setExportSel}
+                  allSelected={exportAllSelected()}
+                  anySelected={exportAnySelected()}
+                  onToggleAll={exportToggleAll}
+                  onToggleSection={exportToggleSection}
+                />
+              )}
+            </Show>
+          </Loading>
         </TabsContent>
 
         <TabsContent value="import" class="flex flex-col gap-2">

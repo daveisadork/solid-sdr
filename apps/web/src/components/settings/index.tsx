@@ -1,5 +1,5 @@
 import { useMatch, useNavigate } from "@solidjs/router";
-import { createMemo, lazy, Show } from "solid-js";
+import { createMemo, Loading, lazy, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { createEffect, Errored } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
@@ -261,7 +261,15 @@ export function Settings() {
                   <SettingsError error={error()} reset={reset} tab={tab} />
                 )}
               >
-                <Tab />
+                {/* Lazy tab chunks and async reads suspend here, not at an
+                    app-wide boundary. */}
+                <Loading
+                  fallback={
+                    <div class="text-sm text-muted-foreground">Loading…</div>
+                  }
+                >
+                  <Tab />
+                </Loading>
               </Errored>
             );
           }}

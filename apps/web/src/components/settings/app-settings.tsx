@@ -1,12 +1,5 @@
 import { useColorMode } from "@kobalte/core/color-mode";
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { useRtc } from "~/context/rtc";
 import { createEffect, reconcile } from "~/lib/solid2";
@@ -122,20 +115,21 @@ export function AppSettings() {
   const [newRelease, setNewRelease] = createSignal(false);
   const [importFile, setImportFile] = createSignal<File>();
 
-  const [currentRelease] = createResource(async () => {
+  const currentRelease = createMemo(async () => {
     const response = await fetch(
       "https://api.github.com/repos/daveisadork/solid-sdr/releases/latest",
     );
     return await response.json();
   });
 
-  createEffect(
-    () => currentRelease()?.tag_name,
-    (currentVersion) => {
+  createEffect(() => currentRelease()?.tag_name, {
+    effect: (currentVersion) => {
       if (!currentVersion) return;
       setNewRelease(!APP_VERSION.startsWith(currentVersion));
     },
-  );
+    // An offline or rate-limited update check must not break the dialog.
+    error: (err) => console.warn("Release check failed", err),
+  });
 
   const downloadUrl = createMemo(() => {
     const blob = new Blob([JSON.stringify(preferences, null, 2)], {

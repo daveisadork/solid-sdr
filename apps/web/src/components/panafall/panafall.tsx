@@ -8,7 +8,6 @@ import {
   For,
   type JSX,
   Show,
-  untrack,
   type ValidComponent,
 } from "solid-js";
 import { useControls } from "~/context/controls";
@@ -138,7 +137,7 @@ export function Panafall(props: { index: number }) {
     setPanafallPortalRef,
     panafallPortalRef,
     dragOffset,
-    setDragOffset,
+    setDragCenter,
   } = usePanafall();
 
   /** Cell-local mouse x, converted once per position change. */
@@ -154,14 +153,18 @@ export function Panafall(props: { index: number }) {
       drag.originX = 0;
       drag.originFreq = 0;
       setDragging(false);
-      setDragOffset(0);
+      setDragCenter(undefined);
     },
   );
 
   const _setPanCenter = (newCenter: number) => {
     newCenter = parseFloat(newCenter.toFixed(6));
     if (newCenter === panadapter()?.centerFrequencyMHz) {
-      if (!drag.down) drag.originX = 0;
+      // No center update is coming to end the drag offset, so end it here.
+      if (!drag.down) {
+        drag.originX = 0;
+        setDragCenter(undefined);
+      }
       return;
     }
     panadapterController()?.setCenterFrequency(newCenter);
@@ -238,6 +241,7 @@ export function Panafall(props: { index: number }) {
     }
     const newOffset = clientXToCellX(event.x) - drag.originX;
     const freq = drag.originFreq - pxToMHz(newOffset);
+    setDragCenter(freq);
     setPanCenter(freq);
   };
 
@@ -248,6 +252,7 @@ export function Panafall(props: { index: number }) {
 
       drag.down = true;
       drag.downX = clientXToCellX(x);
+      drag.originX = 0;
       drag.originFreq = panadapter()?.centerFrequencyMHz ?? 0;
     },
     onMove(event) {
@@ -259,7 +264,7 @@ export function Panafall(props: { index: number }) {
       const newOffset = clientXToCellX(event.x) - drag.originX;
       const freq = drag.originFreq - pxToMHz(newOffset);
       if (preferences.smoothScroll) {
-        setDragOffset(newOffset);
+        setDragCenter(freq);
       }
       setPanCenter(freq, preferences.smoothScroll);
     },
@@ -267,34 +272,32 @@ export function Panafall(props: { index: number }) {
     onLeave: finalizeDrag,
   });
 
-  const updateScroll = (prevCenter: number, newCenter: number) => {
-    const oldOffset = dragOffset();
-    if (oldOffset === 0) {
-      return;
-    }
-    const deltaPx = mhzToPx(newCenter - prevCenter);
-    let offset =
-      preferences.smoothScroll && drag.down ? oldOffset + deltaPx : 0;
-    let originX = drag.down ? drag.originX - deltaPx : 0;
-    const wrapperWidth = panadapterWrapperSize.width ?? 0;
-    if (Math.abs(deltaPx) > wrapperWidth) {
-      // this typically happens when changing bands
-      offset = 0;
-      originX = wrapperWidth / 2;
-    }
-    setDragOffset(offset);
-    drag.originX = originX;
-    drag.originFreq = newCenter;
-  };
-
+  // Ends the drag offset when it no longer applies. dragOffset itself is
+  // derived, so these writes only clean up; nothing reads a stale offset.
   createEffect(
-    () => ({ center: panadapter()?.centerFrequencyMHz, scale: pxPerMHz() }),
-    ({ center, scale }, prev) => {
-      if (prev?.scale !== scale) {
+    () => ({
+      center: panadapter()?.centerFrequencyMHz,
+      pxPerMHz: pxPerMHz(),
+    }),
+    (next, prev) => {
+      if (!prev || next.center === undefined) return;
+      if (prev.pxPerMHz !== next.pxPerMHz) {
         // bandwidth changed or screen resize
-        setDragOffset(0);
-      } else if (prev?.center && center && prev.center !== center) {
-        untrack(() => updateScroll(prev.center, center));
+        setDragCenter(undefined);
+      } else if (prev.center !== undefined && prev.center !== next.center) {
+        if (!drag.down) {
+          // the drag's final center landed
+          setDragCenter(undefined);
+        } else if (
+          Math.abs(mhzToPx(next.center - prev.center)) >
+          (panadapterWrapperSize.width ?? 0)
+        ) {
+          // this typically happens when changing bands: re-anchor the drag
+          // at the pointer so it continues from the new center
+          setDragCenter(undefined);
+          drag.originFreq = next.center;
+          drag.originX = cellPosX();
+        }
       }
     },
   );

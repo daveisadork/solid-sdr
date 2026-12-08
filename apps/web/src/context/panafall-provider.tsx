@@ -107,9 +107,19 @@ export const PanafallProvider: ParentComponent<{
   const freqToAnchorX = (freq: number) => roundToDevicePixels(freqToX(freq));
   const mhzToAnchorPx = (mhz: number) => roundToDevicePixels(mhzToPx(mhz));
 
-  const [dragOffset, setDragOffsetRaw] = createSignal(0);
-  const setDragOffset = (px: number) =>
-    setDragOffsetRaw(roundToDevicePixels(px));
+  // The offset derives from the drag target and the actual center together,
+  // so when the center lands it updates in the same pass: there's no moment
+  // where a reader sees the new center with a stale offset.
+  const [dragCenter, setDragCenter] = createSignal<number>();
+  const dragOffset = createMemo(() => {
+    const target = dragCenter();
+    const center = panadapter()?.centerFrequencyMHz;
+    if (target === undefined || center === undefined) return 0;
+    const px = mhzToPx(center - target);
+    // The center jumped away from the drag (e.g. a band change).
+    if (Math.abs(px) > (panadapterWrapperSize.width ?? 0)) return 0;
+    return roundToDevicePixels(px);
+  });
 
   const sliceAnchorX = (slice: SliceState) => {
     const target = slice.diversityChild
@@ -187,7 +197,7 @@ export const PanafallProvider: ParentComponent<{
             sliceAnchorX,
             visualAnchorX,
             dragOffset,
-            setDragOffset,
+            setDragCenter,
             xToFreq,
           }}
         >

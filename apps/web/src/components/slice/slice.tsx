@@ -128,22 +128,6 @@ export function Slice(props: {
     }
   });
 
-  // Effect-mirrored so flagSide never pairs a new center frequency with the
-  // not-yet-rebased dragOffset (rebasing happens in a Panafall effect) —
-  // that transient would latch a spurious side flip.
-  // TODO(solid 2): this relies on Panafall's rebase effect running before this
-  // one, which 2.0 doesn't guarantee (EFFECT_RELAY_TEAR on flagSide). Fix at
-  // the source: rebase dragOffset in the same update as the center change
-  // (e.g. a derived signal in panafall-provider, moving updateScroll's logic
-  // out of panafall.tsx), then read visualAnchorX directly and drop anchorX.
-  const [anchorX, setAnchorX] = createSignal(0);
-  createEffect(
-    () => visualAnchorX(props.slice),
-    (x) => {
-      setAnchorX(x);
-    },
-  );
-
   // Hysteresis reducer: keeps the current side until the flag would poke past
   // a visible edge, then flips to whichever side has more room.
   const flagSide = createMemo<"left" | "right">((side) => {
@@ -159,7 +143,7 @@ export function Slice(props: {
     const width = panadapterWrapperSize.width ?? 0;
     if (!width) return side;
     const insets = settledInsets();
-    const x = anchorX();
+    const x = visualAnchorX(props.slice);
     const flagWidth = flagSize.width ?? 0;
     const visRight = width - insets.right;
     const flagLeft = side === "left" ? x - flagWidth : x;

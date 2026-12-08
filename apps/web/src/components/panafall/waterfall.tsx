@@ -1,6 +1,6 @@
 import type { VitaWaterfallPacket, WaterfallController } from "@repo/flexlib";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { batch, createMemo, Show, untrack } from "solid-js";
+import { createMemo, Show, untrack } from "solid-js";
 import type { PanadapterState, WaterfallState } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
@@ -348,15 +348,13 @@ export function Waterfall(props: {
       }
 
       if (startingBin + binsInThisFrame >= totalBins) {
-        batch(() => {
-          if (canvas.width !== offscreen.width) {
-            setCanvasWidth(offscreen.width);
-          }
+        if (canvas.width !== offscreen.width) {
+          setCanvasWidth(offscreen.width);
+        }
 
-          if (canvas.height !== offscreen.height) {
-            setCanvasHeight(offscreen.height);
-          }
-        });
+        if (canvas.height !== offscreen.height) {
+          setCanvasHeight(offscreen.height);
+        }
 
         // Coalesce to one paint per frame
         if (!paintScheduled) {
@@ -374,10 +372,8 @@ export function Waterfall(props: {
           });
         }
 
-        batch(() => {
-          setBinBandwidth(binBandwidth);
-          setLastCalculatedCenter(calculatedCenter);
-        });
+        setBinBandwidth(binBandwidth);
+        setLastCalculatedCenter(calculatedCenter);
         expFrame = Math.max(frame + 1, expFrame);
       }
     };

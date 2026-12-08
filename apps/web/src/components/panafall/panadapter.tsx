@@ -11,8 +11,7 @@ import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
 import { deviceScale, pixelDensity } from "~/lib/device-scale";
 import { createEffect, onSettled, snapshot } from "~/lib/solid2";
-import type { LinearScaleTick } from "../linear-scale";
-import { LinearScale } from "../linear-scale";
+import { createScaleTicks, LinearScale } from "../linear-scale";
 import { DetachedSlices, Slice } from "../slice";
 import { DisplayMarkers } from "./display-markers";
 import { PanadapterGrid } from "./panadapter-grid";
@@ -41,11 +40,6 @@ export function Panadapter(props: {
   const { preferences } = usePreferences();
 
   const [canvasRef, setCanvasRef] = createSignal<HTMLCanvasElement>();
-  // TODO(solid 2): LinearScale reports its ticks up through an effect
-  // (onTicksChange), so the grid is always a flush behind the scale
-  // (EFFECT_RELAY_TEAR). Compute the ticks here in a memo instead, as
-  // frequencyTicks does, and pass them to both the grid and the scale.
-  const [levelTicks, setLevelTicks] = createSignal<LinearScaleTick[]>([]);
   const [worker, setWorker] = createSignal<Worker>();
 
   const { setRuntime } = useRuntime();
@@ -65,6 +59,20 @@ export function Panadapter(props: {
     setPanadapterWrapper,
     panadapterWrapperSize,
   } = usePanafall();
+
+  // Shared by the dBm scale and the grid lines so both update in the same pass.
+  const levelTicks = createScaleTicks(
+    {
+      get min() {
+        return props.pan.lowDbm;
+      },
+      get max() {
+        return props.pan.highDbm;
+      },
+      format: (value) => `${Math.round(value)}`,
+    },
+    () => panadapterWrapperSize.height,
+  );
 
   const frequencyTicks = createMemo<FrequencyGridTick[]>(() => {
     const width = panadapterWrapperSize.width;
@@ -284,8 +292,7 @@ export function Panadapter(props: {
               class="h-full"
               tickClass="pr-0.5"
               labelClass="text-[10px] font-semibold scale-text-shadow"
-              format={(value) => `${Math.round(value)}`}
-              onTicksChange={setLevelTicks}
+              ticks={levelTicks()}
             />
           </div>
         </div>

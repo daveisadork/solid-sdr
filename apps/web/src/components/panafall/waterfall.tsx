@@ -1,10 +1,7 @@
 import type { VitaWaterfallPacket, WaterfallController } from "@repo/flexlib";
 import { createElementSize } from "@solid-primitives/resize-observer";
 import { batch, createMemo, Show, untrack } from "solid-js";
-import useFlexRadio, {
-  type PanadapterState,
-  type WaterfallState,
-} from "~/context/flexradio";
+import type { PanadapterState, WaterfallState } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";

@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, Show, untrack } from "solid-js";
+import { createSignal, onCleanup, Show } from "solid-js";
 import type { ParsedMidiMessage } from "~/lib/midi";
 import { createEffect } from "~/lib/solid2";
 

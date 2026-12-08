@@ -1,8 +1,7 @@
 import { useMatch, useNavigate } from "@solidjs/router";
 import { createMemo, lazy, Show } from "solid-js";
-import { Dynamic } from "solid-js/web";
 import useFlexRadio from "~/context/flexradio";
-import { createEffect, Errored, onSettled } from "~/lib/solid2";
+import { createEffect, Errored } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
 import AreaChartIcon from "~icons/material-symbols/area-chart";
 import BookmarksIcon from "~icons/material-symbols/bookmarks";
@@ -255,15 +254,18 @@ export function Settings() {
             DialogContent too, or a throw before that body leaves the
             open dialog blank. */}
         <Show when={shownTab()} keyed>
-          {(tab) => (
-            <Errored
-              fallback={(error, reset) => (
-                <SettingsError error={error()} reset={reset} tab={tab} />
-              )}
-            >
-              <Dynamic component={tabs[tab]} />
-            </Errored>
-          )}
+          {(tab) => {
+            const Tab = tabs[tab];
+            return (
+              <Errored
+                fallback={(error, reset) => (
+                  <SettingsError error={error()} reset={reset} tab={tab} />
+                )}
+              >
+                <Tab />
+              </Errored>
+            );
+          }}
         </Show>
       </Dialog>
       <DropdownMenu>

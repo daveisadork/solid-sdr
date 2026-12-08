@@ -1,5 +1,5 @@
-import { type Component, createSignal, type JSX } from "solid-js";
-import { createEffect, omit } from "~/lib/solid2";
+import type { Component, JSX } from "solid-js";
+import { createMemo, createSignal, omit } from "~/lib/solid2";
 
 type FrequencyInputProps = Omit<
   JSX.InputHTMLAttributes<HTMLInputElement>,
@@ -88,16 +88,14 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
     "classList",
   );
 
-  const [editing, setEditing] = createSignal(false);
-  const [digitString, setDigitString] = createSignal(
+  const [digitString, setDigitString] = createSignal(() =>
     canonicalDigitsFromHz(props.valueHz),
   );
 
-  let baselineHz = Number.parseInt(digitString(), 10) || 0;
   let cancelCommit = false;
 
-  const formattedValue = () => formatDigits(digitString());
-  const digitsValue = () => Number.parseInt(digitString(), 10) || 0;
+  const formattedValue = createMemo(() => formatDigits(digitString()));
+  const digitsValue = createMemo(() => Number.parseInt(digitString(), 10) || 0);
 
   const updateDigits = (
     nextDigits: string,
@@ -129,15 +127,14 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
 
   const commitDigits = async () => {
     const targetHz = Math.max(0, Math.round(digitsValue()));
-    if (targetHz === baselineHz) {
+    if (targetHz === props.valueHz) {
       return;
     }
     try {
       await props.onCommit?.(targetHz);
-      baselineHz = targetHz;
       setDigitString(canonicalDigitsFromHz(targetHz));
     } catch {
-      setDigitString(canonicalDigitsFromHz(baselineHz));
+      setDigitString(canonicalDigitsFromHz(props.valueHz));
     }
   };
 
@@ -235,14 +232,11 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
   };
 
   const handleFocus: JSX.EventHandler<HTMLInputElement, FocusEvent> = () => {
-    setEditing(true);
-    baselineHz = digitsValue();
     cancelCommit = false;
   };
 
   const handleEscape = (input: HTMLInputElement) => {
     cancelCommit = true;
-    updateDigits(String(baselineHz), digitString().length, input);
     queueMicrotask(() => input.blur());
     props.onAbort?.();
   };
@@ -352,37 +346,18 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
     }
   };
 
-  // TODO: Blur is meant to abandon the edit (only Enter commits), but this
-  // calls commitDigits(). It only abandons today because setEditing(false)
-  // synchronously runs the valueHz effect, which resets digitString/baselineHz
-  // before commitDigits() reads them. In Solid 2.0 writes apply on a microtask,
-  // so blur would start committing. Make it reset to baselineHz explicitly
-  // instead of committing.
   const handleBlur: JSX.EventHandler<HTMLInputElement, FocusEvent> = async (
     event,
   ) => {
     const { currentTarget } = event;
-    setEditing(false);
     if (cancelCommit) {
       cancelCommit = false;
-      setDigitString(canonicalDigitsFromHz(baselineHz));
+      setDigitString(canonicalDigitsFromHz(props.valueHz));
       return;
     }
     await commitDigits();
     currentTarget.setSelectionRange(0, 0);
   };
-
-  createEffect(
-    () => ({
-      hz: Math.max(0, Math.round(props.valueHz ?? 0)),
-      editing: editing(),
-    }),
-    ({ hz, editing }) => {
-      if (editing) return;
-      setDigitString(canonicalDigitsFromHz(hz));
-      baselineHz = hz;
-    },
-  );
 
   return (
     <input

@@ -1,6 +1,5 @@
 import { createElementSize } from "@solid-primitives/resize-observer";
 import { createMemo, createSignal, For, type JSX } from "solid-js";
-import { createEffect, merge } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 export type LinearScaleProps = {
@@ -15,8 +14,20 @@ export type LinearScaleProps = {
   tickClass?: string;
   labelClass?: string;
   renderTick?: (value: number) => JSX.Element;
-  onTicksChange?: (ticks: LinearScaleTick[]) => void;
+  /** Precomputed ticks (see createScaleTicks); otherwise computed from this scale's own height. */
+  ticks?: LinearScaleTick[];
 };
+
+export type ScaleTickOptions = Pick<
+  LinearScaleProps,
+  | "min"
+  | "max"
+  | "tickSpacing"
+  | "format"
+  | "renderTick"
+  | "hideMin"
+  | "hideMax"
+>;
 
 export type LinearScaleTick = {
   value: number;
@@ -41,20 +52,17 @@ function defaultFormatter(value: number) {
     : value.toFixed(2).replace(/\.?0+$/, "");
 }
 
-export function LinearScale(props: LinearScaleProps) {
-  const merged = merge(
-    {
-      format: defaultFormatter,
-      tickSpacing: DEFAULT_TICK_SPACING,
-    },
-    props,
-  );
-  const [container, setContainer] = createSignal<HTMLDivElement>();
-  const size = createElementSize(container);
-
+/**
+ * Ticks for a vertical scale of the given height. Options are read lazily, so
+ * pass a props object or getters to keep them reactive.
+ */
+export function createScaleTicks(
+  options: ScaleTickOptions,
+  height: () => number | null | undefined,
+) {
   const targetTickCount = createMemo(() => {
-    const dimension = size.height;
-    const spacing = merged.tickSpacing ?? DEFAULT_TICK_SPACING;
+    const dimension = height();
+    const spacing = options.tickSpacing ?? DEFAULT_TICK_SPACING;
     if (!dimension || !Number.isFinite(dimension) || dimension <= 0) {
       return DEFAULT_TICK_COUNT;
     }
@@ -63,28 +71,28 @@ export function LinearScale(props: LinearScaleProps) {
   });
 
   const allTicks = createMemo<LinearScaleTick[]>(() => {
-    const min = Math.floor(merged.min);
-    const max = Math.ceil(merged.max);
-    const range = merged.max - merged.min;
-    const render = merged.renderTick || merged.format;
+    const min = Math.floor(options.min);
+    const max = Math.ceil(options.max);
+    const range = options.max - options.min;
+    const render = options.renderTick || options.format || defaultFormatter;
 
     return Array.from({ length: max - min + 1 }, (_, i) => {
       const value = min + i;
       return {
         value,
         label: render(value),
-        position: (merged.max - value) / range,
+        position: (options.max - value) / range,
         isEdge: min === value ? "min" : max === value ? "max" : null,
       };
     });
   });
 
-  const ticks = createMemo<LinearScaleTick[]>(() => {
+  return createMemo<LinearScaleTick[]>(() => {
     const target = targetTickCount();
     const ticks = allTicks().filter(
       (tick) =>
-        (!merged.hideMin || tick.isEdge !== "min") &&
-        (!merged.hideMax || tick.isEdge !== "max"),
+        (!options.hideMin || tick.isEdge !== "min") &&
+        (!options.hideMax || tick.isEdge !== "max"),
     );
     for (const step of scalingSteps) {
       const filtered = ticks.filter((tick) => tick.value % step === 0);
@@ -95,17 +103,20 @@ export function LinearScale(props: LinearScaleProps) {
     const modulo = Math.round(ticks.length / target);
     return ticks.filter((tick) => tick.value % modulo === 0);
   });
+}
 
-  createEffect(ticks, (next) => {
-    merged.onTicksChange?.(next);
-  });
+export function LinearScale(props: LinearScaleProps) {
+  const [container, setContainer] = createSignal<HTMLDivElement>();
+  const size = createElementSize(container);
+  const ownTicks = createScaleTicks(props, () => size.height);
+  const ticks = () => props.ticks ?? ownTicks();
 
   return (
     <div
       ref={setContainer}
       class={cn(
         "relative size-full flex select-none font-mono text-xs text-primary/80 flex-col",
-        merged.class,
+        props.class,
       )}
     >
       <For each={ticks()}>
@@ -113,7 +124,7 @@ export function LinearScale(props: LinearScaleProps) {
           <div
             class={cn(
               "absolute inset-x-0 top-(--tick-position)",
-              merged.tickClass,
+              props.tickClass,
             )}
             style={{ "--tick-position": `${tick.position * 100}%` }}
           >
@@ -121,7 +132,7 @@ export function LinearScale(props: LinearScaleProps) {
               <div
                 class={cn(
                   "absolute right-0 top-0 whitespace-nowrap text-xs font-medium text-primary scale-label-shadow -translate-y-1/2",
-                  merged.labelClass,
+                  props.labelClass,
                 )}
               >
                 {tick.label}

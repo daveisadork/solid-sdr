@@ -229,7 +229,6 @@ const Sidebar: Component<SidebarProps> = (rawProps) => {
           variant="sheet"
           open={openMobile()}
           onOpenChange={setOpenMobile}
-          {...others}
         >
           <DialogContent
             data-sidebar="sidebar"

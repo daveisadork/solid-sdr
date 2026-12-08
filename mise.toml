@@ -1,9 +1,9 @@
 [tools]
-node = "24"
+node = "26"
 # pnpm pinned to the same version as "packageManager" in package.json
-pnpm = "11.10.0"
+pnpm = "12.26.0"
 # Go tracks the toolchain in apps/server/go.mod
-go = "1.25"
+go = "1.27"
 # Live reload for the Go server (pnpm dev)
 air = "latest"
 # Go linter (pnpm lint), configured by apps/server/.golangci.yml

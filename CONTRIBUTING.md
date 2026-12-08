@@ -11,7 +11,7 @@ The easiest way to get every tool at the right version is
 # install mise (see https://mise.jdx.dev/getting-started.html for other methods)
 curl https://mise.run | sh
 
-# from the repo root — installs Node, pnpm, Go, air, and GoReleaser
+# from the repo root — installs Node, pnpm, Go, air, golangci-lint, and GoReleaser
 mise install
 ```
 
@@ -21,7 +21,7 @@ so the tools are on your `PATH` inside the repo.
 
 If you'd rather install things yourself:
 
-- **Node.js** ≥ 20 — [nodejs.org](https://nodejs.org)
+- **Node.js** ≥ 26 — [nodejs.org](https://nodejs.org)
 - **pnpm** — the exact version is pinned in the `packageManager` field of
   `package.json`; `corepack enable` will pick it up automatically
 - **Go** — version tracked in `apps/server/go.mod` ([go.dev/dl](https://go.dev/dl/))

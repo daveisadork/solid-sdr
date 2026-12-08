@@ -12,3 +12,13 @@ minimumReleaseAgeExclude:
 
 patchedDependencies:
   tailwindcss-animate@1.0.7: patches/tailwindcss-animate@1.0.7.patch
+
+permissions:
+  tsdown:
+    skills: true
+
+skills:
+  dirs:
+    - .agent/skills
+    - .agents/skills
+    - .claude/skills

@@ -1,3 +1,4 @@
+/** biome-ignore-all lint/style/noDescendingSpecificity: false positive for tailwind utilities */
 @import "fonts.css";
 @import "tailwindcss";
 @custom-variant dark (

@@ -230,9 +230,7 @@ func (cs *clientSession) handleOffer(ctx context.Context, raw json.RawMessage) {
 	}
 
 	answer, err := cs.pc.CreateAnswer(&webrtc.AnswerOptions{
-		OfferAnswerOptions: webrtc.OfferAnswerOptions{
-			ICETricklingSupported: true,
-		},
+		ICETricklingSupported: true,
 	})
 	if err != nil {
 		cs.trySend(mustEncode(typeError, errorPayload{Code: "ANSWER_FAILED", Message: err.Error()}))

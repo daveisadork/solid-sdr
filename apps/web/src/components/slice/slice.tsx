@@ -561,20 +561,26 @@ export function Slice(props: {
                             size={14}
                             valueHz={Math.round(props.slice.frequencyMHz * 1e6)}
                             onCommit={tuneSlice}
-                            // `on:touchstart` binds directly to the element
-                            // (non-passive); the camelCase `onTouchStart` is
-                            // delegated to document, where Chrome forces passive
-                            // and preventDefault() is ignored. We need
-                            // preventDefault to open the panel instead of
-                            // focusing the input (which pops the soft keyboard).
-                            // Fires only on touch, so mouse/pen keep inline edit.
-                            on:touchstart={(event) => {
-                              event.preventDefault();
-                              makeActive();
-                              setRuntime((draft) => {
-                                draft.tuningPanelOpen = true;
-                              });
-                            }}
+                            // Bound directly on the element as non-passive; the
+                            // camelCase `onTouchStart` is delegated to document,
+                            // where Chrome forces passive and preventDefault() is
+                            // ignored. We need preventDefault to open the panel
+                            // instead of focusing the input (which pops the soft
+                            // keyboard). Fires only on touch, so mouse/pen keep
+                            // inline edit.
+                            ref={(el) =>
+                              el.addEventListener(
+                                "touchstart",
+                                (event) => {
+                                  event.preventDefault();
+                                  makeActive();
+                                  setRuntime((draft) => {
+                                    draft.tuningPanelOpen = true;
+                                  });
+                                },
+                                { passive: false },
+                              )
+                            }
                           />
                         </div>
                       </Show>

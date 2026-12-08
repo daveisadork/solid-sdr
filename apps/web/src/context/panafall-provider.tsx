@@ -3,10 +3,10 @@ import { debounce } from "@solid-primitives/scheduled";
 import {
   createMemo,
   createSignal,
-  on,
   onCleanup,
   type ParentComponent,
   Show,
+  untrack,
 } from "solid-js";
 import { ALL_EDGES, type CellEdges } from "~/lib/panafall-layout";
 import * as panMath from "~/lib/panafall-math";
@@ -69,12 +69,13 @@ export const PanafallProvider: ParentComponent<{
    * signals change — never per pointer event, to keep getBoundingClientRect
    * off the hot paths.
    */
-  const cellLeft = createMemo(
-    on(
-      () => [panadapterWrapperSize.width, panadapterWrapperSize.height],
+  const cellLeft = createMemo(() => {
+    void panadapterWrapperSize.width;
+    void panadapterWrapperSize.height;
+    return untrack(
       () => panadapterWrapper()?.getBoundingClientRect().left ?? 0,
-    ),
-  );
+    );
+  });
 
   const clientXToCellX = (clientX: number) => clientX - cellLeft();
 

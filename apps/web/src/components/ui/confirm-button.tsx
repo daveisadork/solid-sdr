@@ -1,4 +1,4 @@
-import type { PolymorphicProps } from "@kobalte/core";
+import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { createSignal, type ValidComponent } from "solid-js";
 import { omit } from "~/lib/solid2";
 import { Button, type ButtonProps } from "./button";

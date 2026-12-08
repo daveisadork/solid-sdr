@@ -1,4 +1,4 @@
-import type { PolymorphicProps } from "@kobalte/core";
+import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { TooltipTriggerProps } from "@kobalte/core/tooltip";
 import { createFullscreen } from "@solid-primitives/fullscreen";

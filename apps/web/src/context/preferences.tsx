@@ -1,4 +1,4 @@
-import type { ConfigColorMode } from "@kobalte/core";
+import type { ConfigColorMode } from "@kobalte/core/color-mode";
 import type { DaxChannelMode } from "~/lib/dax-audio-sink/types";
 import type { MidiMapping } from "~/lib/midi";
 import { createContext, type StoreSetter, useContext } from "~/lib/solid2";

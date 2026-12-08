@@ -79,14 +79,7 @@ const digitIndexToCaretPosition = (
 };
 
 export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
-  const others = omit(
-    props,
-    "valueHz",
-    "onCommit",
-    "onAbort",
-    "class",
-    "classList",
-  );
+  const others = omit(props, "valueHz", "onCommit", "onAbort", "class");
 
   const [digitString, setDigitString] = createSignal(() =>
     canonicalDigitsFromHz(props.valueHz),
@@ -368,7 +361,6 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
       autocomplete="off"
       spellcheck={false}
       class={props.class}
-      classList={props.classList}
       onKeyDown={onKeyDown}
       onFocus={handleFocus}
       onBlur={handleBlur}

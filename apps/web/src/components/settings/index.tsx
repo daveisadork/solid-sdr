@@ -241,8 +241,7 @@ export function Settings() {
     },
   );
   const shownTab = createMemo<keyof typeof tabs | null>(
-    (prev) => activeTab() ?? prev,
-    null,
+    (prev) => activeTab() ?? prev ?? null,
   );
   return (
     <>

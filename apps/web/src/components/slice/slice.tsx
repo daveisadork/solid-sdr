@@ -130,7 +130,7 @@ export function Slice(props: {
 
   // Hysteresis reducer: keeps the current side until the flag would poke past
   // a visible edge, then flips to whichever side has more room.
-  const flagSide = createMemo<"left" | "right">((side) => {
+  const flagSide = createMemo<"left" | "right">((side = "left") => {
     if (props.slice.diversityParent) return "left";
     if (props.slice.diversityChild) return "right";
 
@@ -152,7 +152,7 @@ export function Slice(props: {
       return visRight - x >= x - insets.left ? "right" : "left";
     }
     return side;
-  }, "left");
+  });
 
   createPointerListeners({
     onMove({ x }) {

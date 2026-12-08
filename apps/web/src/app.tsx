@@ -10,9 +10,10 @@ import {
   createLocalStorageManager,
 } from "@kobalte/core/color-mode";
 import {
-  HashRouter,
-  Navigate,
-  Route,
+  createRouter,
+  defineRoute,
+  defineRoutes,
+  hashHistory,
   type RouteSectionProps,
   useLocation,
   useNavigate,
@@ -39,7 +40,7 @@ import { usePreferences } from "./context/preferences";
 import { PreferencesProvider } from "./context/preferences-provider";
 import { RtcProvider } from "./context/rtc-provider";
 import { RuntimeProvider } from "./context/runtime-provider";
-import { createEffect } from "./lib/solid2";
+import { createEffect, onSettled } from "./lib/solid2";
 
 function AppInner() {
   const { preferences, setPreferences } = usePreferences();
@@ -140,6 +141,22 @@ function RouteGuard() {
   return null;
 }
 
+function NotFound() {
+  const navigate = useNavigate();
+  onSettled(() => navigate("/", { replace: true }));
+  return null;
+}
+
+const Router = createRouter({
+  routes: defineRoutes([
+    defineRoute({ path: "/" }),
+    defineRoute({ path: "/connect" }),
+    defineRoute({ path: "/settings/:tab" }),
+    defineRoute({ path: "*404", component: NotFound }),
+  ]),
+  history: hashHistory(),
+});
+
 function AppRoot(props: RouteSectionProps) {
   const storageManager = createLocalStorageManager("vite-ui-theme");
 
@@ -208,14 +225,7 @@ function AppRoot(props: RouteSectionProps) {
 }
 
 function App() {
-  return (
-    <HashRouter root={AppRoot}>
-      <Route path="/" />
-      <Route path="/connect" />
-      <Route path="/settings/:tab" />
-      <Route path="*404" component={() => <Navigate href="/" />} />
-    </HashRouter>
-  );
+  return <Router>{(props) => <AppRoot {...props} />}</Router>;
 }
 
 export default App;

@@ -5,7 +5,7 @@ import { createElementSize } from "@solid-primitives/resize-observer";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { Portal } from "@solidjs/web";
 import type { Accessor, Component } from "solid-js";
-import { batch, createMemo, createSignal, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import { FrequencyInput } from "~/components/frequency-input";
 import { LevelMeter } from "~/components/level-meter";
 import { Separator } from "~/components/ui/separator";
@@ -213,10 +213,8 @@ export function Slice(props: {
 
       const interval = setInterval(() => {
         const newSliceFreq = slice.frequencyMHz + stepMHz;
-        batch(() => {
-          pan.setCenterFrequency(pan.centerFrequencyMHz + stepMHz);
-          slice.setFrequency(newSliceFreq, false);
-        });
+        pan.setCenterFrequency(pan.centerFrequencyMHz + stepMHz);
+        slice.setFrequency(newSliceFreq, false);
         setDragState((draft) => {
           draft.originFreq = newSliceFreq;
           draft.originX = freqToX(newSliceFreq) + xOffsetPx;

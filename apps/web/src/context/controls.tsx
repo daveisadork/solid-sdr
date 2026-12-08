@@ -1,4 +1,4 @@
-import { type Accessor, batch } from "solid-js";
+import type { Accessor } from "solid-js";
 import {
   memoryChannelsByFrequency,
   stepMemoryChannel,
@@ -411,12 +411,10 @@ export const CONTROL_DEFINITIONS = [
         const filterLow = nextFrequency + slice.filterLowHz / 1_000_000;
         const filterHigh = nextFrequency + slice.filterHighHz / 1_000_000;
 
-        batch(() => {
-          if (filterHigh > panHigh || filterLow < panLow) {
-            pan.setCenterFrequency(pan.centerFrequencyMHz + deltaMhz);
-          }
-          slice.setFrequency(nextFrequency, false);
-        });
+        if (filterHigh > panHigh || filterLow < panLow) {
+          pan.setCenterFrequency(pan.centerFrequencyMHz + deltaMhz);
+        }
+        slice.setFrequency(nextFrequency, false);
         return;
       }
 
@@ -700,17 +698,15 @@ export const CONTROL_DEFINITIONS = [
 
       if (!splitParent || !splitChild) return;
 
-      batch(() => {
-        ctx.setRuntime(({ split }) => {
-          split[splitChild.id] = { child: splitParent.id, parent: null };
-          split[splitParent.id] = { child: null, parent: splitChild.id };
-        });
-
-        const partnerMute = splitParent.isMuted;
-        splitParent.enableTransmit(splitChild.isTransmitEnabled);
-        splitParent.setMute(splitChild.isMuted);
-        splitChild.setMute(partnerMute);
+      ctx.setRuntime(({ split }) => {
+        split[splitChild.id] = { child: splitParent.id, parent: null };
+        split[splitParent.id] = { child: null, parent: splitChild.id };
       });
+
+      const partnerMute = splitParent.isMuted;
+      splitParent.enableTransmit(splitChild.isTransmitEnabled);
+      splitParent.setMute(splitChild.isMuted);
+      splitChild.setMute(partnerMute);
     },
   }),
 

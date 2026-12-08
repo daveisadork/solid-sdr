@@ -18,7 +18,7 @@ import {
   useNavigate,
   useSearchParams,
 } from "@solidjs/router";
-import { Show } from "solid-js";
+import { Loading, Show } from "solid-js";
 import BaselineViewSidebar from "~icons/ic/baseline-view-sidebar";
 import MaterialSymbolsOpenInNew from "~icons/material-symbols/open-in-new";
 import { DebugBanner } from "./components/debug-mode/banner";
@@ -193,7 +193,11 @@ function AppRoot(props: RouteSectionProps) {
               </RtcProvider>
             </DebugModeProvider>
           </Show>
-          <ReleaseNotification />
+          {/* Own boundary: the GitHub release check must not hold the app's
+              first render. */}
+          <Loading>
+            <ReleaseNotification />
+          </Loading>
           <ReloadPrompt />
         </PreferencesProvider>
         <Toaster />

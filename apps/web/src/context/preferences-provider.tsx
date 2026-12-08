@@ -1,16 +1,15 @@
 import { makePersisted } from "@solid-primitives/storage";
 import {
-  createResource,
+  createMemo,
   createStore,
+  Loading,
   type ParentComponent,
-  produce,
-  type SetStoreFunction,
   Show,
-  type Store,
+  untrack,
 } from "solid-js";
 import { showToast } from "~/components/ui/toast";
 import { SLOT_COUNT } from "~/lib/panafall-layout";
-import { createEffect, type StoreSetter } from "~/lib/solid2";
+import { createEffect } from "~/lib/solid2";
 import {
   type DaxIqConfig,
   type DaxRxConfig,
@@ -357,23 +356,19 @@ const diffFromDefaults = (value: unknown, defaults: unknown): unknown => {
 export const PreferencesProviderInner: ParentComponent<{
   getDefaults: () => Preferences;
 }> = (props) => {
-  // makePersisted (storage 4.x) drives the 1.x setter itself, so the store
-  // stays on the 1.x API underneath and the app gets a 2.0-style draft setter.
-  const [store, setStore] = createStore(props.getDefaults());
-  // getDefaults builds a fresh object, so this copy is never written to.
-  const defaults = props.getDefaults();
-  const [preferences, setPersisted] = makePersisted<
-    Preferences,
-    [Store<Preferences>, SetStoreFunction<Preferences>]
-  >([store, setStore], {
-    name: "preferences",
-    serialize: (prefs) =>
-      JSON.stringify(diffFromDefaults(prefs, defaults) ?? {}),
-    // populate any missing defaults, and clean up any deprecated/removed prefs
-    deserialize: (data) => deepMerge(JSON.parse(data), props.getDefaults()),
-  });
-  const setPreferences: StoreSetter<Preferences> = (fn) =>
-    setPersisted(produce(fn));
+  // populate any missing defaults, and clean up any deprecated/removed prefs
+  const [preferences, setPreferences] = makePersisted(
+    createStore(props.getDefaults),
+    {
+      name: "preferences",
+      serialize: (prefs) =>
+        JSON.stringify(
+          diffFromDefaults(prefs, untrack(props.getDefaults) ?? {}),
+        ),
+      deserialize: (data) =>
+        deepMerge(JSON.parse(data), untrack(props.getDefaults)),
+    },
+  );
 
   createEffect(
     () => preferences.enableTransparencyEffects,
@@ -403,7 +398,7 @@ export const PreferencesProviderInner: ParentComponent<{
 };
 
 export const PreferencesProvider: ParentComponent = (props) => {
-  const [serverDefaults] = createResource<Partial<Preferences>>(async () => {
+  const serverDefaults = createMemo(async (): Promise<Preferences> => {
     const defaults = getDefaults();
     try {
       const response = await fetch("/defaults.json");
@@ -432,21 +427,20 @@ export const PreferencesProvider: ParentComponent = (props) => {
   });
 
   return (
-    <Show
-      when={serverDefaults()}
+    <Loading
       fallback={
         <div class="absolute top-1/2 left-1/2 -translate-1/2 border rounded-lg p-4">
           Loading...
         </div>
       }
     >
-      {(serverDefaults) => (
-        <PreferencesProviderInner
-          getDefaults={() => deepMerge(serverDefaults(), getDefaults())}
-        >
-          {props.children}
-        </PreferencesProviderInner>
-      )}
-    </Show>
+      <Show when={serverDefaults()}>
+        {(getDefaults) => (
+          <PreferencesProviderInner getDefaults={getDefaults}>
+            {props.children}
+          </PreferencesProviderInner>
+        )}
+      </Show>
+    </Loading>
   );
 };

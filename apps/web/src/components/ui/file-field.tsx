@@ -1,6 +1,5 @@
 import * as FileFieldPrimitive from "@kobalte/core/file-field";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
-import { isFunction } from "@kobalte/utils";
 import { cva } from "class-variance-authority";
 import type { JSX, ValidComponent } from "solid-js";
 import { children } from "solid-js";
@@ -21,7 +20,7 @@ const FileFieldChild = (props: FileFieldChildProps) => {
   const context = FileFieldPrimitive.useFileFieldContext();
   const resolvedChildren = children(() => {
     const body = props.children;
-    return isFunction(body) ? body(context) : body;
+    return typeof body === "function" ? body(context) : body;
   });
 
   return <>{resolvedChildren()}</>;

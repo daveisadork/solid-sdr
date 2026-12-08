@@ -4,7 +4,10 @@ import { PanafallProvider } from "~/context/panafall-provider";
 import { type CellEdges, cellEdges, type SlotId } from "~/lib/panafall-layout";
 import { TuningPanel } from "../tuning-panel";
 import { Panafall } from "./panafall";
-import { PanSettings } from "./settings";
+
+// TODO: re-enable once a DismissableLayer replacement exists (Kobalte 2 no
+// longer exports it).
+// import { PanSettings } from "./settings";
 
 function PanafallCell(props: { slot: SlotId; edges: CellEdges }) {
   const { streamForSlot } = usePanafallLayout();
@@ -32,7 +35,7 @@ function PanafallCell(props: { slot: SlotId; edges: CellEdges }) {
                 "calc(100% - var(--cell-inset-left) - var(--cell-inset-right))",
             }}
           >
-            <PanSettings />
+            {/* <PanSettings /> */}
             <Panafall index={props.slot} />
           </div>
         </PanafallProvider>

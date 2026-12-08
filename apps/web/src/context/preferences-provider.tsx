@@ -398,7 +398,7 @@ export const PreferencesProviderInner: ParentComponent<{
 };
 
 export const PreferencesProvider: ParentComponent = (props) => {
-  const serverDefaults = createMemo(async (): Promise<Preferences> => {
+  const serverDefaults = createMemo(async (): Promise<Partial<Preferences>> => {
     const defaults = getDefaults();
     try {
       const response = await fetch("/defaults.json");
@@ -414,7 +414,7 @@ export const PreferencesProvider: ParentComponent = (props) => {
           "serverDefaults contains guiClientId, which is not recommended!",
         );
       }
-      return deepMerge(serverDefaults, defaults);
+      return serverDefaults;
     } catch (err) {
       console.error(err);
       showToast({
@@ -422,7 +422,7 @@ export const PreferencesProvider: ParentComponent = (props) => {
         title: "Failed to load server defaults",
         description: String(err),
       });
-      return defaults;
+      return {};
     }
   });
 
@@ -435,8 +435,10 @@ export const PreferencesProvider: ParentComponent = (props) => {
       }
     >
       <Show when={serverDefaults()}>
-        {(getDefaults) => (
-          <PreferencesProviderInner getDefaults={getDefaults}>
+        {(serverDefaults) => (
+          <PreferencesProviderInner
+            getDefaults={() => deepMerge(serverDefaults(), getDefaults())}
+          >
             {props.children}
           </PreferencesProviderInner>
         )}

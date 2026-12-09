@@ -163,6 +163,12 @@ export function onSettled(
 // batch, so there is nothing to do here.
 export function flush(): void {}
 
+// 2.0 runs `callback` once pending writes have been applied. 1.x has already
+// applied them by the time this is called, so it runs right away.
+export function onFlush(callback: () => void): void {
+  callback();
+}
+
 export const merge = mergeProps;
 
 // biome-ignore lint/suspicious/noExplicitAny: matches splitProps; interface props lack index signatures

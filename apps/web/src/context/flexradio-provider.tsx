@@ -447,29 +447,23 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     }
 
     const handleProgress = (progress: ConnectionProgressDetail) => {
-      switch (progress.stage) {
-        case "tcp":
-          setState((draft) => {
+      setState((draft) => {
+        switch (progress.stage) {
+          case "tcp":
             draft.connectModal.stage = ConnectionStage.TCP;
-          });
-          break;
-        case "sync":
-          setState((draft) => {
+            break;
+          case "sync":
             draft.connectModal.stage = ConnectionStage.Data;
-          });
-          break;
-        case "udp":
-          setState((draft) => {
+            break;
+          case "udp":
             draft.connectModal.stage = ConnectionStage.UDP;
-          });
-          break;
-        case "ready":
-          setState((draft) => {
+            break;
+          case "ready":
             draft.connectModal.stage = ConnectionStage.Done;
             draft.connectModal.status = ConnectionState.connected;
-          });
-          break;
-      }
+            break;
+        }
+      });
     };
 
     attachRadioListeners(radio, handleProgress);

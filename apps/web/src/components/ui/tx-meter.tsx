@@ -214,7 +214,7 @@ export function TxMeter() {
       const sub = radio
         ?.meter(id)
         ?.on("data", (event) => setFwdPwrWatts(dbmToWatts(event.value, 1)));
-      () => sub?.unsubscribe();
+      return sub?.unsubscribe;
     },
   );
 
@@ -225,7 +225,7 @@ export function TxMeter() {
       const sub = radio
         ?.meter(id)
         ?.on("data", (event) => setRefPwrWatts(dbmToWatts(event.value, 1)));
-      return () => sub?.unsubscribe();
+      return sub?.unsubscribe;
     },
   );
 

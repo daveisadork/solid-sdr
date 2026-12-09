@@ -1,8 +1,8 @@
-import type { Radio } from "@repo/flexlib";
-
+import type { Radio, SpotController } from "@repo/flexlib";
+import { Key } from "@solid-primitives/keyed";
 import { Show } from "solid-js";
 import { Button } from "~/components/ui/button";
-import useFlexRadio from "~/context/flexradio";
+import useFlexRadio, { type SpotState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
 import {
   DialogContent,
@@ -12,6 +12,14 @@ import {
 } from "../ui/dialog";
 import { SimpleSlider } from "../ui/simple-slider";
 import { SimpleSwitch } from "../ui/simple-switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../ui/table";
 import { InfoItem } from "./common";
 
 const FONT_SIZES = [
@@ -29,6 +37,35 @@ const FONT_SIZES = [
   "8X Large",
   "9X Large",
 ];
+
+const freqDisplay = (freqMHz: number) => (freqMHz ? freqMHz.toFixed(6) : "");
+const timeDisplay = (timestampSec?: number | undefined) => {
+  if (timestampSec === undefined) return "";
+  const date = new Date(timestampSec * 1000);
+  const now = new Date();
+  return date.toDateString() === now.toDateString()
+    ? date.toLocaleTimeString()
+    : date.toLocaleString();
+};
+
+const SpotRow = (props: { spot: SpotState; ctrl?: SpotController }) => (
+  <TableRow>
+    <TableCell>{props.spot.id}</TableCell>
+    <TableCell>{props.spot.callsign}</TableCell>
+    <TableCell>{freqDisplay(props.spot.rxFreqMHz)}</TableCell>
+    <TableCell>{freqDisplay(props.spot.txFreqMHz)}</TableCell>
+    <TableCell>{props.spot.mode}</TableCell>
+    <TableCell>{props.spot.color}</TableCell>
+    <TableCell>{props.spot.backgroundColor}</TableCell>
+    <TableCell>{props.spot.source}</TableCell>
+    <TableCell>{props.spot.spotterCallsign}</TableCell>
+    <TableCell>{props.spot.priority}</TableCell>
+    <TableCell>{timeDisplay(props.spot.timestampSec)}</TableCell>
+    <TableCell>{props.spot.lifetimeSeconds}</TableCell>
+    <TableCell>{props.spot.comment}</TableCell>
+    <TableCell>{props.spot.triggerAction}</TableCell>
+  </TableRow>
+);
 
 function SpotsSettingsInner(props: { radio: Radio }) {
   const { state } = useFlexRadio();
@@ -79,6 +116,33 @@ function SpotsSettingsInner(props: { radio: Radio }) {
         label="Total Spots"
         value={Object.keys(state.status.spot).length}
       />
+      <Table class="whitespace-nowrap">
+        <TableHeader class="z-10" sticky>
+          <TableRow>
+            <TableHead>ID</TableHead>
+            <TableHead>Callsign</TableHead>
+            <TableHead>RX Freq</TableHead>
+            <TableHead>TX Freq</TableHead>
+            <TableHead>Mode</TableHead>
+            <TableHead>Color</TableHead>
+            <TableHead>BG Color</TableHead>
+            <TableHead>Source</TableHead>
+            <TableHead>Spotter</TableHead>
+            <TableHead>Priority</TableHead>
+            <TableHead>Timestamp</TableHead>
+            <TableHead>Lifetime</TableHead>
+            <TableHead>Comment</TableHead>
+            <TableHead>Action</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <Key each={Object.values(state.status.spot)} by="id">
+            {(spot) => (
+              <SpotRow spot={spot()} ctrl={props.radio.spot(spot().id)} />
+            )}
+          </Key>
+        </TableBody>
+      </Table>
       <DialogFooter sticky>
         <Button variant="destructive" onClick={() => props.radio.clearSpots()}>
           Clear All Spots
@@ -91,7 +155,7 @@ function SpotsSettingsInner(props: { radio: Radio }) {
 export function SpotsSettings() {
   const { state, radio } = useFlexRadio();
   return (
-    <DialogContent class="sm:max-w-sm text-sm">
+    <DialogContent>
       <DialogHeader>
         <DialogTitle>Spots</DialogTitle>
       </DialogHeader>

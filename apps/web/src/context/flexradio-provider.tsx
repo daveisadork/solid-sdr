@@ -33,7 +33,13 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Timeline } from "~/components/ui/timeline";
 import { showToast } from "~/components/ui/toast";
-import { createEffect, createStore, reconcile } from "~/lib/solid2";
+import {
+  createEffect,
+  createStore,
+  onFlush,
+  onSettled,
+  reconcile,
+} from "~/lib/solid2";
 import { useDebugMode } from "./debug-mode";
 import {
   ConnectionStage,
@@ -109,6 +115,8 @@ export const FlexRadioProvider: ParentComponent = (props) => {
   const [alertMessage, setAlertMessage] = createSignal("");
 
   const spots = new ReactiveMap<string, SpotState>();
+  let pendingSpots: SpotStateChange[] = [];
+  let drainingSpots = false;
 
   let radioSubscriptions: Subscription[] = [];
 
@@ -197,31 +205,39 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     radioSubscriptions = [];
   };
 
-  const handleSpotChange = (change: SpotStateChange) => {
-    if (change.removed) {
-      const callsign = state.status.spot[change.id].callsign;
-      setState(({ status }) => {
-        delete status.spot[change.id];
-      });
-      if (spots.get(callsign)?.id === change.id) {
-        spots.delete(callsign);
+  const handleSpotChange = () => {
+    if (drainingSpots) return;
+    drainingSpots = true;
+    const batch = pendingSpots;
+    pendingSpots = [];
+    const updates = new Map<string, string | null>();
+    setState(({ status }) => {
+      for (const change of batch) {
+        const callsign =
+          change.diff?.callsign ?? status.spot[change.id]?.callsign;
+        if (change.removed) {
+          delete status.spot[change.id];
+          updates.set(callsign, null);
+        } else {
+          mergeInto(status.spot, change.id, change.diff);
+          updates.set(callsign, change.id);
+        }
       }
-    } else {
-      // TODO(solid 2): this reads the spot back right after writing it. In 2.0
-      // writes apply on a microtask, so a new spot isn't in `state` yet and
-      // `.callsign` throws. Fix: take the callsign from the draft inside the
-      // setter, and make `spots` map callsign -> spot id (its one consumer,
-      // calculateLayout in spots.tsx, looks the spot up by id). Needs testing
-      // on a machine that receives spots.
-      setState(({ status }) => {
-        mergeInto(status.spot, change.id, change.diff);
-      });
-      const callsign = state.status.spot[change.id].callsign;
-      if (spots.get(callsign)?.id !== change.id) {
-        spots.set(callsign, state.status.spot[change.id]);
+    });
+    onFlush(() => {
+      for (const [callsign, id] of updates.entries()) {
+        if (!id) spots.delete(callsign);
+        else if (spots.get(callsign)?.id !== id)
+          spots.set(callsign, state.status.spot[id]);
       }
-    }
+    });
+    drainingSpots = false;
   };
+
+  onSettled(() => {
+    const interval = setInterval(handleSpotChange, 250);
+    return () => clearInterval(interval);
+  });
 
   const handleDisplayMarkerChange = (change: DisplayMarkerStateChange) => {
     setState(({ status }) => {
@@ -241,7 +257,7 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     try {
       switch (change.entity) {
         case "spot":
-          handleSpotChange(change);
+          pendingSpots.push(change);
           break;
         case "displayMarker":
           handleDisplayMarkerChange(change);

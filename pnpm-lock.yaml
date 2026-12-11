@@ -221,6 +221,9 @@ importers:
       '@solid-primitives/devices':
         specifier: ^3.0.0
         version: 3.0.0(solid-js@2.0.5)
+      '@solid-primitives/dismissable':
+        specifier: ^0.1.0
+        version: 0.1.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@solid-primitives/fullscreen':
         specifier: ^2.0.0
         version: 2.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
@@ -1639,6 +1642,12 @@ packages:
     peerDependencies:
       solid-js: ^2.0.0
 
+  '@solid-primitives/dismissable@0.1.0':
+    resolution: {integrity: sha512-IZ01YDP4h3aDtLrS4/OlPs5OTqVC6gDWGObPFuhplkqwB6JWi85A44v6gSRerOUebQus43YfNL3g1mKw/qiAPg==}
+    peerDependencies:
+      '@solidjs/web': ^2.0.0
+      solid-js: ^2.0.0
+
   '@solid-primitives/drag-drop@0.1.0':
     resolution: {integrity: sha512-XlqrHgNa87uDDczyl5RlGpwWDr7xV3Jt2Aamum19UhTJ2Z6f23ImcDfhJ7eXPIol5RFFvWb4stZldLrGeDB69A==}
     peerDependencies:
@@ -2461,6 +2470,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -5040,6 +5050,14 @@ snapshots:
 
   '@solid-primitives/devices@3.0.0(solid-js@2.0.5)':
     dependencies:
+      solid-js: 2.0.5
+
+  '@solid-primitives/dismissable@0.1.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
+    dependencies:
+      '@solid-primitives/event-listener': 3.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+      '@solid-primitives/interaction': 1.1.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+      '@solid-primitives/utils': 7.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+      '@solidjs/web': 2.0.5(solid-js@2.0.5)
       solid-js: 2.0.5
 
   '@solid-primitives/drag-drop@0.1.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':

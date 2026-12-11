@@ -1,16 +1,13 @@
-import { Key } from "@solid-primitives/keyed";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { throttle } from "@solid-primitives/scheduled";
 import type { JSX } from "@solidjs/web";
 import { cva } from "class-variance-authority";
-import { createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import useFlexRadio, {
   type PanadapterState,
   type SpotState,
 } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
-import { createEffect } from "~/lib/solid2";
 import {
   Popover,
   PopoverArrow,
@@ -158,9 +155,9 @@ function SpotCluster(props: { layout: ClusterLayout; pan: PanadapterState }) {
             /* this is here to steal focus so the child tooltips don't open by default */
             class="absolute size-0"
           />
-          <Key each={props.layout.spots} by="callsign">
+          <For each={props.layout.spots} keyed={(item) => item.callsign}>
             {(spot) => <Spot spot={spot()} pan={props.pan} />}
-          </Key>
+          </For>
         </PopoverContent>
       </Popover>
     </Show>
@@ -168,15 +165,14 @@ function SpotCluster(props: { layout: ClusterLayout; pan: PanadapterState }) {
 }
 
 export function Spots(props: { pan: PanadapterState }) {
-  const { spots, radio } = useFlexRadio();
-  const { freqToAnchorX, pxPerMHz } = usePanafall();
+  const { spots } = useFlexRadio();
+  const { freqToAnchorX } = usePanafall();
   const { preferences } = usePreferences();
 
   const [zeroLenRef, setZeroLenRef] = createSignal<HTMLElement>();
   const [oneLenRef, setOneLenRef] = createSignal<HTMLElement>();
   const emptySize = createElementSize(zeroLenRef);
   const singleSize = createElementSize(oneLenRef);
-  const [layout, setLayout] = createSignal<LayoutItem[]>([]);
 
   const estimateWidthFunc = createMemo(() => {
     const charW = (singleSize.width ?? 0) - (emptySize.width ?? 0);
@@ -189,7 +185,7 @@ export function Spots(props: { pan: PanadapterState }) {
   // previous level when possible so the display doesn't shuffle every FT8 cycle.
   let prevLevels = new Map<string, number>();
 
-  const calculateLayout = () => {
+  const layout = createMemo(() => {
     const maxLevels = preferences.spots.levels;
     const { bandwidthMHz, centerFrequencyMHz } = props.pan;
     const estimateWidth = estimateWidthFunc();
@@ -199,15 +195,11 @@ export function Spots(props: { pan: PanadapterState }) {
 
     // Sort by priority ascending (lower number = higher priority gets placed
     // first), then by frequency as tiebreaker for stable left-to-right order.
-    const sorted = untrack(() =>
-      spots
-        .values()
-        .filter((spot) => spot.rxFreqMHz > minFreq && spot.rxFreqMHz < maxFreq)
-        .toArray()
-        .toSorted(
-          (a, b) => a.priority - b.priority || a.rxFreqMHz - b.rxFreqMHz,
-        ),
-    );
+    const sorted = spots
+      .values()
+      .filter((spot) => spot.rxFreqMHz > minFreq && spot.rxFreqMHz < maxFreq)
+      .toArray()
+      .toSorted((a, b) => a.priority - b.priority || a.rxFreqMHz - b.rxFreqMHz);
 
     // Per-level occupied ranges tracking index into result array
     const occupied: { left: number; right: number; idx: number }[][] =
@@ -298,30 +290,7 @@ export function Spots(props: { pan: PanadapterState }) {
     }
 
     prevLevels = nextLevels;
-    setLayout(result);
-  };
-
-  // View geometry re-lays out immediately; spot data changes (often bursty)
-  // only arrive through the throttled radio listener below.
-  createEffect(
-    () => ({
-      levels: preferences.spots.levels,
-      center: props.pan.centerFrequencyMHz,
-      bandwidth: props.pan.bandwidthMHz,
-      estimateWidth: estimateWidthFunc(),
-      scale: pxPerMHz(),
-    }),
-    () => {
-      untrack(calculateLayout);
-    },
-  );
-  const throttledCalculateLayout = throttle(calculateLayout, 250);
-
-  createEffect(radio, (connectedRadio) => {
-    const sub = connectedRadio?.on("change", (change) => {
-      if (change.entity === "spot") throttledCalculateLayout();
-    });
-    return () => sub?.unsubscribe();
+    return result;
   });
 
   return (
@@ -340,11 +309,17 @@ export function Spots(props: { pan: PanadapterState }) {
           preferences.spots.overrideBackgroundColor ?? undefined,
       }}
     >
-      <Key each={layout().filter((l) => l.type === "spot")} by="key">
+      <For
+        each={layout().filter((l) => l.type === "spot")}
+        keyed={(l) => l.key}
+      >
         {(item) => <Spot spot={item().spot} layout={item()} pan={props.pan} />}
-      </Key>
-      <For each={layout()?.filter((l) => l.type === "cluster")}>
-        {(cluster) => <SpotCluster layout={cluster} pan={props.pan} />}
+      </For>
+      <For
+        each={layout()?.filter((l) => l.type === "cluster")}
+        keyed={(l) => l.key}
+      >
+        {(cluster) => <SpotCluster layout={cluster()} pan={props.pan} />}
       </For>
       <div class="size-0 overflow-hidden">
         <Spot

@@ -71,7 +71,7 @@ const SegmentedControlIndicator = <T extends ValidComponent = "div">(
   return (
     <SegmentedControlPrimitive.Indicator
       class={cn(
-        "absolute rounded-sm m-1 text-sm font-medium duration-250ms transition-all bg-primary",
+        "absolute rounded-sm m-0 text-sm font-medium duration-250ms transition-all bg-primary",
         props.class,
       )}
       {...others}

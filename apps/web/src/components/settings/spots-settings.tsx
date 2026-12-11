@@ -1,6 +1,5 @@
 import type { Radio, SpotController } from "@repo/flexlib";
-import { Key } from "@solid-primitives/keyed";
-import { Show } from "solid-js";
+import { For, Show } from "solid-js";
 import { Button } from "~/components/ui/button";
 import useFlexRadio, { type SpotState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
@@ -154,11 +153,14 @@ function SpotsSettingsInner(props: { radio: Radio }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <Key each={Object.values(state.status.spot)} by="id">
+          <For
+            each={Object.values(state.status.spot)}
+            keyed={(spot) => spot.id}
+          >
             {(spot) => (
               <SpotRow spot={spot()} ctrl={props.radio.spot(spot().id)} />
             )}
-          </Key>
+          </For>
         </TableBody>
       </Table>
       <DialogFooter sticky>

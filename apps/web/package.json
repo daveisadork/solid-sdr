@@ -40,6 +40,7 @@
     "@solid-primitives/clipboard": "^2.0.0",
     "@solid-primitives/date": "^3.0.2",
     "@solid-primitives/devices": "^3.0.0",
+    "@solid-primitives/dismissable": "^0.1.0",
     "@solid-primitives/fullscreen": "^2.0.0",
     "@solid-primitives/keyboard": "^2.0.0",
     "@solid-primitives/keyed": "^3.0.0",

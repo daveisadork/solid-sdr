@@ -1,9 +1,9 @@
 import { ColorSwatch } from "@kobalte/core/color-swatch";
 import { parseColor } from "@kobalte/core/colors";
 import * as SelectPrimitive from "@kobalte/core/select";
-import { DismissableLayer } from "@kobalte/core/src/dismissable-layer/index.js";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { PanadapterController, WaterfallController } from "@repo/flexlib";
+import { createDismissableLayer } from "@solid-primitives/dismissable";
 import { createMemo, For, Match, Show, Switch } from "solid-js";
 import useFlexRadio, {
   type PanadapterState,
@@ -631,6 +631,18 @@ export function PanSettings() {
     usePanafall();
 
   const [menuRef, setMenuRef] = createSignal<HTMLElement>();
+  const [layerRef, setLayerRef] = createSignal<HTMLElement>();
+
+  createDismissableLayer({
+    ref: () => (open() ? layerRef() : undefined),
+    onDismiss: (reason) => {
+      if (reason !== "outside-focus") setOpen(false);
+    },
+    exclude: (el) =>
+      !!menuRef()?.contains(el) ||
+      // this is a hack so interacting with a select box doesn't close the whole menu
+      !!el.closest("[data-popper-positioner]"),
+  });
 
   const { radio, state } = useFlexRadio();
 
@@ -747,19 +759,7 @@ export function PanSettings() {
         </ToggleGroup>
       </div>
       <div>
-        <DismissableLayer
-          class="flex flex-col max-h-full"
-          onFocusOutside={(e) => e.preventDefault()}
-          onDismiss={() => setOpen(false)}
-          excludedElements={[
-            menuRef,
-            // this is a hack so interacting with a select box doesn't close the whole menu
-            () =>
-              document.querySelector<HTMLElement>("[data-popper-positioner]") ??
-              undefined,
-          ]}
-          bypassTopMostLayerCheck
-        >
+        <div ref={setLayerRef} class="flex flex-col max-h-full">
           <Show when={open() && openSection()}>
             <Card
               class="rounded-tl-none w-64 fancy-bg-card! pointer-events-auto overflow-auto shadow-black"
@@ -794,7 +794,7 @@ export function PanSettings() {
               </CardContent>
             </Card>
           </Show>
-        </DismissableLayer>
+        </div>
       </div>
     </div>
   );

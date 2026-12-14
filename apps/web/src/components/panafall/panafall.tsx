@@ -34,7 +34,6 @@ import {
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
-  ContextMenuPortal,
   ContextMenuRadioGroup,
   ContextMenuRadioItem,
   ContextMenuSeparator,
@@ -424,163 +423,157 @@ export function Panafall(props: { index: number }) {
                     }}
                     ref={setClickRef}
                   />
-                  <ContextMenuPortal>
-                    <ContextMenuContent>
-                      <ContextMenuGroup>
-                        <ContextMenuItem
-                          class="pl-8"
-                          onSelect={() => {
-                            radio()?.requestSlice({
-                              panadapterStreamId: pan().streamId,
-                              frequencyMHz: roundToDecimals(
-                                xToFreq(cellPosX()),
-                                3,
-                              ),
-                            });
-                          }}
-                        >
-                          <div class="absolute left-2 flex size-3.5 items-center justify-center">
-                            <MaterialSymbolsAddCommentOutlineRounded />
-                          </div>
-                          Create Slice at{" "}
-                          {`${roundToDecimals(xToFreq(cellPosX()), 3)}`} MHz
-                        </ContextMenuItem>
-                        <ContextMenuItem
-                          class="pl-8"
-                          onSelect={() => {
-                            radio()?.createTnf(
-                              roundToDecimals(xToFreq(cellPosX()), 6),
-                            );
-                          }}
-                        >
-                          <div class="absolute left-2 flex size-3.5 items-center justify-center">
-                            <MdiFilterPlus />
-                          </div>
-                          {`Create TNF at ${Math.round(xToFreq(cellPosX()) * 1_000_000).toLocaleString("de-DE")} Hz`}
-                        </ContextMenuItem>
-                      </ContextMenuGroup>
-                      <ContextMenuSeparator />
-                      <ContextMenuGroup>
-                        <ContextMenuSub overlap>
-                          <ContextMenuSubTrigger>Profile</ContextMenuSubTrigger>
-                          <ContextMenuPortal>
-                            <ContextMenuSubContent>
-                              <ContextMenuGroup>
-                                <Show
-                                  when={state.status.radio.profileGlobalList.find(
-                                    (profile) =>
-                                      profile ===
-                                      state.status.radio.profileGlobalSelection,
-                                  )}
-                                >
-                                  {(profile) => (
-                                    <ContextMenuItem
-                                      onSelect={() =>
-                                        radio()?.saveGlobalProfile(profile())
-                                      }
-                                    >
-                                      {`Save ${profile()}`}
-                                    </ContextMenuItem>
-                                  )}
-                                </Show>
+                  <ContextMenuContent>
+                    <ContextMenuGroup>
+                      <ContextMenuItem
+                        class="pl-8"
+                        onSelect={() => {
+                          radio()?.requestSlice({
+                            panadapterStreamId: pan().streamId,
+                            frequencyMHz: roundToDecimals(
+                              xToFreq(cellPosX()),
+                              3,
+                            ),
+                          });
+                        }}
+                      >
+                        <div class="absolute left-2 flex size-3.5 items-center justify-center">
+                          <MaterialSymbolsAddCommentOutlineRounded />
+                        </div>
+                        Create Slice at{" "}
+                        {`${roundToDecimals(xToFreq(cellPosX()), 3)}`} MHz
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        class="pl-8"
+                        onSelect={() => {
+                          radio()?.createTnf(
+                            roundToDecimals(xToFreq(cellPosX()), 6),
+                          );
+                        }}
+                      >
+                        <div class="absolute left-2 flex size-3.5 items-center justify-center">
+                          <MdiFilterPlus />
+                        </div>
+                        {`Create TNF at ${Math.round(xToFreq(cellPosX()) * 1_000_000).toLocaleString("de-DE")} Hz`}
+                      </ContextMenuItem>
+                    </ContextMenuGroup>
+                    <ContextMenuSeparator />
+                    <ContextMenuGroup>
+                      <ContextMenuSub overlap>
+                        <ContextMenuSubTrigger>Profile</ContextMenuSubTrigger>
+                        <ContextMenuSubContent>
+                          <ContextMenuGroup>
+                            <Show
+                              when={state.status.radio.profileGlobalList.find(
+                                (profile) =>
+                                  profile ===
+                                  state.status.radio.profileGlobalSelection,
+                              )}
+                            >
+                              {(profile) => (
                                 <ContextMenuItem
-                                  onSelect={() => setCreateProfile(true)}
+                                  onSelect={() =>
+                                    radio()?.saveGlobalProfile(profile())
+                                  }
                                 >
-                                  Create New...
+                                  {`Save ${profile()}`}
                                 </ContextMenuItem>
-                              </ContextMenuGroup>
-                              <ContextMenuSeparator />
-                              <ContextMenuGroup>
-                                <ContextMenuCheckboxItem
-                                  checked={state.status.radio.profileAutoSave}
-                                  onChange={(checked) => {
-                                    radio()?.setProfileAutoSave(checked);
-                                  }}
-                                >
-                                  Enable Profile Auto-Save
-                                </ContextMenuCheckboxItem>
-                              </ContextMenuGroup>
-                              <ContextMenuSeparator />
-                              <ContextMenuRadioGroup
-                                value={
-                                  state.status.radio.profileGlobalSelection
-                                }
-                                onChange={(profile) =>
-                                  radio()?.loadGlobalProfile(profile)
-                                }
-                              >
-                                <For
-                                  each={Array.from(
-                                    state.status.radio.profileGlobalList,
-                                  )}
-                                >
-                                  {(profile) => (
-                                    <ContextMenuRadioItem value={profile}>
-                                      {profile}
-                                    </ContextMenuRadioItem>
-                                  )}
-                                </For>
-                              </ContextMenuRadioGroup>
-                            </ContextMenuSubContent>
-                          </ContextMenuPortal>
-                        </ContextMenuSub>
-                      </ContextMenuGroup>
-                      <ContextMenuSeparator />
-                      <ContextMenuGroup>
-                        <ContextMenuCheckboxItem
-                          checked={state.status.radio.tnfEnabled}
-                          onChange={(checked) => {
-                            radio()?.setTnfEnabled(checked);
-                          }}
-                        >
-                          Globally Enable TNFs
-                        </ContextMenuCheckboxItem>
-                        <ContextMenuSeparator />
-                        <ContextMenuCheckboxItem
-                          checked={preferences.showTuningGuide}
-                          onChange={(checked) => {
-                            setPreferences((draft) => {
-                              draft.showTuningGuide = checked;
-                            });
-                          }}
-                        >
-                          Show Tuning Guide
-                        </ContextMenuCheckboxItem>
-                        <ContextMenuCheckboxItem
-                          checked={preferences.spots.enabled}
-                          onChange={(checked) => {
-                            setPreferences((draft) => {
-                              draft.spots.enabled = checked;
-                            });
-                          }}
-                        >
-                          Show Spots
-                        </ContextMenuCheckboxItem>
-                        <LicenseGate feature="PANADAPTER_VISUALS">
-                          <ContextMenuCheckboxItem
-                            checked={preferences.showDisplayMarkers}
-                            onChange={(checked) => {
-                              setPreferences((draft) => {
-                                draft.showDisplayMarkers = checked;
-                              });
-                            }}
+                              )}
+                            </Show>
+                            <ContextMenuItem
+                              onSelect={() => setCreateProfile(true)}
+                            >
+                              Create New...
+                            </ContextMenuItem>
+                          </ContextMenuGroup>
+                          <ContextMenuSeparator />
+                          <ContextMenuGroup>
+                            <ContextMenuCheckboxItem
+                              checked={state.status.radio.profileAutoSave}
+                              onChange={(checked) => {
+                                radio()?.setProfileAutoSave(checked);
+                              }}
+                            >
+                              Enable Profile Auto-Save
+                            </ContextMenuCheckboxItem>
+                          </ContextMenuGroup>
+                          <ContextMenuSeparator />
+                          <ContextMenuRadioGroup
+                            value={state.status.radio.profileGlobalSelection}
+                            onChange={(profile) =>
+                              radio()?.loadGlobalProfile(profile)
+                            }
                           >
-                            Show Band Plan
-                          </ContextMenuCheckboxItem>
-                        </LicenseGate>
+                            <For
+                              each={Array.from(
+                                state.status.radio.profileGlobalList,
+                              )}
+                            >
+                              {(profile) => (
+                                <ContextMenuRadioItem value={profile}>
+                                  {profile}
+                                </ContextMenuRadioItem>
+                              )}
+                            </For>
+                          </ContextMenuRadioGroup>
+                        </ContextMenuSubContent>
+                      </ContextMenuSub>
+                    </ContextMenuGroup>
+                    <ContextMenuSeparator />
+                    <ContextMenuGroup>
+                      <ContextMenuCheckboxItem
+                        checked={state.status.radio.tnfEnabled}
+                        onChange={(checked) => {
+                          radio()?.setTnfEnabled(checked);
+                        }}
+                      >
+                        Globally Enable TNFs
+                      </ContextMenuCheckboxItem>
+                      <ContextMenuSeparator />
+                      <ContextMenuCheckboxItem
+                        checked={preferences.showTuningGuide}
+                        onChange={(checked) => {
+                          setPreferences((draft) => {
+                            draft.showTuningGuide = checked;
+                          });
+                        }}
+                      >
+                        Show Tuning Guide
+                      </ContextMenuCheckboxItem>
+                      <ContextMenuCheckboxItem
+                        checked={preferences.spots.enabled}
+                        onChange={(checked) => {
+                          setPreferences((draft) => {
+                            draft.spots.enabled = checked;
+                          });
+                        }}
+                      >
+                        Show Spots
+                      </ContextMenuCheckboxItem>
+                      <LicenseGate feature="PANADAPTER_VISUALS">
                         <ContextMenuCheckboxItem
-                          checked={preferences.showTxFilterInPan}
+                          checked={preferences.showDisplayMarkers}
                           onChange={(checked) => {
                             setPreferences((draft) => {
-                              draft.showTxFilterInPan = checked;
+                              draft.showDisplayMarkers = checked;
                             });
                           }}
                         >
-                          Show TX Filter
+                          Show Band Plan
                         </ContextMenuCheckboxItem>
-                      </ContextMenuGroup>
-                    </ContextMenuContent>
-                  </ContextMenuPortal>
+                      </LicenseGate>
+                      <ContextMenuCheckboxItem
+                        checked={preferences.showTxFilterInPan}
+                        onChange={(checked) => {
+                          setPreferences((draft) => {
+                            draft.showTxFilterInPan = checked;
+                          });
+                        }}
+                      >
+                        Show TX Filter
+                      </ContextMenuCheckboxItem>
+                    </ContextMenuGroup>
+                  </ContextMenuContent>
                 </ContextMenu>
               </div>
               <PanafallControl>

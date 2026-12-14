@@ -14,7 +14,6 @@ import {
   ContextMenuGroup,
   ContextMenuGroupLabel,
   ContextMenuItem,
-  ContextMenuPortal,
   ContextMenuRadioGroup,
   ContextMenuRadioItem,
   ContextMenuSeparator,
@@ -135,16 +134,16 @@ export function Tnf(props: { tnf: TnfState; pan: PanadapterState }) {
           setTooltipOpen((open && !contextMenuOpen()) || dragState.dragging)
         }
       >
-        <TooltipTrigger as="div" class="absolute inset-0">
-          <ContextMenu
-            onOpenChange={(open) => {
-              if (open)
-                setDragState((draft) => {
-                  draft.dragging = false;
-                });
-              setContextMenuOpen(open);
-            }}
-          >
+        <ContextMenu
+          onOpenChange={(open) => {
+            if (open)
+              setDragState((draft) => {
+                draft.dragging = false;
+              });
+            setContextMenuOpen(open);
+          }}
+        >
+          <TooltipTrigger as="div" class="absolute inset-0">
             <ContextMenuTrigger
               class="absolute inset-0 touch-none"
               classList={{
@@ -153,77 +152,66 @@ export function Tnf(props: { tnf: TnfState; pan: PanadapterState }) {
             >
               <div class="absolute inset-0 border-x tnf-stripes" />
             </ContextMenuTrigger>
-            <ContextMenuPortal>
-              <ContextMenuContent>
-                <ContextMenuGroup>
-                  <ContextMenuGroupLabel>
-                    {props.tnf.frequencyMHz.toFixed(6)} MHz
-                  </ContextMenuGroupLabel>
-                  <ContextMenuSub overlap>
-                    <ContextMenuSubTrigger>
-                      Width: {Math.round(props.tnf.bandwidthMHz * MHZ)} Hz
-                    </ContextMenuSubTrigger>
-                    <ContextMenuPortal>
-                      <ContextMenuSubContent>
-                        <ContextMenuRadioGroup
-                          value={(props.tnf.bandwidthMHz * MHZ).toString()}
-                          onChange={(value) =>
-                            tnfCtrl()?.setBandwidth(Number(value) / MHZ)
-                          }
-                        >
-                          <ContextMenuRadioItem value="50">
-                            50 Hz
-                          </ContextMenuRadioItem>
-                          <ContextMenuRadioItem value="100">
-                            100 Hz
-                          </ContextMenuRadioItem>
-                          <ContextMenuRadioItem value="200">
-                            200 Hz
-                          </ContextMenuRadioItem>
-                          <ContextMenuRadioItem value="500">
-                            500 Hz
-                          </ContextMenuRadioItem>
-                        </ContextMenuRadioGroup>
-                      </ContextMenuSubContent>
-                    </ContextMenuPortal>
-                  </ContextMenuSub>
-                </ContextMenuGroup>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  class="pl-8"
-                  onSelect={() => tnfCtrl()?.remove()}
-                >
-                  <div class="absolute left-2 flex size-3.5 items-center justify-center">
-                    <BaselineDelete />
-                  </div>
-                  Delete TNF
-                </ContextMenuItem>
-                <ContextMenuCheckboxItem
-                  checked={props.tnf.permanent}
-                  onChange={(checked) => tnfCtrl()?.setPermanent(checked)}
-                >
-                  Remember
-                </ContextMenuCheckboxItem>
-                <ContextMenuSeparator />
-                <ContextMenuGroup>
-                  <ContextMenuGroupLabel>Depth</ContextMenuGroupLabel>
+          </TooltipTrigger>
+          <ContextMenuContent>
+            <ContextMenuGroup>
+              <ContextMenuGroupLabel>
+                {props.tnf.frequencyMHz.toFixed(6)} MHz
+              </ContextMenuGroupLabel>
+              <ContextMenuSub overlap>
+                <ContextMenuSubTrigger>
+                  Width: {Math.round(props.tnf.bandwidthMHz * MHZ)} Hz
+                </ContextMenuSubTrigger>
+                <ContextMenuSubContent>
                   <ContextMenuRadioGroup
-                    value={props.tnf.depth.toString()}
-                    onChange={(value) => tnfCtrl()?.setDepth(Number(value))}
+                    value={(props.tnf.bandwidthMHz * MHZ).toString()}
+                    onChange={(value) =>
+                      tnfCtrl()?.setBandwidth(Number(value) / MHZ)
+                    }
                   >
-                    <ContextMenuRadioItem value="1">
-                      Normal
+                    <ContextMenuRadioItem value="50">
+                      50 Hz
                     </ContextMenuRadioItem>
-                    <ContextMenuRadioItem value="2">Deep</ContextMenuRadioItem>
-                    <ContextMenuRadioItem value="3">
-                      Very Deep
+                    <ContextMenuRadioItem value="100">
+                      100 Hz
+                    </ContextMenuRadioItem>
+                    <ContextMenuRadioItem value="200">
+                      200 Hz
+                    </ContextMenuRadioItem>
+                    <ContextMenuRadioItem value="500">
+                      500 Hz
                     </ContextMenuRadioItem>
                   </ContextMenuRadioGroup>
-                </ContextMenuGroup>
-              </ContextMenuContent>
-            </ContextMenuPortal>
-          </ContextMenu>
-        </TooltipTrigger>
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            </ContextMenuGroup>
+            <ContextMenuSeparator />
+            <ContextMenuItem class="pl-8" onSelect={() => tnfCtrl()?.remove()}>
+              <div class="absolute left-2 flex size-3.5 items-center justify-center">
+                <BaselineDelete />
+              </div>
+              Delete TNF
+            </ContextMenuItem>
+            <ContextMenuCheckboxItem
+              checked={props.tnf.permanent}
+              onChange={(checked) => tnfCtrl()?.setPermanent(checked)}
+            >
+              Remember
+            </ContextMenuCheckboxItem>
+            <ContextMenuSeparator />
+            <ContextMenuGroup>
+              <ContextMenuGroupLabel>Depth</ContextMenuGroupLabel>
+              <ContextMenuRadioGroup
+                value={props.tnf.depth.toString()}
+                onChange={(value) => tnfCtrl()?.setDepth(Number(value))}
+              >
+                <ContextMenuRadioItem value="1">Normal</ContextMenuRadioItem>
+                <ContextMenuRadioItem value="2">Deep</ContextMenuRadioItem>
+                <ContextMenuRadioItem value="3">Very Deep</ContextMenuRadioItem>
+              </ContextMenuRadioGroup>
+            </ContextMenuGroup>
+          </ContextMenuContent>
+        </ContextMenu>
         <TooltipContent class="overflow-visible">
           <TooltipArrow />
           <div class="flex flex-col gap-1">

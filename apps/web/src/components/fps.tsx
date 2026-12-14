@@ -9,7 +9,6 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuPortal,
   ContextMenuTrigger,
 } from "./ui/context-menu";
 
@@ -74,8 +73,8 @@ export function FPSCounter() {
   });
 
   return (
-    <Portal>
-      <ContextMenu>
+    <ContextMenu>
+      <Portal>
         <div
           class="absolute z-50 translate-y-(--y-pos) translate-x-(--x-pos)"
           style={{
@@ -108,20 +107,18 @@ export function FPSCounter() {
             </Card>
           </ContextMenuTrigger>
         </div>
-        <ContextMenuPortal>
-          <ContextMenuContent>
-            <ContextMenuItem
-              onSelect={() =>
-                setPreferences((draft) => {
-                  draft.showFps = false;
-                })
-              }
-            >
-              Close
-            </ContextMenuItem>
-          </ContextMenuContent>
-        </ContextMenuPortal>
-      </ContextMenu>
-    </Portal>
+      </Portal>
+      <ContextMenuContent>
+        <ContextMenuItem
+          onSelect={() =>
+            setPreferences((draft) => {
+              draft.showFps = false;
+            })
+          }
+        >
+          Close
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }

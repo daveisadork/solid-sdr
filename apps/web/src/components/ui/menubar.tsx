@@ -1,8 +1,7 @@
 import * as MenubarPrimitive from "@kobalte/core/menubar";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import type { Component, ComponentProps, JSX, ValidComponent } from "solid-js";
-import { splitProps } from "solid-js";
-
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const MenubarGroup = MenubarPrimitive.Group;
@@ -18,12 +17,12 @@ type MenubarRootProps<T extends ValidComponent = "div"> =
 const Menubar = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, MenubarRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarRootProps, ["class"]);
+  const others = omit(props as MenubarRootProps, "class");
   return (
     <MenubarPrimitive.Root
       class={cn(
         "flex h-10 items-center space-x-1 rounded-md border bg-background p-1",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -40,12 +39,12 @@ type MenubarTriggerProps<T extends ValidComponent = "button"> =
 const MenubarTrigger = <T extends ValidComponent = "button">(
   props: PolymorphicProps<T, MenubarTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarTriggerProps, ["class"]);
+  const others = omit(props as MenubarTriggerProps, "class");
   return (
     <MenubarPrimitive.Trigger
       class={cn(
         "flex cursor-default select-none items-center rounded-sm px-3 py-1.5 text-sm font-medium outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -58,13 +57,13 @@ type MenubarContentProps<T extends ValidComponent = "div"> =
 const MenubarContent = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, MenubarContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarContentProps, ["class"]);
+  const others = omit(props as MenubarContentProps, "class");
   return (
     <MenubarPrimitive.Portal>
       <MenubarPrimitive.Content
         class={cn(
           "z-50 min-w-48 origin-(--kb-menu-content-transform-origin) animate-content-hide overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-expanded:animate-content-show",
-          local.class,
+          props.class,
         )}
         {...others}
       />
@@ -82,21 +81,22 @@ type MenubarSubTriggerProps<T extends ValidComponent = "div"> =
 const MenubarSubTrigger = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, MenubarSubTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarSubTriggerProps, [
+  const others = omit(
+    props as MenubarSubTriggerProps,
     "class",
     "children",
     "inset",
-  ]);
+  );
   return (
     <MenubarPrimitive.SubTrigger
       class={cn(
         "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
-        local.inset && "pl-8",
-        local.class,
+        props.inset && "pl-8",
+        props.class,
       )}
       {...others}
     >
-      {local.children}
+      {props.children}
       <svg
         aria-hidden="true"
         xmlns="http://www.w3.org/2000/svg"
@@ -122,15 +122,13 @@ type MenubarSubContentProps<T extends ValidComponent = "div"> =
 const MenubarSubContent = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, MenubarSubContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarSubContentProps, [
-    "class",
-  ]);
+  const others = omit(props as MenubarSubContentProps, "class");
   return (
     <MenubarPrimitive.Portal>
       <MenubarPrimitive.SubContent
         class={cn(
           "z-50 min-w-32 origin-(--kb-menu-content-transform-origin) overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md animate-in",
-          local.class,
+          props.class,
         )}
         {...others}
       />
@@ -147,16 +145,13 @@ type MenubarItemProps<T extends ValidComponent = "div"> =
 const MenubarItem = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, MenubarItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarItemProps, [
-    "class",
-    "inset",
-  ]);
+  const others = omit(props as MenubarItemProps, "class", "inset");
   return (
     <MenubarPrimitive.Item
       class={cn(
         "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
-        local.inset && "pl-8",
-        local.class,
+        props.inset && "pl-8",
+        props.class,
       )}
       {...others}
     />
@@ -172,15 +167,12 @@ type MenubarCheckboxItemProps<T extends ValidComponent = "div"> =
 const MenubarCheckboxItem = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, MenubarCheckboxItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarCheckboxItemProps, [
-    "class",
-    "children",
-  ]);
+  const others = omit(props as MenubarCheckboxItemProps, "class", "children");
   return (
     <MenubarPrimitive.CheckboxItem
       class={cn(
         "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -201,7 +193,7 @@ const MenubarCheckboxItem = <T extends ValidComponent = "div">(
           </svg>
         </MenubarPrimitive.ItemIndicator>
       </span>
-      {local.children}
+      {props.children}
     </MenubarPrimitive.CheckboxItem>
   );
 };
@@ -215,15 +207,12 @@ type MenubarRadioItemProps<T extends ValidComponent = "div"> =
 const MenubarRadioItem = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, MenubarRadioItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarRadioItemProps, [
-    "class",
-    "children",
-  ]);
+  const others = omit(props as MenubarRadioItemProps, "class", "children");
   return (
     <MenubarPrimitive.RadioItem
       class={cn(
         "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -244,7 +233,7 @@ const MenubarRadioItem = <T extends ValidComponent = "div">(
           </svg>
         </MenubarPrimitive.ItemIndicator>
       </span>
-      {local.children}
+      {props.children}
     </MenubarPrimitive.RadioItem>
   );
 };
@@ -258,16 +247,13 @@ type MenubarItemLabelProps<T extends ValidComponent = "div"> =
 const MenubarItemLabel = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, MenubarItemLabelProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarItemLabelProps, [
-    "class",
-    "inset",
-  ]);
+  const others = omit(props as MenubarItemLabelProps, "class", "inset");
   return (
     <MenubarPrimitive.ItemLabel
       class={cn(
         "px-2 py-1.5 text-sm font-semibold",
-        local.inset && "pl-8",
-        local.class,
+        props.inset && "pl-8",
+        props.class,
       )}
       {...others}
     />
@@ -283,16 +269,13 @@ type MenubarGroupLabelProps<T extends ValidComponent = "span"> =
 const MenubarGroupLabel = <T extends ValidComponent = "span">(
   props: PolymorphicProps<T, MenubarGroupLabelProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarGroupLabelProps, [
-    "class",
-    "inset",
-  ]);
+  const others = omit(props as MenubarGroupLabelProps, "class", "inset");
   return (
     <MenubarPrimitive.GroupLabel
       class={cn(
         "px-2 py-1.5 text-sm font-semibold",
-        local.inset && "pl-8",
-        local.class,
+        props.inset && "pl-8",
+        props.class,
       )}
       {...others}
     />
@@ -305,22 +288,22 @@ type MenubarSeparatorProps<T extends ValidComponent = "hr"> =
 const MenubarSeparator = <T extends ValidComponent = "hr">(
   props: PolymorphicProps<T, MenubarSeparatorProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as MenubarSeparatorProps, ["class"]);
+  const others = omit(props as MenubarSeparatorProps, "class");
   return (
     <MenubarPrimitive.Separator
-      class={cn("-mx-1 my-1 h-px bg-muted", local.class)}
+      class={cn("-mx-1 my-1 h-px bg-muted", props.class)}
       {...others}
     />
   );
 };
 
 const MenubarShortcut: Component<ComponentProps<"span">> = (props) => {
-  const [local, others] = splitProps(props, ["class"]);
+  const others = omit(props, "class");
   return (
     <span
       class={cn(
         "ml-auto text-xs tracking-widest text-muted-foreground",
-        local.class,
+        props.class,
       )}
       {...others}
     />

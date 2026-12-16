@@ -1,15 +1,8 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
 
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
+import { createEffect } from "~/lib/solid2";
 import { cn, range } from "~/lib/utils";
 
 type MeterProps = MeterPrimitive.MeterRootOptions & {
@@ -72,12 +65,13 @@ export function SimpleMeter(props: MeterProps) {
   const { radio } = useFlexRadio();
   const [value, setValue] = createSignal(0);
 
-  createEffect(() => {
-    const sub = radio()
-      ?.meter(props.meter?.id)
-      ?.on("data", ({ value }) => setValue(value));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: props.meter?.id, radio: radio() }),
+    ({ id, radio }) => {
+      const sub = radio?.meter(id)?.on("data", ({ value }) => setValue(value));
+      return () => sub?.unsubscribe();
+    },
+  );
 
   const stops = createMemo(() => {
     if (Array.isArray(props.stops)) return props.stops;
@@ -166,16 +160,20 @@ export function SimpleMeter(props: MeterProps) {
             // JSX style diff (insertExpression) for the one CSS var that
             // updates at meter rate. The static styles stay declarative.
             let fillEl!: HTMLDivElement;
-            createEffect(() => {
-              const v = props.value ?? value();
-              const min = props.minValue ?? props.meter.low;
-              const max = props.maxValue ?? props.meter.high;
-              const pct = Math.max(
-                0,
-                Math.min(100, ((v - min) / (max - min)) * 100),
-              );
-              fillEl?.style.setProperty("--kb-meter-fill-width", `${pct}%`);
-            });
+            createEffect(
+              () => ({
+                v: props.value ?? value(),
+                min: props.minValue ?? props.meter.low,
+                max: props.maxValue ?? props.meter.high,
+              }),
+              ({ v, min, max }) => {
+                const pct = Math.max(
+                  0,
+                  Math.min(100, ((v - min) / (max - min)) * 100),
+                );
+                fillEl?.style.setProperty("--kb-meter-fill-width", `${pct}%`);
+              },
+            );
             return (
               <div
                 ref={fillEl}
@@ -195,11 +193,9 @@ export function SimpleMeter(props: MeterProps) {
           })()}
           <Show when={Number.isFinite(props.peakValue)}>
             {(_) => {
-              const [peakOffset, setPeakOffset] = createSignal(0);
-              createEffect(() => {
+              const peakOffset = createMemo(() => {
                 const peak = props.peakValue;
-                if (peak === undefined) return setPeakOffset(0);
-                setPeakOffset(calculatePeakOffset()(peak));
+                return peak === undefined ? 0 : calculatePeakOffset()(peak);
               });
               return (
                 <div class="absolute inset-0 rounded-xl overflow-hidden">

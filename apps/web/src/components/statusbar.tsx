@@ -1,11 +1,10 @@
 import { Button } from "@kobalte/core/button";
 import { ToggleButton } from "@kobalte/core/toggle-button";
+import { createDateNow } from "@solid-primitives/date";
 import {
-  createEffect,
   createMemo,
   createSignal,
   type JSXElement,
-  onCleanup,
   Show,
   type ValidComponent,
 } from "solid-js";
@@ -14,8 +13,8 @@ import useFlexRadio from "~/context/flexradio";
 import { usePanafallLayout } from "~/context/panafall-layout";
 import { usePreferences } from "~/context/preferences";
 import { type NetworkQuality, useRuntime } from "~/context/runtime";
-import { createDateNow } from "~/lib/date-now";
 import { createPermission } from "~/lib/permission";
+import { createEffect } from "~/lib/solid2";
 import { cn, formatKbps } from "~/lib/utils";
 import BaselineViewSidebar from "~icons/ic/baseline-view-sidebar";
 import MaterialSymbolsAddChartOutline from "~icons/material-symbols/add-chart-outline";
@@ -95,7 +94,9 @@ function RemoteAudioToggle(props: { class?: string | undefined }) {
         pressed={preferences.remoteAudio.rx.enabled}
         aria-label={label()}
         onChange={(pressed) =>
-          setPreferences("remoteAudio", "rx", "enabled", pressed)
+          setPreferences((draft) => {
+            draft.remoteAudio.rx.enabled = pressed;
+          })
         }
       >
         <Dynamic
@@ -174,7 +175,7 @@ function NetworkStatus() {
 function Clock(props: { class?: string }) {
   const { state } = useFlexRadio();
   const radio = () => state.status.radio;
-  const dateNow = createDateNow();
+  const [dateNow] = createDateNow(250);
 
   const utcTime = () =>
     radio().gpsLock
@@ -209,29 +210,31 @@ export function StatusBar() {
     Object.values(state.status.meter).find((meter) => meter.name === "PATEMP"),
   );
 
-  createEffect(() => {
-    const id = voltageMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", ({ value }) => setVoltage(value));
-    onCleanup(() => {
-      sub?.unsubscribe();
-      setVoltage();
-    });
-  });
+  createEffect(
+    () => ({ id: voltageMeter()?.id, radio: radio() }),
+    ({ id, radio }) => {
+      if (id === undefined) return;
+      const sub = radio
+        ?.meter(id)
+        ?.on("data", ({ value }) => setVoltage(value));
+      return () => {
+        sub?.unsubscribe();
+        setVoltage();
+      };
+    },
+  );
 
-  createEffect(() => {
-    const id = tempMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", ({ value }) => setTemp(value));
-    onCleanup(() => {
-      sub?.unsubscribe();
-      setTemp();
-    });
-  });
+  createEffect(
+    () => ({ id: tempMeter()?.id, radio: radio() }),
+    ({ id, radio }) => {
+      if (id === undefined) return;
+      const sub = radio?.meter(id)?.on("data", ({ value }) => setTemp(value));
+      return () => {
+        sub?.unsubscribe();
+        setTemp();
+      };
+    },
+  );
 
   return (
     <div

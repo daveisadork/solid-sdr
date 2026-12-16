@@ -1,8 +1,8 @@
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import * as SliderPrimitive from "@kobalte/core/slider";
 import type { JSX, ValidComponent } from "solid-js";
-import { splitProps } from "solid-js";
 import { Label } from "~/components/ui/label";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 type SliderRootProps<T extends ValidComponent = "div"> =
@@ -13,12 +13,12 @@ type SliderRootProps<T extends ValidComponent = "div"> =
 const Slider = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, SliderRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SliderRootProps, ["class"]);
+  const others = omit(props as SliderRootProps, "class");
   return (
     <SliderPrimitive.Root
       class={cn(
         "relative flex data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full select-none flex-col items-center",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -32,12 +32,10 @@ type SliderDescriptionProps = SliderPrimitive.SliderDescriptionProps & {
 const SliderDescription = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, SliderDescriptionProps>,
 ) => {
-  const [local, others] = splitProps(props as SliderDescriptionProps, [
-    "class",
-  ]);
+  const others = omit(props as SliderDescriptionProps, "class");
   return (
     <SliderPrimitive.Description
-      class={cn("text-muted-foreground text-xs", local.class)}
+      class={cn("text-muted-foreground text-xs", props.class)}
       {...others}
     />
   );
@@ -51,12 +49,12 @@ type SliderTrackProps<T extends ValidComponent = "div"> =
 const SliderTrack = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, SliderTrackProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SliderTrackProps, ["class"]);
+  const others = omit(props as SliderTrackProps, "class");
   return (
     <SliderPrimitive.Track
       class={cn(
         "relative data-[orientation=horizontal]:h-2 data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-2 data-[orientation=vertical]:h-full grow rounded-full bg-input data-disabled:opacity-50 pointer-coarse:pointer-events-none",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -71,12 +69,12 @@ type SliderFillProps<T extends ValidComponent = "div"> =
 const SliderFill = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, SliderFillProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SliderFillProps, ["class"]);
+  const others = omit(props as SliderFillProps, "class");
   return (
     <SliderPrimitive.Fill
       class={cn(
         "absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full rounded-full bg-primary",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -94,11 +92,7 @@ type SliderThumbProps<T extends ValidComponent = "span"> =
 const SliderThumb = <T extends ValidComponent = "span">(
   props: PolymorphicProps<T, SliderThumbProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SliderThumbProps, [
-    "class",
-    "children",
-    "style",
-  ]);
+  const others = omit(props as SliderThumbProps, "class", "children", "style");
   const context = SliderPrimitive.useSliderContext();
   let ref: HTMLElement | undefined;
 
@@ -135,12 +129,12 @@ const SliderThumb = <T extends ValidComponent = "span">(
     <SliderPrimitive.Thumb
       class={cn(
         "data-[orientation=horizontal]:-top-1.5 data-[orientation=vertical]:-left-1.5 block size-5 rounded-full border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-events-auto data-disabled:pointer-events-none touch-none",
-        local.class,
+        props.class,
       )}
       ref={ref}
       style={{
         transform: transform(),
-        ...(local.style ?? {}),
+        ...(props.style ?? {}),
       }}
       {...others}
     >

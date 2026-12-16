@@ -18,7 +18,7 @@ import {
   useNavigate,
   useSearchParams,
 } from "@solidjs/router";
-import { createEffect, Show } from "solid-js";
+import { Show } from "solid-js";
 import BaselineViewSidebar from "~icons/ic/baseline-view-sidebar";
 import MaterialSymbolsOpenInNew from "~icons/material-symbols/open-in-new";
 import { DebugBanner } from "./components/debug-mode/banner";
@@ -39,6 +39,7 @@ import { usePreferences } from "./context/preferences";
 import { PreferencesProvider } from "./context/preferences-provider";
 import { RtcProvider } from "./context/rtc-provider";
 import { RuntimeProvider } from "./context/runtime-provider";
+import { createEffect } from "./lib/solid2";
 
 function AppInner() {
   const { preferences, setPreferences } = usePreferences();
@@ -57,14 +58,22 @@ function AppInner() {
           <SidebarProvider
             class="relative grow h-auto overflow-visible min-h-0 bg-transparent"
             open={!!preferences.toolsPanelOpen}
-            onOpenChange={(open) => setPreferences("toolsPanelOpen", open)}
+            onOpenChange={(open) =>
+              setPreferences((draft) => {
+                draft.toolsPanelOpen = open;
+              })
+            }
             shortcut={null}
           >
             <ToolsSidebar />
             <SidebarProvider
               class="contents"
               open={!!preferences.radioPanelOpen}
-              onOpenChange={(open) => setPreferences("radioPanelOpen", open)}
+              onOpenChange={(open) =>
+                setPreferences((draft) => {
+                  draft.radioPanelOpen = open;
+                })
+              }
             >
               <Panafalls />
               <RadioSidebar />
@@ -98,28 +107,35 @@ function RouteGuard() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  createEffect((prevStatus: ConnectionState | undefined) => {
-    const status = state.connectModal.status;
-    if (status === prevStatus) return status;
-    if (status === ConnectionState.disconnected) {
-      if (location.pathname !== "/connect") {
-        const next = location.pathname === "/" ? null : location.pathname;
+  createEffect(
+    () => ({
+      status: state.connectModal.status,
+      pathname: location.pathname,
+      next: searchParams.next,
+    }),
+    ({ status, pathname, next }, prev) => {
+      if (status === prev?.status) return;
+      if (status === ConnectionState.disconnected) {
+        if (pathname !== "/connect") {
+          const nextPath = pathname === "/" ? null : pathname;
+          navigate(
+            nextPath
+              ? `/connect?next=${encodeURIComponent(nextPath)}`
+              : "/connect",
+            { replace: true },
+          );
+        }
+      } else if (
+        status === ConnectionState.connected &&
+        pathname === "/connect"
+      ) {
         navigate(
-          next ? `/connect?next=${encodeURIComponent(next)}` : "/connect",
+          typeof next === "string" && next.startsWith("/") ? next : "/",
           { replace: true },
         );
       }
-    } else if (
-      status === ConnectionState.connected &&
-      location.pathname === "/connect"
-    ) {
-      const next = searchParams.next;
-      navigate(typeof next === "string" && next.startsWith("/") ? next : "/", {
-        replace: true,
-      });
-    }
-    return status;
-  }, undefined);
+    },
+  );
 
   return null;
 }

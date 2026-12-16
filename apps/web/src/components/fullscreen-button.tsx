@@ -1,15 +1,10 @@
-import type { PolymorphicProps } from "@kobalte/core";
+import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import { ToggleButton } from "@kobalte/core/toggle-button";
 import type { TooltipTriggerProps } from "@kobalte/core/tooltip";
 import { createFullscreen } from "@solid-primitives/fullscreen";
-import {
-  createEffect,
-  createSignal,
-  Show,
-  splitProps,
-  type ValidComponent,
-} from "solid-js";
+import { createSignal, Show, type ValidComponent } from "solid-js";
 import { Dynamic } from "solid-js/web";
+import { createEffect, omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import Fullscreen from "~icons/material-symbols/fullscreen";
 import FullscreenExit from "~icons/material-symbols/fullscreen-exit";
@@ -21,14 +16,16 @@ type FullscreenButtonProps<T extends ValidComponent = "button"> =
   };
 
 export function FullscreenButton(props: FullscreenButtonProps) {
-  const [local, others] = splitProps(props, ["class"]);
+  const others = omit(props, "class");
   const [fs, setFullscreen] = createSignal(false);
   const fullscreen = createFullscreen(document.documentElement, fs, {
     navigationUI: "hide",
   });
 
   // If fullscreen state changes outside of this component, keep the signal in sync.
-  createEffect(() => setFullscreen(fullscreen()));
+  createEffect(fullscreen, (value) => {
+    setFullscreen(value);
+  });
 
   const label = () => (fullscreen() ? "Exit Fullscreen" : "Enter Fullscreen");
 
@@ -38,7 +35,7 @@ export function FullscreenButton(props: FullscreenButtonProps) {
         <TooltipTrigger
           as={ToggleButton<"button">}
           {...others}
-          class={cn("aspect-square size-control", local.class)}
+          class={cn("aspect-square size-control", props.class)}
           aria-label={label()}
           pressed={fullscreen()}
           onChange={setFullscreen}

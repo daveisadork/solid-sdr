@@ -3,20 +3,15 @@ import {
   createWSState,
   makeHeartbeatWS,
 } from "@solid-primitives/websocket";
-import {
-  batch,
-  createEffect,
-  createSignal,
-  onCleanup,
-  type ParentComponent,
-} from "solid-js";
-import { createStore } from "solid-js/store";
+import { createSignal, type ParentComponent } from "solid-js";
 import {
   applyRelayOverride,
   DEFAULT_RTC_CONFIG,
   rtcConfigFromPayload,
 } from "~/lib/rtc-config";
+import { createEffect, createStore, onSettled } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
+import type { MutableProps } from "./flexradio";
 import { RtcCtx, type RtcState } from "./rtc";
 
 type SignalingMessage =
@@ -37,7 +32,7 @@ type SignalingMessage =
 const PING_MESSAGE = JSON.stringify({ type: "ping", payload: null });
 
 export const RtcProvider: ParentComponent = (props) => {
-  const [rtcState, setRtcState] = createStore<RtcState>({
+  const [rtcState, setRtcState] = createStore<MutableProps<RtcState>>({
     connectionState: "new",
     signalingState: "stable",
     iceGatheringState: "new",
@@ -63,22 +58,6 @@ export const RtcProvider: ParentComponent = (props) => {
     },
   );
   const signalingWsState = createWSState(signalingWs);
-
-  // createEffect(() => {
-  //   console.debug(
-  //     JSON.stringify(
-  //       {
-  //         wsState: ["CONNECTING", "OPEN", "CLOSING", "CLOSED"][
-  //           signalingWsState()
-  //         ],
-  //         rtcState: rtcState,
-  //         pc: !!peerConnection(),
-  //       },
-  //       null,
-  //       2,
-  //     ),
-  //   );
-  // });
 
   function onIceCandidate(ev: RTCPeerConnectionIceEvent) {
     if (ev.candidate) {
@@ -159,33 +138,33 @@ export const RtcProvider: ParentComponent = (props) => {
       iceGatheringState,
       iceConnectionState,
     } = this;
-    setRtcState({
-      connectionState,
-      signalingState,
-      iceGatheringState,
-      iceConnectionState,
+    setRtcState((draft) => {
+      draft.connectionState = connectionState;
+      draft.signalingState = signalingState;
+      draft.iceGatheringState = iceGatheringState;
+      draft.iceConnectionState = iceConnectionState;
     });
   }
 
-  createEffect(() => {
+  onSettled(() => {
     signalingWs.addEventListener("message", onMessage);
     signalingWs.addEventListener("open", onOpen);
-    onCleanup(() => {
+    return () => {
       signalingWs.removeEventListener("message", onMessage);
       signalingWs.removeEventListener("open", onOpen);
-    });
+    };
   });
 
-  createEffect(() => {
-    batch(() => {
-      if (signalingWsState() !== WebSocket.OPEN) {
+  createEffect(
+    () => ({ state: signalingWsState(), config: rtcConfig() }),
+    ({ state, config }) => {
+      if (state !== WebSocket.OPEN) {
         setPeerConnection(null);
         setServerVersion(null);
         setRtcConfig(null);
         return;
       }
 
-      const config = rtcConfig();
       if (!config) return;
 
       const pc = new RTCPeerConnection(
@@ -206,7 +185,7 @@ export const RtcProvider: ParentComponent = (props) => {
         pc.addTransceiver("audio", { direction: "sendrecv" }),
       );
 
-      onCleanup(() => {
+      return () => {
         if (
           pc.connectionState !== "closed" &&
           pc.connectionState !== "failed"
@@ -221,23 +200,31 @@ export const RtcProvider: ParentComponent = (props) => {
         pc.removeEventListener("icecandidate", onIceCandidate);
         pc.removeEventListener("track", onTrack);
         setAudioTransceiver(null);
-      });
-    });
-  });
+      };
+    },
+  );
 
-  createEffect(() => {
-    const connectionState = rtcState.connectionState;
-    if (connectionState && ["failed", "closed"].includes(connectionState)) {
-      setPeerConnection(null);
-    }
-  });
+  createEffect(
+    () => rtcState.connectionState,
+    (connectionState) => {
+      if (connectionState && ["failed", "closed"].includes(connectionState)) {
+        setPeerConnection(null);
+      }
+    },
+  );
 
-  createEffect(() =>
-    audioTransceiver()?.sender.replaceTrack(remoteAudioTxTrack()),
+  createEffect(
+    () => ({
+      transceiver: audioTransceiver(),
+      track: remoteAudioTxTrack(),
+    }),
+    ({ transceiver, track }) => {
+      transceiver?.sender.replaceTrack(track);
+    },
   );
 
   return (
-    <RtcCtx.Provider
+    <RtcCtx
       value={{
         peerConnection,
         rtcState: rtcState,
@@ -249,7 +236,7 @@ export const RtcProvider: ParentComponent = (props) => {
       }}
     >
       {props.children}
-    </RtcCtx.Provider>
+    </RtcCtx>
   );
 };
 

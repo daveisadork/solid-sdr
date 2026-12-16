@@ -1,8 +1,8 @@
 import type { DynamicProps, HandleProps, RootProps } from "@corvu/resizable";
 import ResizablePrimitive from "@corvu/resizable";
 import type { ValidComponent } from "solid-js";
-import { Show, splitProps } from "solid-js";
-
+import { Show } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 type ResizableProps<T extends ValidComponent = "div"> = RootProps<T> & {
@@ -12,7 +12,7 @@ type ResizableProps<T extends ValidComponent = "div"> = RootProps<T> & {
 const Resizable = <T extends ValidComponent = "div">(
   props: DynamicProps<T, ResizableProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as ResizableProps, ["class"]);
+  const rest = omit(props as ResizableProps, "class");
   return (
     <ResizablePrimitive
       class={cn(
@@ -35,10 +35,7 @@ type ResizableHandleProps<T extends ValidComponent = "button"> =
 const ResizableHandle = <T extends ValidComponent = "button">(
   props: DynamicProps<T, ResizableHandleProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as ResizableHandleProps, [
-    "class",
-    "withHandle",
-  ]);
+  const rest = omit(props as ResizableHandleProps, "class", "withHandle");
   return (
     <ResizablePrimitive.Handle
       class={cn(

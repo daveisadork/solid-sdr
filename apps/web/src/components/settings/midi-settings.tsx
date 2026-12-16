@@ -1,5 +1,4 @@
 import {
-  createEffect,
   createMemo,
   createSignal,
   For,
@@ -8,7 +7,6 @@ import {
   Show,
   Switch,
 } from "solid-js";
-import { reconcile } from "solid-js/store";
 import {
   CONTROL_DEFINITIONS,
   CONTROL_REGISTRY,
@@ -25,6 +23,7 @@ import {
   type ParsedMidiMessage,
   parseMidiMessage,
 } from "~/lib/midi";
+import { createEffect, reconcile } from "~/lib/solid2";
 import BaselineDelete from "~icons/ic/baseline-delete";
 import MdiRefresh from "~icons/mdi/refresh";
 import SvgSpinners180Ring from "~icons/svg-spinners/180-ring";
@@ -347,6 +346,14 @@ function sliceTargetNoun(target: string | undefined) {
   return "slice";
 }
 
+// TODO: Move everything inside <DialogContent> (form state, memos, effects,
+// header/timeline/save) into its own component. Kobalte unmounts dialog
+// content on close, so each open would get fresh state: the reset-on-close
+// effect and the `if (!open())` guard on the MIDI listener go away, and
+// inputType / behavior / selectedChoiceKey (and probably target) become
+// createSignal((prev) => ...) keep-if-still-valid signals. Keep
+// createMIDIPorts() out here and pass `inputs` down; pass an onSaved callback
+// for setOpen(false).
 function AddMappingDialog(props: {
   class?: string | undefined;
   disabled?: boolean | undefined;
@@ -619,73 +626,74 @@ function AddMappingDialog(props: {
     return draftMapping() ? 4 : 3;
   });
 
-  createEffect(() => {
-    if (!open()) {
-      setCapturedSource(null);
-      setInputType(undefined);
-      setTarget(null);
-      setBehavior(undefined);
-      setSliceOption("active");
-      setSelectedChoiceKey(undefined);
-      setThresholdPercent(50);
-      setInvert(false);
-      setItemDirection("next");
-      setValueDirection("increase");
-      setAmount(1);
-      setFactor(0.25);
-    }
+  createEffect(open, (isOpen) => {
+    if (isOpen) return;
+    setCapturedSource(null);
+    setInputType(undefined);
+    setTarget(null);
+    setBehavior(undefined);
+    setSliceOption("active");
+    setSelectedChoiceKey(undefined);
+    setThresholdPercent(50);
+    setInvert(false);
+    setItemDirection("next");
+    setValueDirection("increase");
+    setAmount(1);
+    setFactor(0.25);
   });
 
-  createEffect(() => {
-    if (!open()) return;
+  createEffect(
+    () => ({ isOpen: open(), ports: [...inputs.values()] }),
+    ({ isOpen, ports }) => {
+      if (!isOpen) return;
 
-    const handleMessage = (event: MIDIMessageEvent) => {
-      const source = eventToSource(event);
-      if (!source) return;
-      const port = selectedPort();
+      const handleMessage = (event: MIDIMessageEvent) => {
+        const source = eventToSource(event);
+        if (!source) return;
+        const port = selectedPort();
 
-      if (port && source.port !== port) {
-        return;
-      }
-      source.port = port;
+        if (port && source.port !== port) {
+          return;
+        }
+        source.port = port;
 
-      const parsed = parseMidiMessage(event);
-      const currentSource = capturedSource();
-      if (!currentSource) {
-        setCapturedSource(source);
+        const parsed = parseMidiMessage(event);
+        const currentSource = capturedSource();
+        if (!currentSource) {
+          setCapturedSource(source);
+          setLastMessage(parsed);
+          return;
+        }
+
+        if (!sameSource(currentSource, source)) return;
         setLastMessage(parsed);
-        return;
-      }
+      };
 
-      if (!sameSource(currentSource, source)) return;
-      setLastMessage(parsed);
-    };
+      for (const input of ports)
+        input.addEventListener("midimessage", handleMessage);
+      return () => {
+        for (const input of ports)
+          input.removeEventListener("midimessage", handleMessage);
+      };
+    },
+  );
 
-    for (const input of inputs.values())
-      input.addEventListener("midimessage", handleMessage);
-    onCleanup(() => {
-      for (const input of inputs.values())
-        input.removeEventListener("midimessage", handleMessage);
-    });
-  });
-
-  createEffect(() => {
-    const options = inputOptions();
+  createEffect(inputOptions, (options) => {
     setInputType((current) =>
       current && options.includes(current) ? current : (options[0] ?? current),
     );
   });
 
-  createEffect(() => {
-    const currentTarget = target()?.value;
-    const input = inputType();
-    if (currentTarget && input && !supportsInput(currentTarget, input)) {
-      setTarget(null);
-    }
-  });
+  createEffect(
+    () => ({ currentTarget: target()?.value, input: inputType() }),
+    ({ currentTarget, input }) => {
+      if (currentTarget && input && !supportsInput(currentTarget, input)) {
+        setTarget(null);
+      }
+    },
+  );
 
-  createEffect(() => {
-    const options = currentBehaviorOptions();
+  createEffect(currentBehaviorOptions, (options) => {
     setBehavior((current) =>
       current && options.some((option) => option.value === current)
         ? current
@@ -693,8 +701,7 @@ function AddMappingDialog(props: {
     );
   });
 
-  createEffect(() => {
-    const options = choiceOptions();
+  createEffect(choiceOptions, (options) => {
     setSelectedChoiceKey((current) =>
       current && options.some((option) => option.key === current)
         ? current
@@ -705,7 +712,9 @@ function AddMappingDialog(props: {
   const saveMapping = () => {
     const mapping = draftMapping();
     if (!mapping) return;
-    setPreferences("midiMappings", (previous) => [...previous, mapping]);
+    setPreferences((draft) => {
+      draft.midiMappings.push(mapping);
+    });
     setOpen(false);
   };
 
@@ -1210,17 +1219,18 @@ function MidiSettingsInner() {
     return url;
   });
 
-  createEffect(() => {
-    const file = importFile();
+  createEffect(importFile, (file) => {
     if (!file) return;
     const reader = new FileReader();
     const onLoad = () => {
       const mappings = JSON.parse(reader.result as string);
-      setPreferences("midiMappings", reconcile(mappings));
+      setPreferences((draft) => {
+        reconcile(mappings)(draft.midiMappings);
+      });
     };
     reader.addEventListener("load", onLoad, { once: true });
     reader.readAsText(file);
-    onCleanup(() => reader.removeEventListener("load", onLoad));
+    return () => reader.removeEventListener("load", onLoad);
   });
 
   return (
@@ -1270,9 +1280,9 @@ function MidiSettingsInner() {
                     variant="ghost"
                     size="icon"
                     onClick={() => {
-                      setPreferences("midiMappings", (previous) =>
-                        previous.toSpliced(index(), 1),
-                      );
+                      setPreferences((draft) => {
+                        draft.midiMappings.splice(index(), 1);
+                      });
                     }}
                   >
                     <BaselineDelete />

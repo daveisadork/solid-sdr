@@ -141,6 +141,10 @@ export function dbmToWatts(dbm: number, decimalPlaces?: number) {
   return roundToDecimals(watts, decimalPlaces);
 }
 
+export function shallowArrayEqual<T>(a: readonly T[], b: readonly T[]) {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 export function range(start: number, end?: number, step = 1): number[] {
   if (end === undefined) {
     end = start;

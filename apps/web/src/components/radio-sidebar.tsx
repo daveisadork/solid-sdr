@@ -1,14 +1,7 @@
 import { minBreakInDelayMs } from "@repo/flexlib";
 import type { EqualizerBand } from "@repo/flexlib/flex/state/equalizer";
 import { debounce } from "@solid-primitives/scheduled";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { For, Show } from "solid-js";
 import {
   Accordion,
   AccordionContent,
@@ -19,6 +12,7 @@ import { Sidebar, SidebarContent } from "~/components/ui/sidebar";
 import { useAudio } from "~/context/audio";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createEffect, createMemo, createSignal } from "~/lib/solid2";
 import { createStreamLevel } from "~/lib/stream-level";
 import { dbmToWatts, roundToDecimals } from "~/lib/utils";
 import MaterialSymbolsMoreVert from "~icons/material-symbols/more-vert";
@@ -76,7 +70,9 @@ const COMMAND_DEBOUNCE_MS = 200;
 
 function TxSection() {
   const { state, radio } = useFlexRadio();
-  const [rawRfPower, setRawRfPower] = createSignal(0);
+  const [rawRfPower, setRawRfPower] = createSignal(
+    () => state.status.radio.rfPower,
+  );
   const [fwdPwrWatts, setFwdPwrWatts] = createSignal(0);
   const [refPwrWatts, setRefPwrWatts] = createSignal(0);
   const [createProfile, setCreateProfile] = createSignal(false);
@@ -89,16 +85,19 @@ function TxSection() {
 
   const debouncedSetRfPower = debounce(setRfPower, 200);
 
-  createEffect(() => setRawRfPower(state.status.radio.rfPower));
-
-  createEffect(() => {
-    if (rawRfPower() === state.status.radio.rfPower) return;
-    const updateFunc =
-      state.status.radio.interlockState === "TRANSMITTING"
-        ? setRfPower
-        : debouncedSetRfPower;
-    updateFunc(rawRfPower());
-  });
+  createEffect(
+    () => ({
+      raw: rawRfPower(),
+      updateFunc:
+        state.status.radio.interlockTxClientHandle === state.clientHandleInt &&
+        state.status.radio.interlockState === "TRANSMITTING"
+          ? setRfPower
+          : debouncedSetRfPower,
+    }),
+    ({ raw, updateFunc }) => {
+      updateFunc(raw);
+    },
+  );
 
   const fwdPwrMeter = createMemo(() =>
     Object.values(state.status.meter).find((meter) => meter.name === "FWDPWR"),
@@ -108,23 +107,31 @@ function TxSection() {
     Object.values(state.status.meter).find((meter) => meter.name === "REFPWR"),
   );
 
-  createEffect(() => {
-    const id = fwdPwrMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", (event) => setFwdPwrWatts(dbmToWatts(event.value, 1)));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => {
+      const id = fwdPwrMeter()?.id;
+      if (id === undefined) return;
+      return radio()?.meter(id);
+    },
+    (ctrl) => {
+      return ctrl?.on("data", (event) =>
+        setFwdPwrWatts(dbmToWatts(event.value, 1)),
+      ).unsubscribe;
+    },
+  );
 
-  createEffect(() => {
-    const id = refPwrMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", (event) => setRefPwrWatts(dbmToWatts(event.value, 1)));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => {
+      const id = refPwrMeter()?.id;
+      if (id === undefined) return;
+      return radio()?.meter(id);
+    },
+    (ctrl) => {
+      return ctrl?.on("data", (event) =>
+        setRefPwrWatts(dbmToWatts(event.value, 1)),
+      ).unsubscribe;
+    },
+  );
 
   const swr = createMemo(() => {
     const fwdWatts = fwdPwrWatts();
@@ -149,55 +156,49 @@ function TxSection() {
       <AccordionContent>
         <div class="text-sm flex flex-col gap-3 overflow-visible">
           <Show when={fwdPwrMeter()}>
-            {(acc) => {
-              const meter = acc();
-              return (
-                <SimpleMeter
-                  meter={meter}
-                  maxValue={state.status.radio.maxInternalPaPowerWatts * 1.2}
-                  value={
-                    state.status.radio.interlockTxClientHandle ===
-                    state.clientHandleInt
-                      ? fwdPwrWatts()
-                      : 0
-                  }
-                  getValueLabel={({ value }) => `${value} W`}
-                  label="RF Power"
-                  showTicks
-                  showTickLabels
-                  containTickLabels
-                  tickLabelFilter={({ index }) => index % 2 === 0}
-                />
-              );
-            }}
+            {(acc) => (
+              <SimpleMeter
+                meter={acc()}
+                maxValue={state.status.radio.maxInternalPaPowerWatts * 1.2}
+                value={
+                  state.status.radio.interlockTxClientHandle ===
+                  state.clientHandleInt
+                    ? fwdPwrWatts()
+                    : 0
+                }
+                getValueLabel={({ value }) => `${value} W`}
+                label="RF Power"
+                showTicks
+                showTickLabels
+                containTickLabels
+                tickLabelFilter={({ index }) => index % 2 === 0}
+              />
+            )}
           </Show>
           <Show when={refPwrMeter()}>
-            {(acc) => {
-              const meter = acc();
-              return (
-                <SimpleMeter
-                  meter={meter}
-                  minValue={1}
-                  maxValue={3}
-                  value={
-                    state.status.radio.interlockTxClientHandle ===
-                    state.clientHandleInt
-                      ? swr()
-                      : 1
-                  }
-                  getValueLabel={() => {
-                    // We don't use the passed in value because it's clamped to the maxValue,
-                    // and we want to show the actual SWR even if it exceeds the max.
-                    return `${(Math.round(swr() * 10) / 10).toFixed(1)}:1`;
-                  }}
-                  label="RF SWR"
-                  showTicks
-                  showTickLabels
-                  containTickLabels
-                  tickLabelFilter={({ index }) => index % 2 === 0}
-                />
-              );
-            }}
+            {(acc) => (
+              <SimpleMeter
+                meter={acc()}
+                minValue={1}
+                maxValue={3}
+                value={
+                  state.status.radio.interlockTxClientHandle ===
+                  state.clientHandleInt
+                    ? swr()
+                    : 1
+                }
+                getValueLabel={() => {
+                  // We don't use the passed in value because it's clamped to the maxValue,
+                  // and we want to show the actual SWR even if it exceeds the max.
+                  return `${(Math.round(swr() * 10) / 10).toFixed(1)}:1`;
+                }}
+                label="RF SWR"
+                showTicks
+                showTickLabels
+                containTickLabels
+                tickLabelFilter={({ index }) => index % 2 === 0}
+              />
+            )}
           </Show>
           <SimpleSlider
             minValue={0}
@@ -453,35 +454,54 @@ function MicSection() {
   const afInputPeak = () =>
     useBrowserLevel() ? browserReading(browserPeak()) : micPeakValue();
 
-  createEffect(() => {
-    if (
-      useBrowserLevel() ||
-      (!state.status.radio.meterInRx && !state.status.radio.mox)
-    )
-      return setMicPeakValue(-150);
-
+  const micPeakCtrl = createMemo(() => {
     const id = micPeakMeter()?.id;
     if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", ({ value }) => setMicPeakValue(roundToDecimals(value, 1)));
-    onCleanup(() => sub?.unsubscribe());
+    return radio()?.meter(id);
   });
 
-  createEffect(() => {
-    if (
-      NON_VOICE_MODES.has(state.status.radio.txMode) ||
-      (!state.status.radio.meterInRx && !state.status.radio.mox) ||
-      !state.status.radio.speechProcessorEnabled
-    )
-      return setCompPeakValue(-150);
+  createEffect(
+    () => ({
+      ctrl: micPeakCtrl(),
+      skip:
+        useBrowserLevel() ||
+        (!state.status.radio.meterInRx && !state.status.radio.mox),
+    }),
+    ({ ctrl, skip }) => {
+      if (skip) {
+        setMicPeakValue(-150);
+        return;
+      }
+      return ctrl?.on("data", ({ value }) =>
+        setMicPeakValue(roundToDecimals(value, 1)),
+      ).unsubscribe;
+    },
+  );
+
+  const compPeakCtrl = createMemo(() => {
     const id = compPeakMeter()?.id;
     if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", ({ value }) => setCompPeakValue(roundToDecimals(value, 1)));
-    onCleanup(() => sub?.unsubscribe());
+    return radio()?.meter(id);
   });
+
+  createEffect(
+    () => ({
+      ctrl: compPeakCtrl(),
+      skip:
+        NON_VOICE_MODES.has(state.status.radio.txMode) ||
+        (!state.status.radio.meterInRx && !state.status.radio.mox) ||
+        !state.status.radio.speechProcessorEnabled,
+    }),
+    ({ ctrl, skip }) => {
+      if (skip) {
+        setCompPeakValue(-150);
+        return;
+      }
+      return ctrl?.on("data", ({ value }) =>
+        setCompPeakValue(roundToDecimals(value, 1)),
+      ).unsubscribe;
+    },
+  );
 
   return (
     <div class="flex flex-col gap-3">
@@ -496,60 +516,54 @@ function MicSection() {
         )}
       </Show>
       <Show when={micMeter()}>
-        {(acc) => {
-          const meter = acc();
-          return (
-            <SimpleMeter
-              meter={meter}
-              peakValue={afInputPeak()}
-              value={
-                useBrowserLevel()
-                  ? browserReading(browserLevel())
-                  : !state.status.radio.meterInRx && !state.status.radio.mox
-                    ? -150
-                    : undefined
-              }
-              minValue={-40}
-              maxValue={0}
-              getValueLabel={() => `${afInputPeak().toFixed(1)} dB`}
-              label="AF Input Level"
-              showTicks
-              showTickLabels
-              containTickLabels
-              tickLabelFilter={({ index }) => index % 2 === 0}
-            />
-          );
-        }}
+        {(acc) => (
+          <SimpleMeter
+            meter={acc()}
+            peakValue={afInputPeak()}
+            value={
+              useBrowserLevel()
+                ? browserReading(browserLevel())
+                : !state.status.radio.meterInRx && !state.status.radio.mox
+                  ? -150
+                  : undefined
+            }
+            minValue={-40}
+            maxValue={0}
+            getValueLabel={() => `${afInputPeak().toFixed(1)} dB`}
+            label="AF Input Level"
+            showTicks
+            showTickLabels
+            containTickLabels
+            tickLabelFilter={({ index }) => index % 2 === 0}
+          />
+        )}
       </Show>
       <Show when={compPeakMeter()}>
-        {(acc) => {
-          const meter = acc();
-          return (
-            <SimpleMeter
-              meter={meter}
-              // the meter description is "Signal strength of signals just before CLIPPER (Compression)"
-              // the assumption is that the signal level coming OUT of the clipper is at most 0dB, so any
-              // value over 0 on this meter means the clipper will compress by that much. The meter shows
-              // gain reduction in -dB, so we just negate the value and let the meter component clamp to
-              // the min/max values naturally.
-              value={-compPeakValue()}
-              minValue={-25}
-              maxValue={0}
-              getValueLabel={({ value }) =>
-                `${roundToDecimals(value, 1).toFixed(1)} dB`
-              }
-              label="Compression"
-              class="bg-linear-to-l/decreasing"
-              style={{
-                "clip-path": "inset(0 0 0 var(--kb-meter-fill-width))",
-              }}
-              showTicks
-              showTickLabels
-              minStops={5}
-              containTickLabels
-            />
-          );
-        }}
+        {(acc) => (
+          <SimpleMeter
+            meter={acc()}
+            // the meter description is "Signal strength of signals just before CLIPPER (Compression)"
+            // the assumption is that the signal level coming OUT of the clipper is at most 0dB, so any
+            // value over 0 on this meter means the clipper will compress by that much. The meter shows
+            // gain reduction in -dB, so we just negate the value and let the meter component clamp to
+            // the min/max values naturally.
+            value={-compPeakValue()}
+            minValue={-25}
+            maxValue={0}
+            getValueLabel={({ value }) =>
+              `${roundToDecimals(value, 1).toFixed(1)} dB`
+            }
+            label="Compression"
+            class="bg-linear-to-l/decreasing"
+            style={{
+              "clip-path": "inset(0 0 0 var(--kb-meter-fill-width))",
+            }}
+            showTicks
+            showTickLabels
+            minStops={5}
+            containTickLabels
+          />
+        )}
       </Show>
       <Select
         class="flex flex-col gap-2 select-none relative"
@@ -695,8 +709,8 @@ function MicSection() {
             radio()?.setSpeechProcessorLevel(PROCESSOR_LEVELS.indexOf(value));
           }}
         >
+          <SegmentedControlIndicator />
           <SegmentedControlGroup>
-            <SegmentedControlIndicator />
             <SegmentedControlItemsList>
               <For each={PROCESSOR_LEVELS}>
                 {(level) => (
@@ -736,13 +750,15 @@ function CwSection() {
   const { state, radio } = useFlexRadio();
   const [createProfile, setCreateProfile] = createSignal(false);
 
-  const [rawPitch, setRawPitch] = createSignal(state.status.radio.cwPitchHz);
-  const [rawDelay, setRawDelay] = createSignal(
-    state.status.radio.cwBreakInDelayMs,
+  const [rawPitch, setRawPitch] = createSignal(
+    () => state.status.radio.cwPitchHz,
   );
-  const [rawSpeed, setRawSpeed] = createSignal(state.status.radio.cwSpeedWpm);
-
-  createEffect(() => setRawPitch(state.status.radio.cwPitchHz));
+  const [rawDelay, setRawDelay] = createSignal(
+    () => state.status.radio.cwBreakInDelayMs,
+  );
+  const [rawSpeed, setRawSpeed] = createSignal(
+    () => state.status.radio.cwSpeedWpm,
+  );
 
   const applyPitch = () =>
     rawPitch() !== state.status.radio.cwPitchHz
@@ -758,30 +774,21 @@ function CwSection() {
     minBreakInDelayMs(state.status.radio.cwSpeedWpm),
   );
 
-  createEffect(() => setRawDelay(state.status.radio.cwBreakInDelayMs));
-  createEffect(() => setRawSpeed(state.status.radio.cwSpeedWpm));
+  createEffect(
+    rawDelay,
+    debounce((value: number) => {
+      if (value === state.status.radio.cwBreakInDelayMs) return;
+      radio()?.setCwBreakInDelayMs(value);
+    }, COMMAND_DEBOUNCE_MS),
+  );
 
-  const applyDelay = (value: number) => {
-    if (value === state.status.radio.cwBreakInDelayMs) return;
-    radio()?.setCwBreakInDelayMs(value);
-  };
-  const debouncedApplyDelay = debounce(applyDelay, COMMAND_DEBOUNCE_MS);
-
-  const applySpeed = (value: number) => {
-    if (value === state.status.radio.cwSpeedWpm) return;
-    radio()?.setCwSpeedWpm(value);
-  };
-  const debouncedApplySpeed = debounce(applySpeed, COMMAND_DEBOUNCE_MS);
-
-  createEffect(() => {
-    if (rawDelay() === state.status.radio.cwBreakInDelayMs) return;
-    debouncedApplyDelay(rawDelay());
-  });
-
-  createEffect(() => {
-    if (rawSpeed() === state.status.radio.cwSpeedWpm) return;
-    debouncedApplySpeed(rawSpeed());
-  });
+  createEffect(
+    rawSpeed,
+    debounce((value: number) => {
+      if (value === state.status.radio.cwSpeedWpm) return;
+      radio()?.setCwSpeedWpm(value);
+    }, COMMAND_DEBOUNCE_MS),
+  );
 
   return (
     <div class="flex flex-col gap-3">
@@ -995,14 +1002,11 @@ function PhoneSection() {
   const { state, radio } = useFlexRadio();
 
   const [rawFilterLow, setRawFilterLow] = createSignal(
-    state.status.radio.txFilterLowHz,
+    () => state.status.radio.txFilterLowHz,
   );
   const [rawFilterHigh, setRawFilterHigh] = createSignal(
-    state.status.radio.txFilterHighHz,
+    () => state.status.radio.txFilterHighHz,
   );
-
-  createEffect(() => setRawFilterLow(state.status.radio.txFilterLowHz));
-  createEffect(() => setRawFilterHigh(state.status.radio.txFilterHighHz));
 
   const applyFilterLow = () =>
     rawFilterLow() !== state.status.radio.txFilterLowHz
@@ -1265,7 +1269,11 @@ export function RadioSidebar() {
             multiple
             collapsible
             value={preferences.sidebarPanels}
-            onChange={(value) => setPreferences("sidebarPanels", value)}
+            onChange={(value) =>
+              setPreferences((draft) => {
+                draft.sidebarPanels = value;
+              })
+            }
             class="select-none"
           >
             <TxSection />

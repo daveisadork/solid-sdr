@@ -1,14 +1,7 @@
-import {
-  type Component,
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  on,
-  Show,
-} from "solid-js";
+import { type Component, createMemo, createSignal, For, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { useRuntime } from "~/context/runtime";
+import { createEffect } from "~/lib/solid2";
 import MaterialSymbolsKeyboardArrowDown from "~icons/material-symbols/keyboard-arrow-down";
 import MaterialSymbolsKeyboardArrowUp from "~icons/material-symbols/keyboard-arrow-up";
 import { Button } from "./ui/button";
@@ -33,7 +26,11 @@ export const TuningPanel: Component = () => {
       (slice) => slice.isActive && slice.clientHandle === state.clientHandleInt,
     ),
   );
-  const activeId = createMemo(() => activeSlice()?.id);
+
+  const activeSliceCtrl = createMemo(() => {
+    const activeId = activeSlice()?.id;
+    return activeId ? radio()?.slice(activeId) : null;
+  });
 
   // Drive the display from a local value while the panel is open, seeded from
   // the slice on open and whenever the targeted slice changes. This mirrors the
@@ -41,16 +38,11 @@ export const TuningPanel: Component = () => {
   // don't race the radio's frequency echo.
   const [valueHz, setValueHz] = createSignal(0);
 
-  const seed = () => {
-    const slice = activeSlice();
-    setValueHz(slice ? Math.round(slice.frequencyMHz * 1e6) : 0);
-  };
-  createEffect(on(activeId, seed));
   createEffect(
-    on(
-      () => runtime.tuningPanelOpen,
-      (open) => open && seed(),
-    ),
+    () => ({ open: runtime.tuningPanelOpen, ctrl: activeSliceCtrl() }),
+    ({ open, ctrl }) => {
+      if (open) setValueHz(ctrl ? Math.round(ctrl.frequencyMHz * 1e6) : 0);
+    },
   );
 
   // Column count is stable across slices: the model's native ceiling, widened
@@ -92,20 +84,20 @@ export const TuningPanel: Component = () => {
   });
 
   const adjust = (deltaHz: number) => {
-    const slice = activeSlice();
-    if (!slice) return;
     const next = Math.max(0, valueHz() + deltaHz);
     setValueHz(next);
-    radio()
-      ?.slice(slice.id)
-      ?.setFrequency(next / 1e6, false);
+    activeSliceCtrl()?.setFrequency(next / 1e6, false);
   };
 
   return (
     <Dialog
       variant="sheet"
       open={runtime.tuningPanelOpen && Boolean(activeSlice())}
-      onOpenChange={(open) => setRuntime("tuningPanelOpen", open)}
+      onOpenChange={(open) =>
+        setRuntime((draft) => {
+          draft.tuningPanelOpen = open;
+        })
+      }
       modal={false}
       preventScroll={false}
     >

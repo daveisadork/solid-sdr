@@ -29,8 +29,8 @@ import type {
   XvtrSnapshot,
 } from "@repo/flexlib";
 import type { ReactiveMap } from "@solid-primitives/map";
-import { type Accessor, createContext, useContext } from "solid-js";
-import type { SetStoreFunction } from "solid-js/store";
+import type { Accessor } from "solid-js";
+import { createContext, type StoreSetter, useContext } from "~/lib/solid2";
 
 declare global {
   // Debug handles exposed for use from the browser console
@@ -62,7 +62,7 @@ export interface Gradient {
   stops: { color: string; offset: number }[];
 }
 
-type MutableProps<T> = {
+export type MutableProps<T> = {
   -readonly [P in keyof T]: T[P];
 };
 
@@ -136,7 +136,6 @@ export interface StatusState {
 export interface AppState {
   clientHandle: string | null;
   clientHandleInt: number | null;
-  selectedPanadapter: string | null;
   discoveredRadios: Record<string, FlexRadioDescriptor>;
   connectModal: ConnectModalState;
   status: StatusState;
@@ -146,7 +145,6 @@ export const initialState = () =>
   ({
     clientHandle: null,
     clientHandleInt: null,
-    selectedPanadapter: null,
     connectModal: {
       status: ConnectionState.disconnected,
     },
@@ -181,7 +179,7 @@ export const initialState = () =>
 
 export const FlexRadioContext = createContext<{
   state: AppState;
-  setState: SetStoreFunction<AppState>;
+  setState: StoreSetter<AppState>;
   spots: ReactiveMap<string, SpotState>;
   bands: ReactiveMap<string, string>;
   radio: () => Radio | null;

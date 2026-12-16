@@ -1,10 +1,5 @@
-import {
-  type ComponentProps,
-  createMemo,
-  type JSX,
-  Show,
-  splitProps,
-} from "solid-js";
+import { type ComponentProps, createMemo, type JSX, Show } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "../../lib/utils";
 import {
   Slider,
@@ -29,7 +24,8 @@ type SimpleSliderProps = ComponentProps<typeof Slider> & {
 };
 
 export const SimpleSlider = (props: SimpleSliderProps) => {
-  const [local, sliderProps] = splitProps(props, [
+  const sliderProps = omit(
+    props,
     "class",
     "children",
     "label",
@@ -37,7 +33,7 @@ export const SimpleSlider = (props: SimpleSliderProps) => {
     "tooltip",
     "tooltipProps",
     "fromCenter",
-  ]);
+  );
 
   const fillStyle = createMemo((): JSX.CSSProperties => {
     const min = props.minValue ?? 0;
@@ -51,26 +47,26 @@ export const SimpleSlider = (props: SimpleSliderProps) => {
   });
 
   return (
-    <Tooltip {...local.tooltipProps}>
-      <Slider class={cn("space-y-2 pb-2", local.class)} {...sliderProps}>
+    <Tooltip {...props.tooltipProps}>
+      <Slider class={cn("space-y-2 pb-2", props.class)} {...sliderProps}>
         <TooltipTrigger class="flex w-full justify-between">
-          <SliderLabel>{local.label}</SliderLabel>
+          <SliderLabel>{props.label}</SliderLabel>
           <SliderValueLabel />
         </TooltipTrigger>
         <SliderTrack>
-          <Show when={local.fromCenter} fallback={<SliderFill />}>
+          <Show when={props.fromCenter} fallback={<SliderFill />}>
             <SliderFill style={fillStyle()} />
           </Show>
           <SliderThumb />
         </SliderTrack>
-        <Show when={local.description}>
+        <Show when={props.description}>
           <SliderDescription class="self-start">
-            {local.description}
+            {props.description}
           </SliderDescription>
         </Show>
       </Slider>
-      <Show when={local.tooltip}>
-        <TooltipContent>{local.tooltip}</TooltipContent>
+      <Show when={props.tooltip}>
+        <TooltipContent>{props.tooltip}</TooltipContent>
       </Show>
     </Tooltip>
   );

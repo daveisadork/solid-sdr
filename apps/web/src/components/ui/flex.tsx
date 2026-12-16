@@ -1,5 +1,5 @@
 import type { Component, ComponentProps } from "solid-js";
-import { mergeProps, splitProps } from "solid-js";
+import { merge, omit } from "~/lib/solid2";
 
 import { cn } from "~/lib/utils";
 
@@ -20,7 +20,7 @@ type FlexProps = ComponentProps<"div"> & {
 };
 
 const Flex: Component<FlexProps> = (rawProps) => {
-  const props = mergeProps(
+  const props = merge(
     {
       flexDirection: "row",
       justifyContent: "between",
@@ -28,21 +28,22 @@ const Flex: Component<FlexProps> = (rawProps) => {
     } satisfies FlexProps,
     rawProps,
   );
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     "flexDirection",
     "justifyContent",
     "alignItems",
     "class",
-  ]);
+  );
 
   return (
     <div
       class={cn(
         "flex w-full",
-        flexDirectionClassNames[local.flexDirection],
-        justifyContentClassNames[local.justifyContent],
-        alignItemsClassNames[local.alignItems],
-        local.class,
+        flexDirectionClassNames[props.flexDirection],
+        justifyContentClassNames[props.justifyContent],
+        alignItemsClassNames[props.alignItems],
+        props.class,
       )}
       {...others}
     />

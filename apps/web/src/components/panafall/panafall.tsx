@@ -3,21 +3,18 @@ import { createPointerListeners } from "@solid-primitives/pointer";
 import { createWindowSize } from "@solid-primitives/resize-observer";
 import { debounce } from "@solid-primitives/scheduled";
 import {
-  batch,
   type ComponentProps,
-  createEffect,
   createSignal,
   For,
   type JSX,
   Show,
-  splitProps,
   type ValidComponent,
 } from "solid-js";
-import { createStore } from "solid-js/store";
 import { useControls } from "~/context/controls";
 import useFlexRadio from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
+import { createEffect, omit } from "~/lib/solid2";
 import {
   cn,
   frequencyToLabel,
@@ -37,7 +34,6 @@ import {
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
-  ContextMenuPortal,
   ContextMenuRadioGroup,
   ContextMenuRadioItem,
   ContextMenuSeparator,
@@ -63,7 +59,7 @@ type PanafallButtonProps<T extends ValidComponent = "button"> = ComponentProps<
   };
 
 export function PanafallButton(props: PanafallButtonProps) {
-  const [local, others] = splitProps(props, ["class", "tooltip"]);
+  const others = omit(props, "class", "tooltip");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -72,12 +68,12 @@ export function PanafallButton(props: PanafallButtonProps) {
         variant="ghost"
         class={cn(
           "aspect-square fancy-bg-background size-control pointer-coarse:border pointer-coarse:[&_svg]:size-6",
-          local.class,
+          props.class,
         )}
         {...others}
       />
-      <Show when={local.tooltip}>
-        <TooltipContent>{local.tooltip}</TooltipContent>
+      <Show when={props.tooltip}>
+        <TooltipContent>{props.tooltip}</TooltipContent>
       </Show>
     </Tooltip>
   );
@@ -90,7 +86,7 @@ type PanafallToggleButtonProps = ComponentProps<typeof TooltipTrigger> &
   };
 
 export function PanafallToggleButton(props: PanafallToggleButtonProps) {
-  const [local, others] = splitProps(props, ["class", "tooltip"]);
+  const others = omit(props, "class", "tooltip");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -99,12 +95,12 @@ export function PanafallToggleButton(props: PanafallToggleButtonProps) {
         variant="ghost"
         class={cn(
           "aspect-square size-control pointer-coarse:border fancy-bg-background data-pressed:fancy-bg-primary data-pressed:text-primary-foreground pointer-coarse:text-xl",
-          local.class,
+          props.class,
         )}
         {...others}
       />
-      <Show when={local.tooltip}>
-        <TooltipContent>{local.tooltip}</TooltipContent>
+      <Show when={props.tooltip}>
+        <TooltipContent>{props.tooltip}</TooltipContent>
       </Show>
     </Tooltip>
   );
@@ -116,13 +112,10 @@ export function Panafall(props: { index: number }) {
   const [clickRef, setClickRef] = createSignal<HTMLElement>();
   const [createProfile, setCreateProfile] = createSignal(false);
 
-  const [dragState, setDragState] = createStore({
-    down: false,
-    dragging: false,
-    downX: 0,
-    originX: 0,
-    originFreq: 0,
-  });
+  // Pointer bookkeeping. Only read in handlers, never rendered, so plain
+  // fields: a read always sees the write just before it.
+  const drag = { down: false, downX: 0, originX: 0, originFreq: 0 };
+  const [dragging, setDragging] = createSignal(false);
   const pos = createMousePosition(() => clickRef() ?? window);
   const windowSize = createWindowSize();
 
@@ -143,7 +136,7 @@ export function Panafall(props: { index: number }) {
     setPanafallPortalRef,
     panafallPortalRef,
     dragOffset,
-    setDragOffset,
+    setDragCenter,
   } = usePanafall();
 
   /** Cell-local mouse x, converted once per position change. */
@@ -152,31 +145,25 @@ export function Panafall(props: { index: number }) {
   const { dispatch } = useControls();
 
   createEffect(
-    (lastSize: { width: number; height: number }) => {
-      if (
-        windowSize.width !== lastSize.width ||
-        windowSize.height !== lastSize.height
-      ) {
-        batch(() => {
-          setDragState({
-            down: false,
-            dragging: false,
-            downX: 0,
-            originX: 0,
-            originFreq: 0,
-          });
-          setDragOffset(0);
-        });
-      }
-      return { ...windowSize };
+    () => [windowSize.width, windowSize.height],
+    () => {
+      drag.down = false;
+      drag.downX = 0;
+      drag.originX = 0;
+      drag.originFreq = 0;
+      setDragging(false);
+      setDragCenter(undefined);
     },
-    { width: 0, height: 0 },
   );
 
   const _setPanCenter = (newCenter: number) => {
     newCenter = parseFloat(newCenter.toFixed(6));
     if (newCenter === panadapter()?.centerFrequencyMHz) {
-      if (!dragState.down) setDragState("originX", 0);
+      // No center update is coming to end the drag offset, so end it here.
+      if (!drag.down) {
+        drag.originX = 0;
+        setDragCenter(undefined);
+      }
       return;
     }
     panadapterController()?.setCenterFrequency(newCenter);
@@ -240,22 +227,21 @@ export function Panafall(props: { index: number }) {
 
   const finalizeDrag = (event: PointerEvent) => {
     if (event.button !== 0 && event.type !== "pointerleave") return;
-    if (!dragState.down) return;
-    batch(() => {
-      setDragState("down", false);
-      if (!dragState.dragging) {
-        setDragState("originX", 0);
-        return;
-      }
-      setDragState("dragging", false);
-      if (!preferences.smoothScroll) {
-        setDragState("originX", 0);
-        return;
-      }
-      const newOffset = clientXToCellX(event.x) - dragState.originX;
-      const freq = dragState.originFreq - pxToMHz(newOffset);
-      setPanCenter(freq);
-    });
+    if (!drag.down) return;
+    drag.down = false;
+    if (!dragging()) {
+      drag.originX = 0;
+      return;
+    }
+    setDragging(false);
+    if (!preferences.smoothScroll) {
+      drag.originX = 0;
+      return;
+    }
+    const newOffset = clientXToCellX(event.x) - drag.originX;
+    const freq = drag.originFreq - pxToMHz(newOffset);
+    setDragCenter(freq);
+    setPanCenter(freq);
   };
 
   createPointerListeners({
@@ -263,24 +249,21 @@ export function Panafall(props: { index: number }) {
     onDown({ button, x }) {
       if (button !== 0) return; // Only left mouse button
 
-      setDragState({
-        down: true,
-        downX: clientXToCellX(x),
-        originFreq: panadapter()?.centerFrequencyMHz,
-      });
+      drag.down = true;
+      drag.downX = clientXToCellX(x);
+      drag.originX = 0;
+      drag.originFreq = panadapter()?.centerFrequencyMHz ?? 0;
     },
     onMove(event) {
-      if (!dragState.down) return;
-      if (!dragState.dragging) {
-        setDragState({
-          dragging: true,
-          originX: dragState.originX || dragState.downX,
-        });
+      if (!drag.down) return;
+      if (!dragging()) {
+        setDragging(true);
+        drag.originX = drag.originX || drag.downX;
       }
-      const newOffset = clientXToCellX(event.x) - dragState.originX;
-      const freq = dragState.originFreq - pxToMHz(newOffset);
+      const newOffset = clientXToCellX(event.x) - drag.originX;
+      const freq = drag.originFreq - pxToMHz(newOffset);
       if (preferences.smoothScroll) {
-        setDragOffset(newOffset);
+        setDragCenter(freq);
       }
       setPanCenter(freq, preferences.smoothScroll);
     },
@@ -288,37 +271,35 @@ export function Panafall(props: { index: number }) {
     onLeave: finalizeDrag,
   });
 
-  const updateScroll = (prevCenter: number, newCenter: number) => {
-    if (dragOffset() === 0) {
-      return;
-    }
-    const deltaPx = mhzToPx(newCenter - prevCenter);
-    let offset =
-      preferences.smoothScroll && dragState.down ? dragOffset() + deltaPx : 0;
-    let originX = dragState.down ? dragState.originX - deltaPx : 0;
-    if (Math.abs(deltaPx) > (panadapterWrapperSize.width ?? 0)) {
-      // this typically happens when changing bands
-      offset = 0;
-      originX = (panadapterWrapperSize.width ?? 0) / 2;
-    }
-    batch(() => {
-      setDragOffset(offset);
-      setDragState({ originX, originFreq: newCenter });
-    });
-  };
-
-  createEffect((prev?: { center?: number; pxPerMHz?: number }) => {
-    const prevCenter = prev?.center;
-    const prevPxPerMHz = prev?.pxPerMHz;
-    const newCenter = panadapter()?.centerFrequencyMHz;
-    if (prevPxPerMHz !== pxPerMHz()) {
-      // bandwidth changed or screen resize
-      setDragOffset(0);
-    } else if (prevCenter && newCenter && prevCenter !== newCenter) {
-      updateScroll(prevCenter, newCenter);
-    }
-    return { center: newCenter, pxPerMHz: pxPerMHz() };
-  });
+  // Ends the drag offset when it no longer applies. dragOffset itself is
+  // derived, so these writes only clean up; nothing reads a stale offset.
+  createEffect(
+    () => ({
+      center: panadapter()?.centerFrequencyMHz,
+      pxPerMHz: pxPerMHz(),
+    }),
+    (next, prev) => {
+      if (!prev || next.center === undefined) return;
+      if (prev.pxPerMHz !== next.pxPerMHz) {
+        // bandwidth changed or screen resize
+        setDragCenter(undefined);
+      } else if (prev.center !== undefined && prev.center !== next.center) {
+        if (!drag.down) {
+          // the drag's final center landed
+          setDragCenter(undefined);
+        } else if (
+          Math.abs(mhzToPx(next.center - prev.center)) >
+          (panadapterWrapperSize.width ?? 0)
+        ) {
+          // this typically happens when changing bands: re-anchor the drag
+          // at the pointer so it continues from the new center
+          setDragCenter(undefined);
+          drag.originFreq = next.center;
+          drag.originX = cellPosX();
+        }
+      }
+    },
+  );
 
   return (
     <div class="relative size-full overflow-clip">
@@ -366,10 +347,12 @@ export function Panafall(props: { index: number }) {
                     ) {
                       return;
                     }
-                    setPreferences("panadapterSizes", props.index, [
-                      panHeight,
-                      1 - panHeight,
-                    ]);
+                    setPreferences((draft) => {
+                      draft.panadapterSizes[props.index] = [
+                        panHeight,
+                        1 - panHeight,
+                      ];
+                    });
                   }}
                 >
                   <ResizablePanel
@@ -396,8 +379,8 @@ export function Panafall(props: { index: number }) {
                 <ContextMenu>
                   <ContextMenuTrigger
                     classList={{
-                      "cursor-grabbing": dragState.dragging,
-                      "cursor-crosshair": !dragState.dragging,
+                      "cursor-grabbing": dragging(),
+                      "cursor-crosshair": !dragging(),
                     }}
                     class="absolute inset-0 select-none touch-none"
                     onWheel={
@@ -420,8 +403,8 @@ export function Panafall(props: { index: number }) {
                         : undefined
                     }
                     onDblClick={(e: PointerEvent) => {
-                      if (dragState.dragging) return;
-                      setDragState("originX", 0);
+                      if (dragging()) return;
+                      drag.originX = 0;
                       const slice = activeSlice();
                       const offset = slice
                         ? ["DIGU", "FDVU"].includes(slice.mode)
@@ -440,155 +423,157 @@ export function Panafall(props: { index: number }) {
                     }}
                     ref={setClickRef}
                   />
-                  <ContextMenuPortal>
-                    <ContextMenuContent>
-                      <ContextMenuGroup>
-                        <ContextMenuItem
-                          class="pl-8"
-                          onSelect={() => {
-                            radio()?.requestSlice({
-                              panadapterStreamId: pan().streamId,
-                              frequencyMHz: roundToDecimals(
-                                xToFreq(cellPosX()),
-                                3,
-                              ),
+                  <ContextMenuContent>
+                    <ContextMenuGroup>
+                      <ContextMenuItem
+                        class="pl-8"
+                        onSelect={() => {
+                          radio()?.requestSlice({
+                            panadapterStreamId: pan().streamId,
+                            frequencyMHz: roundToDecimals(
+                              xToFreq(cellPosX()),
+                              3,
+                            ),
+                          });
+                        }}
+                      >
+                        <div class="absolute left-2 flex size-3.5 items-center justify-center">
+                          <MaterialSymbolsAddCommentOutlineRounded />
+                        </div>
+                        Create Slice at{" "}
+                        {`${roundToDecimals(xToFreq(cellPosX()), 3)}`} MHz
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        class="pl-8"
+                        onSelect={() => {
+                          radio()?.createTnf(
+                            roundToDecimals(xToFreq(cellPosX()), 6),
+                          );
+                        }}
+                      >
+                        <div class="absolute left-2 flex size-3.5 items-center justify-center">
+                          <MdiFilterPlus />
+                        </div>
+                        {`Create TNF at ${Math.round(xToFreq(cellPosX()) * 1_000_000).toLocaleString("de-DE")} Hz`}
+                      </ContextMenuItem>
+                    </ContextMenuGroup>
+                    <ContextMenuSeparator />
+                    <ContextMenuGroup>
+                      <ContextMenuSub overlap>
+                        <ContextMenuSubTrigger>Profile</ContextMenuSubTrigger>
+                        <ContextMenuSubContent>
+                          <ContextMenuGroup>
+                            <Show
+                              when={state.status.radio.profileGlobalList.find(
+                                (profile) =>
+                                  profile ===
+                                  state.status.radio.profileGlobalSelection,
+                              )}
+                            >
+                              {(profile) => (
+                                <ContextMenuItem
+                                  onSelect={() =>
+                                    radio()?.saveGlobalProfile(profile())
+                                  }
+                                >
+                                  {`Save ${profile()}`}
+                                </ContextMenuItem>
+                              )}
+                            </Show>
+                            <ContextMenuItem
+                              onSelect={() => setCreateProfile(true)}
+                            >
+                              Create New...
+                            </ContextMenuItem>
+                          </ContextMenuGroup>
+                          <ContextMenuSeparator />
+                          <ContextMenuGroup>
+                            <ContextMenuCheckboxItem
+                              checked={state.status.radio.profileAutoSave}
+                              onChange={(checked) => {
+                                radio()?.setProfileAutoSave(checked);
+                              }}
+                            >
+                              Enable Profile Auto-Save
+                            </ContextMenuCheckboxItem>
+                          </ContextMenuGroup>
+                          <ContextMenuSeparator />
+                          <ContextMenuRadioGroup
+                            value={state.status.radio.profileGlobalSelection}
+                            onChange={(profile) =>
+                              radio()?.loadGlobalProfile(profile)
+                            }
+                          >
+                            <For
+                              each={Array.from(
+                                state.status.radio.profileGlobalList,
+                              )}
+                            >
+                              {(profile) => (
+                                <ContextMenuRadioItem value={profile}>
+                                  {profile}
+                                </ContextMenuRadioItem>
+                              )}
+                            </For>
+                          </ContextMenuRadioGroup>
+                        </ContextMenuSubContent>
+                      </ContextMenuSub>
+                    </ContextMenuGroup>
+                    <ContextMenuSeparator />
+                    <ContextMenuGroup>
+                      <ContextMenuCheckboxItem
+                        checked={state.status.radio.tnfEnabled}
+                        onChange={(checked) => {
+                          radio()?.setTnfEnabled(checked);
+                        }}
+                      >
+                        Globally Enable TNFs
+                      </ContextMenuCheckboxItem>
+                      <ContextMenuSeparator />
+                      <ContextMenuCheckboxItem
+                        checked={preferences.showTuningGuide}
+                        onChange={(checked) => {
+                          setPreferences((draft) => {
+                            draft.showTuningGuide = checked;
+                          });
+                        }}
+                      >
+                        Show Tuning Guide
+                      </ContextMenuCheckboxItem>
+                      <ContextMenuCheckboxItem
+                        checked={preferences.spots.enabled}
+                        onChange={(checked) => {
+                          setPreferences((draft) => {
+                            draft.spots.enabled = checked;
+                          });
+                        }}
+                      >
+                        Show Spots
+                      </ContextMenuCheckboxItem>
+                      <LicenseGate feature="PANADAPTER_VISUALS">
+                        <ContextMenuCheckboxItem
+                          checked={preferences.showDisplayMarkers}
+                          onChange={(checked) => {
+                            setPreferences((draft) => {
+                              draft.showDisplayMarkers = checked;
                             });
                           }}
                         >
-                          <div class="absolute left-2 flex size-3.5 items-center justify-center">
-                            <MaterialSymbolsAddCommentOutlineRounded />
-                          </div>
-                          Create Slice at{" "}
-                          {`${roundToDecimals(xToFreq(cellPosX()), 3)}`} MHz
-                        </ContextMenuItem>
-                        <ContextMenuItem
-                          class="pl-8"
-                          onSelect={() => {
-                            radio()?.createTnf(
-                              roundToDecimals(xToFreq(cellPosX()), 6),
-                            );
-                          }}
-                        >
-                          <div class="absolute left-2 flex size-3.5 items-center justify-center">
-                            <MdiFilterPlus />
-                          </div>
-                          {`Create TNF at ${Math.round(xToFreq(cellPosX()) * 1_000_000).toLocaleString("de-DE")} Hz`}
-                        </ContextMenuItem>
-                      </ContextMenuGroup>
-                      <ContextMenuSeparator />
-                      <ContextMenuGroup>
-                        <ContextMenuSub overlap>
-                          <ContextMenuSubTrigger>Profile</ContextMenuSubTrigger>
-                          <ContextMenuPortal>
-                            <ContextMenuSubContent>
-                              <ContextMenuGroup>
-                                <Show
-                                  when={state.status.radio.profileGlobalList.find(
-                                    (profile) =>
-                                      profile ===
-                                      state.status.radio.profileGlobalSelection,
-                                  )}
-                                >
-                                  {(profile) => (
-                                    <ContextMenuItem
-                                      onSelect={() =>
-                                        radio()?.saveGlobalProfile(profile())
-                                      }
-                                    >
-                                      {`Save ${profile()}`}
-                                    </ContextMenuItem>
-                                  )}
-                                </Show>
-                                <ContextMenuItem
-                                  onSelect={() => setCreateProfile(true)}
-                                >
-                                  Create New...
-                                </ContextMenuItem>
-                              </ContextMenuGroup>
-                              <ContextMenuSeparator />
-                              <ContextMenuGroup>
-                                <ContextMenuCheckboxItem
-                                  checked={state.status.radio.profileAutoSave}
-                                  onChange={(checked) => {
-                                    radio()?.setProfileAutoSave(checked);
-                                  }}
-                                >
-                                  Enable Profile Auto-Save
-                                </ContextMenuCheckboxItem>
-                              </ContextMenuGroup>
-                              <ContextMenuSeparator />
-                              <ContextMenuRadioGroup
-                                value={
-                                  state.status.radio.profileGlobalSelection
-                                }
-                                onChange={(profile) =>
-                                  radio()?.loadGlobalProfile(profile)
-                                }
-                              >
-                                <For
-                                  each={Array.from(
-                                    state.status.radio.profileGlobalList,
-                                  )}
-                                >
-                                  {(profile) => (
-                                    <ContextMenuRadioItem value={profile}>
-                                      {profile}
-                                    </ContextMenuRadioItem>
-                                  )}
-                                </For>
-                              </ContextMenuRadioGroup>
-                            </ContextMenuSubContent>
-                          </ContextMenuPortal>
-                        </ContextMenuSub>
-                      </ContextMenuGroup>
-                      <ContextMenuSeparator />
-                      <ContextMenuGroup>
-                        <ContextMenuCheckboxItem
-                          checked={state.status.radio.tnfEnabled}
-                          onChange={(checked) => {
-                            radio()?.setTnfEnabled(checked);
-                          }}
-                        >
-                          Globally Enable TNFs
+                          Show Band Plan
                         </ContextMenuCheckboxItem>
-                        <ContextMenuSeparator />
-                        <ContextMenuCheckboxItem
-                          checked={preferences.showTuningGuide}
-                          onChange={(checked) => {
-                            setPreferences("showTuningGuide", checked);
-                          }}
-                        >
-                          Show Tuning Guide
-                        </ContextMenuCheckboxItem>
-                        <ContextMenuCheckboxItem
-                          checked={preferences.spots.enabled}
-                          onChange={(checked) => {
-                            setPreferences("spots", "enabled", checked);
-                          }}
-                        >
-                          Show Spots
-                        </ContextMenuCheckboxItem>
-                        <LicenseGate feature="PANADAPTER_VISUALS">
-                          <ContextMenuCheckboxItem
-                            checked={preferences.showDisplayMarkers}
-                            onChange={(checked) => {
-                              setPreferences("showDisplayMarkers", checked);
-                            }}
-                          >
-                            Show Band Plan
-                          </ContextMenuCheckboxItem>
-                        </LicenseGate>
-                        <ContextMenuCheckboxItem
-                          checked={preferences.showTxFilterInPan}
-                          onChange={(checked) => {
-                            setPreferences("showTxFilterInPan", checked);
-                          }}
-                        >
-                          Show TX Filter
-                        </ContextMenuCheckboxItem>
-                      </ContextMenuGroup>
-                    </ContextMenuContent>
-                  </ContextMenuPortal>
+                      </LicenseGate>
+                      <ContextMenuCheckboxItem
+                        checked={preferences.showTxFilterInPan}
+                        onChange={(checked) => {
+                          setPreferences((draft) => {
+                            draft.showTxFilterInPan = checked;
+                          });
+                        }}
+                      >
+                        Show TX Filter
+                      </ContextMenuCheckboxItem>
+                    </ContextMenuGroup>
+                  </ContextMenuContent>
                 </ContextMenu>
               </div>
               <PanafallControl>

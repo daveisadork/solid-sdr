@@ -1,8 +1,7 @@
 import * as ImagePrimitive from "@kobalte/core/image";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import type { ValidComponent } from "solid-js";
-import { splitProps } from "solid-js";
-
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 type AvatarRootProps<T extends ValidComponent = "span"> =
@@ -13,12 +12,12 @@ type AvatarRootProps<T extends ValidComponent = "span"> =
 const Avatar = <T extends ValidComponent = "span">(
   props: PolymorphicProps<T, AvatarRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as AvatarRootProps, ["class"]);
+  const others = omit(props as AvatarRootProps, "class");
   return (
     <ImagePrimitive.Root
       class={cn(
         "relative flex size-10 shrink-0 overflow-hidden rounded-full",
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -33,10 +32,10 @@ type AvatarImageProps<T extends ValidComponent = "img"> =
 const AvatarImage = <T extends ValidComponent = "img">(
   props: PolymorphicProps<T, AvatarImageProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as AvatarImageProps, ["class"]);
+  const others = omit(props as AvatarImageProps, "class");
   return (
     <ImagePrimitive.Img
-      class={cn("aspect-square size-full", local.class)}
+      class={cn("aspect-square size-full", props.class)}
       {...others}
     />
   );
@@ -48,12 +47,12 @@ type AvatarFallbackProps<T extends ValidComponent = "span"> =
 const AvatarFallback = <T extends ValidComponent = "span">(
   props: PolymorphicProps<T, AvatarFallbackProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as AvatarFallbackProps, ["class"]);
+  const others = omit(props as AvatarFallbackProps, "class");
   return (
     <ImagePrimitive.Fallback
       class={cn(
         "flex size-full items-center justify-center bg-muted",
-        local.class,
+        props.class,
       )}
       {...others}
     />

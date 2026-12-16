@@ -1,16 +1,14 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
 import {
-  createEffect,
   createMemo,
   createSignal,
   For,
-  onCleanup,
   Show,
-  splitProps,
   type ValidComponent,
 } from "solid-js";
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createEffect, omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const S9 = -73;
@@ -59,31 +57,32 @@ type LevelMeterProps<T extends ValidComponent = "div"> =
 export const LevelMeter = <T extends ValidComponent = "div">(
   props: LevelMeterProps<T>,
 ) => {
-  const [local, rest] = splitProps(props, [
+  const rest = omit(
+    props,
     "class",
     "meter",
     "compressionThreshold",
     "compressionFactor",
     "labelStyle",
-  ]);
+  );
   const { preferences, setPreferences } = usePreferences();
-  const [peakValue, setPeakValue] = createSignal(-133);
-
   const [value, setValue] = createSignal(0);
   const { radio } = useFlexRadio();
 
-  createEffect(() => {
-    const id = local.meter?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", (e) => setValue(e.value));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: props.meter?.id, connectedRadio: radio() }),
+    ({ id, connectedRadio }) => {
+      if (id === undefined) return;
+      const sub = connectedRadio
+        ?.meter(id)
+        ?.on("data", (e) => setValue(e.value));
+      return () => sub?.unsubscribe();
+    },
+  );
 
   const scaleMeterValue = createMemo(() => {
-    const compressionFactor = local.compressionFactor;
-    const compressionThreshold = local.compressionThreshold;
+    const compressionFactor = props.compressionFactor;
+    const compressionThreshold = props.compressionThreshold;
     if (
       compressionFactor === undefined ||
       compressionFactor === 1 ||
@@ -99,8 +98,8 @@ export const LevelMeter = <T extends ValidComponent = "div">(
   });
 
   const unscaleMeterValue = createMemo(() => {
-    const compressionFactor = local.compressionFactor;
-    const compressionThreshold = local.compressionThreshold;
+    const compressionFactor = props.compressionFactor;
+    const compressionThreshold = props.compressionThreshold;
     if (
       compressionFactor === undefined ||
       compressionFactor === 1 ||
@@ -118,7 +117,7 @@ export const LevelMeter = <T extends ValidComponent = "div">(
   const getValueLabel = createMemo(
     (): MeterPrimitive.MeterRootOptions["getValueLabel"] => {
       const unscale = unscaleMeterValue();
-      switch (local.labelStyle) {
+      switch (props.labelStyle) {
         case "none":
           // label element is not rendered for "none"; value is never shown
           return () => "";
@@ -136,18 +135,21 @@ export const LevelMeter = <T extends ValidComponent = "div">(
     },
   );
 
-  createEffect((expires: number) => {
+  // Peak hold: follows the value up immediately, and holds for a second
+  // before following it back down.
+  let peakExpires = 0;
+  const peakValue = createMemo<number>((prev) => {
     const v = value();
-    if (v < peakValue() && Date.now() < expires) return expires;
-    setPeakValue(v);
-    return Date.now() + 1000;
-  }, 0);
+    if (prev !== undefined && v < prev && Date.now() < peakExpires) return prev;
+    peakExpires = Date.now() + 1000;
+    return v;
+  });
 
   return (
     <MeterPrimitive.Root
       class={cn(
         "relative flex gap-1 w-full items-center select-none cursor-default",
-        local.class,
+        props.class,
       )}
       value={scaleMeterValue()(value() ?? -133)}
       minValue={-133} // This would actually be 6dB below S0
@@ -155,7 +157,11 @@ export const LevelMeter = <T extends ValidComponent = "div">(
       // The actual range is from -133 dBm (6 dB below S0) to -13 dBm (S9 + 60 dB),
       // but the app compresses the range above S9.
       maxValue={scaleMeterValue()(-13)} // S9+60
-      onClick={() => setPreferences("sMeterEnabled", (v) => !v)}
+      onClick={() =>
+        setPreferences((draft) => {
+          draft.sMeterEnabled = !draft.sMeterEnabled;
+        })
+      }
       getValueLabel={getValueLabel()}
       {...rest}
     >
@@ -203,7 +209,7 @@ export const LevelMeter = <T extends ValidComponent = "div">(
           </For>
         </div>
       </div>
-      <Show when={local.labelStyle !== "none"}>
+      <Show when={props.labelStyle !== "none"}>
         <MeterPrimitive.ValueLabel class="font-medium text-xs/tight whitespace-pre textbox-edge-cap-alphabetic textbox-trim-both" />
       </Show>
     </MeterPrimitive.Root>

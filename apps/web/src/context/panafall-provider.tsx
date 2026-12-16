@@ -1,16 +1,16 @@
 import { createElementSize } from "@solid-primitives/resize-observer";
 import { debounce } from "@solid-primitives/scheduled";
 import {
-  createEffect,
   createMemo,
   createSignal,
-  on,
   onCleanup,
   type ParentComponent,
   Show,
+  untrack,
 } from "solid-js";
 import { ALL_EDGES, type CellEdges } from "~/lib/panafall-layout";
 import * as panMath from "~/lib/panafall-math";
+import { createEffect } from "~/lib/solid2";
 import { roundToDevicePixels } from "~/lib/utils";
 import { CHROME_TRANSITION_MS, useChromeInsets } from "./chrome-insets";
 import useFlexRadio, { type SliceState } from "./flexradio";
@@ -18,7 +18,7 @@ import { PanafallContext, type VisibleInsets } from "./panafall";
 import { usePreferences } from "./preferences";
 
 export const PanafallProvider: ParentComponent<{
-  streamId?: string;
+  streamId: string;
   edges?: CellEdges;
 }> = (props) => {
   const { radio, state } = useFlexRadio();
@@ -34,10 +34,7 @@ export const PanafallProvider: ParentComponent<{
   const [panadapterWrapper, setPanadapterWrapper] = createSignal<HTMLElement>();
   const panadapterWrapperSize = createElementSize(panadapterWrapper);
   const cellEdges = () => props.edges ?? ALL_EDGES;
-  const panadapter = createMemo(() => {
-    const streamId = props.streamId ?? state.selectedPanadapter;
-    return streamId != null ? state.status.panadapter[streamId] : undefined;
-  });
+  const panadapter = createMemo(() => state.status.panadapter[props.streamId]);
   const waterfall = createMemo(() => {
     const streamId = panadapter()?.waterfallStreamId;
     return streamId != null ? state.status.waterfall[streamId] : undefined;
@@ -72,12 +69,13 @@ export const PanafallProvider: ParentComponent<{
    * signals change — never per pointer event, to keep getBoundingClientRect
    * off the hot paths.
    */
-  const cellLeft = createMemo(
-    on(
-      () => [panadapterWrapperSize.width, panadapterWrapperSize.height],
+  const cellLeft = createMemo(() => {
+    void panadapterWrapperSize.width;
+    void panadapterWrapperSize.height;
+    return untrack(
       () => panadapterWrapper()?.getBoundingClientRect().left ?? 0,
-    ),
-  );
+    );
+  });
 
   const clientXToCellX = (clientX: number) => clientX - cellLeft();
 
@@ -98,7 +96,7 @@ export const PanafallProvider: ParentComponent<{
     (insets: VisibleInsets) => setSettledInsets(insets),
     CHROME_TRANSITION_MS,
   );
-  createEffect(() => applySettledInsets(visibleInsets()));
+  createEffect(visibleInsets, (value) => applySettledInsets(value));
   onCleanup(() => applySettledInsets.clear());
 
   const pxPerMHz = createMemo(() => panMath.pxPerMHz(scale()));
@@ -110,9 +108,19 @@ export const PanafallProvider: ParentComponent<{
   const freqToAnchorX = (freq: number) => roundToDevicePixels(freqToX(freq));
   const mhzToAnchorPx = (mhz: number) => roundToDevicePixels(mhzToPx(mhz));
 
-  const [dragOffset, setDragOffsetRaw] = createSignal(0);
-  const setDragOffset = (px: number) =>
-    setDragOffsetRaw(roundToDevicePixels(px));
+  // The offset derives from the drag target and the actual center together,
+  // so when the center lands it updates in the same pass: there's no moment
+  // where a reader sees the new center with a stale offset.
+  const [dragCenter, setDragCenter] = createSignal<number>();
+  const dragOffset = createMemo(() => {
+    const target = dragCenter();
+    const center = panadapter()?.centerFrequencyMHz;
+    if (target === undefined || center === undefined) return 0;
+    const px = mhzToPx(center - target);
+    // The center jumped away from the drag (e.g. a band change).
+    if (Math.abs(px) > (panadapterWrapperSize.width ?? 0)) return 0;
+    return roundToDevicePixels(px);
+  });
 
   const sliceAnchorX = (slice: SliceState) => {
     const target = slice.diversityChild
@@ -157,7 +165,7 @@ export const PanafallProvider: ParentComponent<{
   return (
     <Show when={panafallScope()}>
       {(scope) => (
-        <PanafallContext.Provider
+        <PanafallContext
           value={{
             activeSlice,
             clientXToCellX,
@@ -190,12 +198,12 @@ export const PanafallProvider: ParentComponent<{
             sliceAnchorX,
             visualAnchorX,
             dragOffset,
-            setDragOffset,
+            setDragCenter,
             xToFreq,
           }}
         >
           {props.children}
-        </PanafallContext.Provider>
+        </PanafallContext>
       )}
     </Show>
   );

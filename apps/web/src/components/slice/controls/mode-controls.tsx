@@ -1,5 +1,5 @@
 import type { SliceController } from "@repo/flexlib";
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import {
   NumberField,
   NumberFieldDecrementTrigger,
@@ -12,6 +12,7 @@ import { Popover, PopoverTrigger } from "~/components/ui/popover";
 import { Separator } from "~/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import type { SliceState } from "~/context/flexradio";
+import { createSignal } from "~/lib/solid2";
 import { FilterControls } from "./filter-controls";
 import { SlicePopoverContent } from "./slice-popover-content";
 
@@ -19,11 +20,8 @@ export const ModeControls = (props: {
   slice: SliceState;
   controller: SliceController;
 }) => {
-  const [rawMark, setRawMark] = createSignal(2125);
-  const [rawShift, setRawShift] = createSignal(170);
-
-  createEffect(() => setRawMark(props.slice.rttyMarkHz));
-  createEffect(() => setRawShift(props.slice.rttyShiftHz));
+  const [rawMark, setRawMark] = createSignal(() => props.slice.rttyMarkHz);
+  const [rawShift, setRawShift] = createSignal(() => props.slice.rttyShiftHz);
 
   return (
     <Popover>

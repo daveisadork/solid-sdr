@@ -1,8 +1,8 @@
 import * as CheckboxPrimitive from "@kobalte/core/checkbox";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import type { ValidComponent } from "solid-js";
-import { Match, Switch, splitProps } from "solid-js";
-
+import { Match, Switch } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 type CheckboxRootProps<T extends ValidComponent = "div"> =
@@ -11,10 +11,10 @@ type CheckboxRootProps<T extends ValidComponent = "div"> =
 const Checkbox = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, CheckboxRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as CheckboxRootProps, ["class"]);
+  const others = omit(props as CheckboxRootProps, "class");
   return (
     <CheckboxPrimitive.Root
-      class={cn("items-top group relative flex space-x-2", local.class)}
+      class={cn("items-top group relative flex space-x-2", props.class)}
       {...others}
     >
       <CheckboxPrimitive.Input class="peer" />

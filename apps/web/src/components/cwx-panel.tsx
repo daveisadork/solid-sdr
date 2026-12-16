@@ -1,15 +1,8 @@
 import { debounce } from "@solid-primitives/scheduled";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
-import { createStore, produce } from "solid-js/store";
+import { createMemo, For, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createEffect, createSignal, createStore, flush } from "~/lib/solid2";
 import IconSend from "~icons/mdi/send";
 import IconStop from "~icons/mdi/stop-circle-outline";
 import { Button } from "./ui/button";
@@ -178,11 +171,8 @@ export function CwxPanel() {
    * these straight from state made them lag or sit still depending on whether
    * the value happened to be valid for cw.
    */
-  const [rawDelay, setRawDelay] = createSignal(state.status.cwx.delay);
-  const [rawSpeed, setRawSpeed] = createSignal(state.status.cwx.speed);
-
-  createEffect(() => setRawDelay(state.status.cwx.delay));
-  createEffect(() => setRawSpeed(state.status.cwx.speed));
+  const [rawDelay, setRawDelay] = createSignal(() => state.status.cwx.delay);
+  const [rawSpeed, setRawSpeed] = createSignal(() => state.status.cwx.speed);
 
   const applyDelay = (value: number) => {
     if (value === state.status.cwx.delay) return;
@@ -203,15 +193,27 @@ export function CwxPanel() {
   };
   const debouncedApplySpeed = debounce(applySpeed, COMMAND_DEBOUNCE_MS);
 
-  createEffect(() => {
-    if (rawDelay() === state.status.cwx.delay) return;
-    debouncedApplyDelay(rawDelay());
-  });
+  createEffect(
+    () => ({
+      rawDelay: rawDelay(),
+      delay: state.status.cwx.delay,
+    }),
+    ({ rawDelay, delay }) => {
+      if (rawDelay === delay) return;
+      debouncedApplyDelay(rawDelay);
+    },
+  );
 
-  createEffect(() => {
-    if (rawSpeed() === state.status.cwx.speed) return;
-    debouncedApplySpeed(rawSpeed());
-  });
+  createEffect(
+    () => ({
+      rawSpeed: rawSpeed(),
+      speed: state.status.cwx.speed,
+    }),
+    ({ rawSpeed, speed }) => {
+      if (rawSpeed === speed) return;
+      debouncedApplySpeed(rawSpeed);
+    },
+  );
 
   /**
    * The queued message the radio is actually working through — the oldest one
@@ -272,50 +274,46 @@ export function CwxPanel() {
     );
   };
 
-  createEffect(() => {
-    const controller = cwx();
+  createEffect(cwx, (controller) => {
     if (!controller) return;
     const subscriptions = [
       controller.on("charSent", ({ radioIndex }) => {
-        setHistory(
-          produce((items) => {
-            for (const message of items) applyCharSent(message, radioIndex);
-          }),
-        );
-        setComposerBuffer(
-          produce((buffer) => applyCharSent(buffer, radioIndex)),
-        );
+        setHistory((items) => {
+          for (const message of items) applyCharSent(message, radioIndex);
+        });
+        setComposerBuffer((buffer) => {
+          applyCharSent(buffer, radioIndex);
+        });
       }),
       controller.on("eraseSent", ({ start, stop }) => {
-        setHistory(
-          produce((items) => {
-            for (const message of items) applyErase(message, start, stop);
-          }),
-        );
-        setComposerBuffer(produce((buffer) => applyErase(buffer, start, stop)));
+        setHistory((items) => {
+          for (const message of items) applyErase(message, start, stop);
+        });
+        setComposerBuffer((buffer) => {
+          applyErase(buffer, start, stop);
+        });
       }),
     ];
-    onCleanup(() => {
+    return () => {
       for (const subscription of subscriptions) subscription.unsubscribe();
-    });
+    };
   });
 
   const pushHistory = (message: Omit<QueuedMessage, "id">) => {
     const id = nextId++;
     // FLIP anchor: the newest existing entry, measured before the mutation and
     // again after, tells us how far the transcript moved once the new entry took
-    // its space. Solid applies the DOM update synchronously, so no frame is
-    // painted between the two reads, and any in-flight transform is present in
-    // both and cancels out of the difference.
+    // its space. flush() applies the DOM update before the second read, so no
+    // frame is painted between the two reads, and any in-flight transform is
+    // present in both and cancels out of the difference.
     const anchor = stack?.lastElementChild;
     const before = anchor?.getBoundingClientRect().top;
-    setHistory(
-      produce((items) => {
-        items.push({ ...message, id });
-        if (items.length > MAX_HISTORY)
-          items.splice(0, items.length - MAX_HISTORY);
-      }),
-    );
+    setHistory((items) => {
+      items.push({ ...message, id });
+      if (items.length > MAX_HISTORY)
+        items.splice(0, items.length - MAX_HISTORY);
+    });
+    flush();
     scrollToLatest();
     if (anchor && before !== undefined)
       glideStack(before - anchor.getBoundingClientRect().top);
@@ -334,11 +332,11 @@ export function CwxPanel() {
     const block = nextBlock++ & 0xffff;
     try {
       const queued = await controller.send(text, block);
-      setHistory(
-        (message) => message.id === id,
-        "indices",
-        indexRange(queued.radioIndex, text.length),
-      );
+      setHistory((items) => {
+        const message = items.find((item) => item.id === id);
+        if (message)
+          message.indices = indexRange(queued.radioIndex, text.length);
+      });
     } catch (error) {
       console.error("CWX send failed", error);
     }
@@ -352,11 +350,11 @@ export function CwxPanel() {
     const block = nextBlock++ & 0xffff;
     try {
       const queued = await controller.sendMacro(index, block);
-      setHistory(
-        (message) => message.id === id,
-        "indices",
-        indexRange(queued.radioIndex, text.length),
-      );
+      setHistory((items) => {
+        const message = items.find((item) => item.id === id);
+        if (message)
+          message.indices = indexRange(queued.radioIndex, text.length);
+      });
     } catch (error) {
       console.error("CWX macro send failed", error);
     }
@@ -366,7 +364,9 @@ export function CwxPanel() {
 
   const clearComposer = () => {
     if (composer) composer.replaceChildren();
-    setComposerBuffer({ ...EMPTY_BUFFER });
+    setComposerBuffer((buffer) => {
+      Object.assign(buffer, EMPTY_BUFFER);
+    });
     liveSent = "";
   };
 
@@ -376,43 +376,44 @@ export function CwxPanel() {
    * line is append-only, so collapsing the caret to the end is safe. Text is
    * read back out of the DOM so a keystroke racing a `sent=` cannot be lost.
    */
-  const paintComposer = () => {
-    if (!composer) return;
-    const text = composer.textContent ?? "";
-    const sent = Math.min(composerBuffer.sent, text.length);
-    const erasedFrom = composerBuffer.erasedFrom;
-    const parts: HTMLElement[] = [];
-    const push = (className: string, part: string) => {
-      if (!part) return;
-      const span = document.createElement("span");
-      span.className = className;
-      span.textContent = part;
-      parts.push(span);
-    };
-    // Sent characters are plain foreground and pending ones are muted. The
-    // history bubble gets its contrast the other way round, from a blue base
-    // against text-primary — but --primary equals --foreground, so that pair
-    // would be invisible here.
-    push("text-foreground", text.slice(0, sent));
-    push("text-muted-foreground", text.slice(sent, erasedFrom ?? undefined));
-    if (erasedFrom !== null)
-      push("text-muted-foreground line-through", text.slice(erasedFrom));
-    composer.replaceChildren(...parts);
-    if (document.activeElement !== composer) return;
-    const range = document.createRange();
-    range.selectNodeContents(composer);
-    range.collapse(false);
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-  };
-
-  createEffect(() => {
-    const sent = composerBuffer.sent;
-    const erasedFrom = composerBuffer.erasedFrom;
-    if (sent === 0 && erasedFrom === null) return;
-    paintComposer();
-  });
+  createEffect(
+    () => {
+      const text = composer?.textContent ?? "";
+      return {
+        text,
+        sent: Math.min(composerBuffer.sent, text.length),
+        erasedFrom: composerBuffer.erasedFrom,
+      };
+    },
+    ({ text, sent, erasedFrom }) => {
+      if (sent === 0 && erasedFrom === null) return;
+      if (!composer) return;
+      const parts: HTMLElement[] = [];
+      const push = (className: string, part: string) => {
+        if (!part) return;
+        const span = document.createElement("span");
+        span.className = className;
+        span.textContent = part;
+        parts.push(span);
+      };
+      // Sent characters are plain foreground and pending ones are muted. The
+      // history bubble gets its contrast the other way round, from a blue base
+      // against text-primary — but --primary equals --foreground, so that pair
+      // would be invisible here.
+      push("text-foreground", text.slice(0, sent));
+      push("text-muted-foreground", text.slice(sent, erasedFrom ?? undefined));
+      if (erasedFrom !== null)
+        push("text-muted-foreground line-through", text.slice(erasedFrom));
+      composer.replaceChildren(...parts);
+      if (document.activeElement !== composer) return;
+      const range = document.createRange();
+      range.selectNodeContents(composer);
+      range.collapse(false);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    },
+  );
 
   /** Moves the composer into the history, progress and all, and stamps it. */
   const commit = () => {
@@ -461,12 +462,10 @@ export function CwxPanel() {
       if (buffer.sent >= buffer.text.length) return;
       markErasedFrom(buffer, buffer.sent);
     };
-    setHistory(
-      produce((items) => {
-        for (const message of items) markErased(message);
-      }),
-    );
-    if (live()) setComposerBuffer(produce(markErased));
+    setHistory((items) => {
+      for (const message of items) markErased(message);
+    });
+    if (live()) setComposerBuffer(markErased);
   };
 
   const handleInput = () => {
@@ -478,7 +477,9 @@ export function CwxPanel() {
       clearComposer();
       return;
     }
-    setComposerBuffer("text", text);
+    setComposerBuffer((buffer) => {
+      buffer.text = text;
+    });
     if (!live()) return;
     // Only text added since the last dispatch is new. Editing behind the
     // caret cannot be unsent, so resync silently rather than re-keying.
@@ -498,10 +499,12 @@ export function CwxPanel() {
     const block = nextBlock++ & 0xffff;
     try {
       const queued = await controller.send(delta, block);
-      setComposerBuffer("indices", (indices) => [
-        ...indices,
-        ...indexRange(queued.radioIndex, delta.length),
-      ]);
+      setComposerBuffer((buffer) => {
+        buffer.indices = [
+          ...buffer.indices,
+          ...indexRange(queued.radioIndex, delta.length),
+        ];
+      });
     } catch (error) {
       console.error("CWX live send failed", error);
     }
@@ -534,7 +537,9 @@ export function CwxPanel() {
       }
       // Drop our index for it up front so the erase= status that comes back
       // finds nothing to strike through — the character is already gone here.
-      setComposerBuffer("indices", (indices) => indices.slice(0, -1));
+      setComposerBuffer((buffer) => {
+        buffer.indices = buffer.indices.slice(0, -1);
+      });
       void cwx()
         ?.erase(1)
         .catch((error) => console.error("CWX erase failed", error));
@@ -549,20 +554,25 @@ export function CwxPanel() {
     document.execCommand("insertText", false, text.replace(/\s+/g, " "));
   };
 
-  createEffect(() => {
-    if (!preferences.cwx.macroHotkeys) return;
-    if (!preferences.toolsPanelOpen || preferences.toolsPanel !== "cwx") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (!event.altKey || event.ctrlKey || event.metaKey) return;
-      const index = MACRO_HOTKEYS.findIndex((key) => key.code === event.code);
-      if (index === -1) return;
-      event.preventDefault();
-      void sendMacro(index);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    onCleanup(() => window.removeEventListener("keydown", onKeyDown));
-  });
+  createEffect(
+    () =>
+      preferences.cwx.macroHotkeys &&
+      preferences.toolsPanelOpen &&
+      preferences.toolsPanel === "cwx",
+    (enable) => {
+      if (!enable) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.defaultPrevented) return;
+        if (!event.altKey || event.ctrlKey || event.metaKey) return;
+        const index = MACRO_HOTKEYS.findIndex((key) => key.code === event.code);
+        if (index === -1) return;
+        event.preventDefault();
+        void sendMacro(index);
+      };
+      window.addEventListener("keydown", onKeyDown);
+      return () => window.removeEventListener("keydown", onKeyDown);
+    },
+  );
 
   return (
     <div class="flex h-full min-h-0 flex-col gap-3">
@@ -670,7 +680,11 @@ export function CwxPanel() {
           size="lg"
           variant="outline"
           pressed={live()}
-          onChange={(pressed) => setPreferences("cwx", "live", pressed)}
+          onChange={(pressed) =>
+            setPreferences((draft) => {
+              draft.cwx.live = pressed;
+            })
+          }
           class="data-pressed:border-destructive data-pressed:bg-destructive data-pressed:text-destructive-foreground min-w-0 flex-auto overflow-hidden px-2"
         >
           Live
@@ -698,7 +712,9 @@ export function CwxPanel() {
             <SimpleSwitch
               checked={preferences.cwx.macroHotkeys}
               onChange={(isChecked) =>
-                setPreferences("cwx", "macroHotkeys", isChecked)
+                setPreferences((draft) => {
+                  draft.cwx.macroHotkeys = isChecked;
+                })
               }
               label="Enable Macro Hotkeys"
               description="Alt + 1-9, 0, -, = sends a macro while the CWX panel is open."
@@ -764,8 +780,7 @@ function MacroEditor(props: {
   onCapture: () => string;
   onSend: () => void;
 }) {
-  const [value, setValue] = createSignal(props.text);
-  createEffect(() => setValue(props.text));
+  const [value, setValue] = createSignal(() => props.text);
 
   const commit = () => {
     if (value() !== props.text) props.onSave(value());

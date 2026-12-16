@@ -1,7 +1,8 @@
 import type { ReactiveMap } from "@solid-primitives/map";
-import { type Accessor, createContext, useContext } from "solid-js";
+import type { Accessor } from "solid-js";
 import type { DaxAudioSink } from "~/lib/dax-audio-sink";
 import type { DaxIqAudioSink } from "~/lib/dax-iq-audio-sink";
+import { createContext, useContext } from "~/lib/solid2";
 
 export interface AudioContextValue {
   daxSinks: ReactiveMap<number, DaxAudioSink>;

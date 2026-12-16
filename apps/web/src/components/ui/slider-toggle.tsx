@@ -1,5 +1,6 @@
 import type { Component, ComponentProps, JSX } from "solid-js";
-import { Show, splitProps } from "solid-js";
+import { Show } from "solid-js";
+import { omit } from "~/lib/solid2";
 import { cn } from "../../lib/utils";
 import {
   Slider,
@@ -23,7 +24,8 @@ type SliderToggleProps = ComponentProps<typeof Slider> & {
 };
 
 export const SliderToggle: Component<SliderToggleProps> = (props) => {
-  const [local, sliderProps] = splitProps(props, [
+  const sliderProps = omit(
+    props,
     "class",
     "disabled",
     "label",
@@ -33,27 +35,27 @@ export const SliderToggle: Component<SliderToggleProps> = (props) => {
     "switchContainerClass",
     "switchDisabled",
     "tooltip",
-  ]);
+  );
 
   return (
     <Slider
-      class={cn("space-y-0", local.class)}
-      disabled={local.disabled ?? !local.switchChecked}
+      class={cn("space-y-0", props.class)}
+      disabled={props.disabled ?? !props.switchChecked}
       {...sliderProps}
     >
       <Tooltip placement="top">
         <TooltipTrigger as="div" class="flex w-full justify-between gap-2">
-          <SliderLabel>{local.label}</SliderLabel>
+          <SliderLabel>{props.label}</SliderLabel>
           <SliderValueLabel />
         </TooltipTrigger>
-        <Show when={local.tooltip}>
-          <TooltipContent>{local.tooltip}</TooltipContent>
+        <Show when={props.tooltip}>
+          <TooltipContent>{props.tooltip}</TooltipContent>
         </Show>
       </Tooltip>
       <div
         class={cn(
           "flex w-full items-center justify-between gap-2",
-          local.switchContainerClass,
+          props.switchContainerClass,
         )}
       >
         <SliderTrack>
@@ -63,11 +65,11 @@ export const SliderToggle: Component<SliderToggleProps> = (props) => {
         <Switch
           class={cn(
             "h-auto flex items-center origin-right scale-75",
-            local.switchClass,
+            props.switchClass,
           )}
-          checked={local.switchChecked}
-          disabled={local.switchDisabled}
-          onChange={local.onSwitchChange}
+          checked={props.switchChecked}
+          disabled={props.switchDisabled}
+          onChange={props.onSwitchChange}
         >
           <SwitchControl>
             <SwitchThumb />

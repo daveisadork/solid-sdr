@@ -1,8 +1,7 @@
-import type { ConfigColorMode } from "@kobalte/core";
-import { createContext, useContext } from "solid-js";
-import type { SetStoreFunction } from "solid-js/store";
+import type { ConfigColorMode } from "@kobalte/core/color-mode";
 import type { DaxChannelMode } from "~/lib/dax-audio-sink/types";
 import type { MidiMapping } from "~/lib/midi";
+import { createContext, type StoreSetter, useContext } from "~/lib/solid2";
 
 export type PeakStyle = "none" | "points" | "line";
 export type FillStyle = "none" | "solid" | "gradient";
@@ -119,7 +118,7 @@ export interface Preferences {
 
 export const PreferencesContext = createContext<{
   preferences: Preferences;
-  setPreferences: SetStoreFunction<Preferences>;
+  setPreferences: StoreSetter<Preferences>;
 }>();
 
 export function usePreferences() {

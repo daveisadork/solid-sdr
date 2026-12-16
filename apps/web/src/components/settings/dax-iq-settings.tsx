@@ -1,7 +1,8 @@
 import { createSpeakers } from "@solid-primitives/devices";
-import { createEffect, For, Match, Show, Switch } from "solid-js";
+import { For, Match, Show, Switch } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { createPermission } from "~/lib/permission";
+import { createEffect } from "~/lib/solid2";
 import { usePreferences } from "../../context/preferences";
 import { Callout, CalloutContent, CalloutTitle } from "../ui/callout";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -47,7 +48,9 @@ export function InnerDaxIqSettings() {
                   class="flex"
                   checked={preferences.dax.iq[channel]?.enabled ?? false}
                   onChange={(checked) =>
-                    setPreferences("dax", "iq", channel, "enabled", checked)
+                    setPreferences((draft) => {
+                      draft.dax.iq[channel].enabled = checked;
+                    })
                   }
                 >
                   <SwitchLabel class="grow flex items-center">
@@ -65,13 +68,9 @@ export function InnerDaxIqSettings() {
                     value={preferences.dax.iq[channel]?.outputDeviceId}
                     onChange={(value) => {
                       if (!value) return;
-                      setPreferences(
-                        "dax",
-                        "iq",
-                        channel,
-                        "outputDeviceId",
-                        value,
-                      );
+                      setPreferences((draft) => {
+                        draft.dax.iq[channel].outputDeviceId = value;
+                      });
                     }}
                     options={outputs().map((d) => d.deviceId)}
                     itemComponent={(props) => (
@@ -103,7 +102,9 @@ export function InnerDaxIqSettings() {
                     value={preferences.dax.iq[channel]?.sampleRate}
                     onChange={(value) => {
                       if (!value) return;
-                      setPreferences("dax", "iq", channel, "sampleRate", value);
+                      setPreferences((draft) => {
+                        draft.dax.iq[channel].sampleRate = value;
+                      });
                     }}
                     options={[...sampleRates()]}
                     itemComponent={(props) => (
@@ -133,8 +134,8 @@ export function InnerDaxIqSettings() {
 export function DaxIqSettings() {
   const audioPermission = createPermission("microphone");
 
-  createEffect(() => {
-    if (audioPermission() === "prompt")
+  createEffect(audioPermission, (permission) => {
+    if (permission === "prompt")
       navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
         for (const track of stream.getTracks()) {
           track.stop();

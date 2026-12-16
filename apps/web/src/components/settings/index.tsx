@@ -1,14 +1,7 @@
 import { useMatch, useNavigate } from "@solidjs/router";
-import {
-  createEffect,
-  createMemo,
-  ErrorBoundary,
-  lazy,
-  onMount,
-  Show,
-} from "solid-js";
-import { Dynamic } from "solid-js/web";
+import { createMemo, lazy, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
+import { createEffect, Errored } from "~/lib/solid2";
 import { APP_VERSION } from "~/lib/version";
 import AreaChartIcon from "~icons/material-symbols/area-chart";
 import BookmarksIcon from "~icons/material-symbols/bookmarks";
@@ -190,9 +183,12 @@ function SettingsError(props: {
       radioModel: radioModel(),
     });
 
-  onMount(() => {
-    console.error("Settings window failed", props.error);
-  });
+  createEffect(
+    () => ({ error: props.error, tab: props.tab }),
+    ({ error, tab }) => {
+      console.error("Settings window", tab, "failed", error);
+    },
+  );
 
   return (
     <DialogContent class="flex max-h-10/12 flex-col gap-4 overflow-hidden text-sm">
@@ -238,12 +234,14 @@ export function Settings() {
     return tab != null && tab in tabs ? (tab as keyof typeof tabs) : null;
   };
   const setActiveTab = (tab: keyof typeof tabs) => navigate(`/settings/${tab}`);
-  createEffect(() => {
-    if (match() && activeTab() === null) navigate("/", { replace: true });
-  });
+  createEffect(
+    () => match() && activeTab() === null,
+    (unknownTab) => {
+      if (unknownTab) navigate("/", { replace: true });
+    },
+  );
   const shownTab = createMemo<keyof typeof tabs | null>(
-    (prev) => activeTab() ?? prev,
-    null,
+    (prev) => activeTab() ?? prev ?? null,
   );
   return (
     <>
@@ -255,15 +253,18 @@ export function Settings() {
             DialogContent too, or a throw before that body leaves the
             open dialog blank. */}
         <Show when={shownTab()} keyed>
-          {(tab) => (
-            <ErrorBoundary
-              fallback={(error, reset) => (
-                <SettingsError error={error} reset={reset} tab={tab} />
-              )}
-            >
-              <Dynamic component={tabs[tab]} />
-            </ErrorBoundary>
-          )}
+          {(tab) => {
+            const Tab = tabs[tab];
+            return (
+              <Errored
+                fallback={(error, reset) => (
+                  <SettingsError error={error()} reset={reset} tab={tab} />
+                )}
+              >
+                <Tab />
+              </Errored>
+            );
+          }}
         </Show>
       </Dialog>
       <DropdownMenu>

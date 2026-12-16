@@ -3,15 +3,10 @@ import ResizablePrimitive, {
   type HandleProps,
 } from "@corvu/resizable";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import {
-  createEffect,
-  createSignal,
-  For,
-  splitProps,
-  type ValidComponent,
-} from "solid-js";
+import { createMemo, createSignal, For, type ValidComponent } from "solid-js";
 import type { PanadapterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createEffect, omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const stepSizes = [
@@ -108,39 +103,41 @@ type ResizableHandleProps<T extends ValidComponent = "button"> =
 export const Scale = <T extends ValidComponent = "button">(
   props: DynamicProps<T, ResizableHandleProps<T>>,
 ) => {
-  const [local, rest] = splitProps(props as ResizableHandleProps, [
+  const rest = omit(
+    props as ResizableHandleProps,
     "class",
     "pan",
     "onGridChange",
-  ]);
-  const [gridFreqs, setGridFreqs] = createSignal<FrequencyGridTick[]>([]);
+  );
   const [ref, setRef] = createSignal<HTMLDivElement>();
   const size = createElementSize(ref);
   const { preferences } = usePreferences();
 
-  createEffect(() => {
+  const gridFreqs = createMemo(() => {
     const { width } = size;
-    if (!width) return;
-    const { centerFrequencyMHz, bandwidthMHz } = local.pan;
-    const ticks = buildFrequencyGrid({
+    if (!width) return [];
+    const { centerFrequencyMHz, bandwidthMHz } = props.pan;
+    return buildFrequencyGrid({
       bandwidthMHz,
       centerFrequencyMHz,
       width,
       alignmentOffset: preferences.panadapterOffset,
     });
-    setGridFreqs(ticks);
   });
 
-  createEffect(() => {
-    local.onGridChange?.(gridFreqs());
-  });
+  createEffect(
+    () => ({ freqs: gridFreqs(), onGridChange: props.onGridChange }),
+    ({ freqs, onGridChange }) => {
+      onGridChange?.(freqs);
+    },
+  );
 
   return (
     <div class="relative overflow-visible w-full h-0">
       <ResizablePrimitive.Handle
         class={cn(
           "fancy-bg-background flex items-center w-full h-freq-scale bottom-freq-scale justify-around select-none font-mono z-(--z-cell-overlays) translate-x-(--drag-offset)",
-          local.class,
+          props.class,
         )}
         ref={setRef}
         {...rest}

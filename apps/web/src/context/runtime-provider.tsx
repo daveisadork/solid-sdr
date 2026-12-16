@@ -1,16 +1,11 @@
 import { createPageVisibility } from "@solid-primitives/page-visibility";
-import {
-  createEffect,
-  createSignal,
-  onCleanup,
-  type ParentComponent,
-} from "solid-js";
-import { createStore, produce, reconcile } from "solid-js/store";
+import { createSignal, type ParentComponent } from "solid-js";
 import {
   createInitialNetworkState,
   NetworkTelemetryAggregator,
   type ServerNetworkDiagnosticsPayload,
 } from "~/lib/network-telemetry";
+import { createEffect, createMemo, createStore, reconcile } from "~/lib/solid2";
 import useFlexRadio from "./flexradio";
 import { usePreferences } from "./preferences";
 import { useRtc } from "./rtc";
@@ -35,13 +30,17 @@ export const RuntimeProvider: ParentComponent = (props) => {
     tuningPanelOpen: false,
   });
 
+  const historyBuffers = new Map<string, OffscreenCanvas>();
+
   const visible = createPageVisibility();
   const [wakeLock, setWakeLock] = createSignal<WakeLockSentinel>();
   const networkTelemetry = new NetworkTelemetryAggregator();
   let endToEndPingInFlight = false;
 
   const syncNetwork = () =>
-    setRuntime("network", reconcile(networkTelemetry.snapshot()));
+    setRuntime((draft) => {
+      reconcile(networkTelemetry.snapshot())(draft.network);
+    });
 
   const resetNetwork = () => {
     endToEndPingInFlight = false;
@@ -49,132 +48,165 @@ export const RuntimeProvider: ParentComponent = (props) => {
     syncNetwork();
   };
 
-  createEffect(() => {
-    const isVisible = visible();
-    if (!(preferences.preventScreenSleep && state.clientHandle)) {
-      return wakeLock()?.release();
-    }
-    if (wakeLock()?.released !== false && isVisible) {
-      navigator.wakeLock?.request("screen").then(setWakeLock);
-    }
-  });
+  createEffect(
+    () => Object.keys(state.status.waterfall),
+    (waterfallIds) => {
+      for (const id of historyBuffers.keys()) {
+        if (!waterfallIds.includes(id)) historyBuffers.delete(id);
+      }
+    },
+  );
 
-  createEffect(() => {
-    const slices = new Set(Object.keys(state.status.slice));
-    setRuntime(
-      "split",
-      produce((split) => {
+  createEffect(
+    () => ({
+      isVisible: visible(),
+      enabled: preferences.preventScreenSleep && state.clientHandle,
+      wakeLock: wakeLock(),
+    }),
+    ({ isVisible, wakeLock, enabled }) => {
+      if (!enabled) {
+        wakeLock?.release();
+        return;
+      }
+      if (wakeLock?.released !== false && isVisible) {
+        navigator.wakeLock?.request("screen").then(setWakeLock);
+      }
+    },
+  );
+
+  createEffect(
+    () => new Set(Object.keys(state.status.slice)),
+    (slices) => {
+      setRuntime(({ split }) => {
         Object.entries(split).forEach(([key, value]) => {
           const partner = value.child ?? value.parent;
           if (!(slices.has(key) && partner != null && slices.has(partner))) {
             delete split[key];
           }
         });
-      }),
-    );
-  });
+      });
+    },
+  );
 
-  createEffect(() => {
-    const activeRadio = radio();
-    if (!activeRadio || !state.clientHandle) {
+  createEffect(
+    () => ({
+      activeRadio: radio(),
+      clientHandle: state.clientHandle,
+    }),
+    ({ activeRadio, clientHandle }) => {
+      if (!activeRadio || !clientHandle) {
+        resetNetwork();
+        return;
+      }
+
       resetNetwork();
-      return;
-    }
 
-    resetNetwork();
+      const interval = setInterval(() => {
+        networkTelemetry.updateRadioLoss(
+          activeRadio.networkDiagnosticsSnapshot(),
+        );
+        syncNetwork();
+      }, RTC_STATS_INTERVAL_MS);
 
-    const interval = setInterval(() => {
-      networkTelemetry.updateRadioLoss(
-        activeRadio.networkDiagnosticsSnapshot(),
-      );
-      syncNetwork();
-    }, RTC_STATS_INTERVAL_MS);
+      return () => clearInterval(interval);
+    },
+  );
 
-    onCleanup(() => clearInterval(interval));
-  });
+  createEffect(
+    () => ({
+      pc: peerConnection(),
+      clientHandle: state.clientHandle,
+      activeRadio: radio(),
+    }),
+    ({ pc, activeRadio, clientHandle }) => {
+      if (!pc || !activeRadio || !clientHandle) {
+        networkTelemetry.reset();
+        syncNetwork();
+        return;
+      }
 
-  createEffect(() => {
-    const pc = peerConnection();
-    if (!pc || !radio() || !state.clientHandle) {
-      networkTelemetry.reset();
-      syncNetwork();
-      return;
-    }
+      const sampleRtcStats = () => {
+        pc.getStats()
+          .then((report) => {
+            networkTelemetry.updateRtcReport(report);
+            syncNetwork();
+          })
+          .catch((error) => {
+            console.warn("Failed to read RTC stats", error);
+          });
+      };
 
-    const sampleRtcStats = () => {
-      pc.getStats()
-        .then((report) => {
-          networkTelemetry.updateRtcReport(report);
-          syncNetwork();
-        })
-        .catch((error) => {
-          console.warn("Failed to read RTC stats", error);
-        });
-    };
+      sampleRtcStats();
+      const interval = setInterval(sampleRtcStats, RTC_STATS_INTERVAL_MS);
+      return () => clearInterval(interval);
+    },
+  );
 
-    sampleRtcStats();
-    const interval = setInterval(sampleRtcStats, RTC_STATS_INTERVAL_MS);
-    onCleanup(() => clearInterval(interval));
-  });
+  createEffect(
+    () => ({
+      activeRadio: radio(),
+      clientHandle: state.clientHandle,
+    }),
+    ({ activeRadio, clientHandle }) => {
+      if (!activeRadio || !clientHandle) {
+        endToEndPingInFlight = false;
+        return;
+      }
 
-  createEffect(() => {
-    const activeRadio = radio();
-    if (!activeRadio || !state.clientHandle) {
-      endToEndPingInFlight = false;
-      return;
-    }
+      const runPing = () => {
+        if (endToEndPingInFlight) return;
 
-    const runPing = () => {
-      if (endToEndPingInFlight) return;
+        endToEndPingInFlight = true;
+        const startedAt = performance.now();
+        activeRadio
+          .command("ping")
+          .then(() => {
+            networkTelemetry.updateEndToEndRtt(
+              Math.round(performance.now() - startedAt),
+            );
+            syncNetwork();
+          })
+          .catch((error) => {
+            console.warn("End-to-end ping failed", error);
+          })
+          .finally(() => {
+            endToEndPingInFlight = false;
+          });
+      };
 
-      endToEndPingInFlight = true;
-      const startedAt = performance.now();
-      activeRadio
-        .command("ping")
-        .then(() => {
-          networkTelemetry.updateEndToEndRtt(
-            Math.round(performance.now() - startedAt),
-          );
-          syncNetwork();
-        })
-        .catch((error) => {
-          console.warn("End-to-end ping failed", error);
-        })
-        .finally(() => {
-          endToEndPingInFlight = false;
-        });
-    };
+      runPing();
+      const interval = setInterval(runPing, END_TO_END_PING_INTERVAL_MS);
+      return () => {
+        clearInterval(interval);
+        endToEndPingInFlight = false;
+      };
+    },
+  );
 
-    runPing();
-    const interval = setInterval(runPing, END_TO_END_PING_INTERVAL_MS);
-    onCleanup(() => {
-      clearInterval(interval);
-      endToEndPingInFlight = false;
-    });
-  });
-
-  createEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (!state.clientHandle || !radio()) return;
-
+  const wsOnMessage = createMemo(() => {
+    if (!state.clientHandle || !radio()) return;
+    return (event: MessageEvent) => {
       try {
         const parsed = JSON.parse(event.data) as SignalingDiagnosticsMessage;
         if (parsed.type !== "networkDiagnostics") return;
 
         networkTelemetry.updateServerDiagnostics(parsed.payload);
         syncNetwork();
-      } catch {
-        // Ignore non-JSON signaling messages here.
+      } catch (err) {
+        console.error("Failed to parse signaling message", err);
       }
     };
+  });
 
+  createEffect(wsOnMessage, (onMessage) => {
+    if (!onMessage) return;
     signalingWs.addEventListener("message", onMessage);
-    onCleanup(() => signalingWs.removeEventListener("message", onMessage));
+    return () => signalingWs.removeEventListener("message", onMessage);
   });
 
   return (
-    <RuntimeContext.Provider value={{ runtime, setRuntime }}>
+    <RuntimeContext value={{ runtime, setRuntime, historyBuffers }}>
       {props.children}
-    </RuntimeContext.Provider>
+    </RuntimeContext>
   );
 };

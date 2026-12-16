@@ -1,5 +1,6 @@
-import { createEffect, createSignal, onCleanup, Show } from "solid-js";
+import { createSignal, onCleanup, Show } from "solid-js";
 import type { ParsedMidiMessage } from "~/lib/midi";
+import { createEffect } from "~/lib/solid2";
 
 const SIZE = 120;
 const STROKE = 16;
@@ -39,37 +40,38 @@ export function MidiValueRing(props: {
   message: ParsedMidiMessage;
   forceNote?: boolean;
 }) {
-  const [latchedOn, setLatchedOn] = createSignal(isNoteOn(props.message));
+  const [latchedOn, setLatchedOn] = createSignal(false);
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
   const isNoteMessage = (message: ParsedMidiMessage) => {
     return props.forceNote || message.command === 8 || message.command === 9;
   };
 
-  createEffect(() => {
-    const message = props.message;
-
-    if (!isNoteMessage(message)) {
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-        timeoutId = undefined;
+  createEffect(
+    () => ({ message: props.message, isNote: isNoteMessage(props.message) }),
+    ({ message, isNote }) => {
+      if (!isNote) {
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = undefined;
+        }
+        setLatchedOn(false);
+        return;
       }
-      setLatchedOn(false);
-      return;
-    }
 
-    if (isNoteOn(message)) {
-      if (timeoutId) clearTimeout(timeoutId);
-      setLatchedOn(true);
-      timeoutId = setTimeout(() => {
-        timeoutId = undefined;
-        setLatchedOn(isNoteOn(props.message));
-      }, 250);
-      return;
-    }
+      if (isNoteOn(message)) {
+        if (timeoutId) clearTimeout(timeoutId);
+        setLatchedOn(true);
+        timeoutId = setTimeout(() => {
+          timeoutId = undefined;
+          setLatchedOn(isNoteOn(props.message));
+        }, 250);
+        return;
+      }
 
-    if (!timeoutId) setLatchedOn(false);
-  });
+      if (!timeoutId) setLatchedOn(false);
+    },
+  );
 
   onCleanup(() => {
     if (timeoutId) clearTimeout(timeoutId);

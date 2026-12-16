@@ -1,18 +1,17 @@
 import * as MeterPrimitive from "@kobalte/core/meter";
 import {
-  createEffect,
   createMemo,
   createSignal,
   For,
   type JSX,
   Match,
-  onCleanup,
   Show,
   Switch,
 } from "solid-js";
 
 import useFlexRadio, { type MeterState } from "~/context/flexradio";
 import { usePreferences } from "~/context/preferences";
+import { createEffect } from "~/lib/solid2";
 import { cn, dbmToWatts, range } from "~/lib/utils";
 
 type MeterProps = MeterPrimitive.MeterRootOptions & {
@@ -72,12 +71,13 @@ function Meter(props: MeterProps) {
   const { radio } = useFlexRadio();
   const [value, setValue] = createSignal(0);
 
-  createEffect(() => {
-    const sub = radio()
-      ?.meter(props.meter?.id)
-      ?.on("data", ({ value }) => setValue(value));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: props.meter?.id, radio: radio() }),
+    ({ id, radio }) => {
+      const sub = radio?.meter(id)?.on("data", ({ value }) => setValue(value));
+      return () => sub?.unsubscribe();
+    },
+  );
 
   const stops = createMemo(() => {
     if (Array.isArray(props.stops)) return props.stops;
@@ -207,23 +207,27 @@ export function TxMeter() {
     Object.values(state.status.meter).find((meter) => meter.name === "REFPWR"),
   );
 
-  createEffect(() => {
-    const id = fwdPwrMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", (event) => setFwdPwrWatts(dbmToWatts(event.value, 1)));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: fwdPwrMeter()?.id, radio: radio() }),
+    ({ id, radio }) => {
+      if (id === undefined) return;
+      const sub = radio
+        ?.meter(id)
+        ?.on("data", (event) => setFwdPwrWatts(dbmToWatts(event.value, 1)));
+      return () => sub?.unsubscribe();
+    },
+  );
 
-  createEffect(() => {
-    const id = refPwrMeter()?.id;
-    if (id === undefined) return;
-    const sub = radio()
-      ?.meter(id)
-      ?.on("data", (event) => setRefPwrWatts(dbmToWatts(event.value, 1)));
-    onCleanup(() => sub?.unsubscribe());
-  });
+  createEffect(
+    () => ({ id: refPwrMeter()?.id, radio: radio() }),
+    ({ id, radio }) => {
+      if (id === undefined) return;
+      const sub = radio
+        ?.meter(id)
+        ?.on("data", (event) => setRefPwrWatts(dbmToWatts(event.value, 1)));
+      return () => sub?.unsubscribe();
+    },
+  );
 
   const swr = createMemo(() => {
     const fwdWatts = fwdPwrWatts();
@@ -236,48 +240,42 @@ export function TxMeter() {
     <Switch>
       <Match when={preferences.sliceTxMeter === "power"}>
         <Show when={fwdPwrMeter()}>
-          {(acc) => {
-            const meter = acc();
-            return (
-              <Meter
-                meter={meter}
-                maxValue={state.status.radio.maxInternalPaPowerWatts * 1.2}
-                value={fwdPwrWatts()}
-                containTickLabels
-                tickLabelFilter={({ index, isEdge }) =>
-                  index % 2 === 0 && !isEdge
-                }
-                getValueLabel={({ value }) =>
-                  `${Math.round(value)}W`.padStart(5, " ")
-                }
-              />
-            );
-          }}
+          {(acc) => (
+            <Meter
+              meter={acc()}
+              maxValue={state.status.radio.maxInternalPaPowerWatts * 1.2}
+              value={fwdPwrWatts()}
+              containTickLabels
+              tickLabelFilter={({ index, isEdge }) =>
+                index % 2 === 0 && !isEdge
+              }
+              getValueLabel={({ value }) =>
+                `${Math.round(value)}W`.padStart(5, " ")
+              }
+            />
+          )}
         </Show>
       </Match>
       <Match when={preferences.sliceTxMeter === "swr"}>
         <Show when={refPwrMeter()}>
-          {(acc) => {
-            const meter = acc();
-            return (
-              <Meter
-                meter={meter}
-                minValue={1}
-                maxValue={3}
-                value={swr()}
-                containTickLabels
-                tickLabelFilter={({ index }) => index % 2 === 0}
-                getValueLabel={() => {
-                  // We don't use the passed in value because it's clamped to the maxValue,
-                  // and we want to show the actual SWR even if it exceeds the max.
-                  return `${(Math.round(swr() * 10) / 10).toPrecision(2)}:1`.padStart(
-                    5,
-                    " ",
-                  );
-                }}
-              />
-            );
-          }}
+          {(acc) => (
+            <Meter
+              meter={acc()}
+              minValue={1}
+              maxValue={3}
+              value={swr()}
+              containTickLabels
+              tickLabelFilter={({ index }) => index % 2 === 0}
+              getValueLabel={() => {
+                // We don't use the passed in value because it's clamped to the maxValue,
+                // and we want to show the actual SWR even if it exceeds the max.
+                return `${(Math.round(swr() * 10) / 10).toPrecision(2)}:1`.padStart(
+                  5,
+                  " ",
+                );
+              }}
+            />
+          )}
         </Show>
       </Match>
     </Switch>

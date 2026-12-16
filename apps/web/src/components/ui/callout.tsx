@@ -1,8 +1,7 @@
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import type { Component, ComponentProps } from "solid-js";
-import { splitProps } from "solid-js";
-
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const calloutVariants = cva("rounded-md border-l-4 p-2 pl-4", {
@@ -23,23 +22,23 @@ type CalloutProps = ComponentProps<"div"> &
   VariantProps<typeof calloutVariants>;
 
 const Callout: Component<CalloutProps> = (props) => {
-  const [local, others] = splitProps(props, ["class", "variant"]);
+  const others = omit(props, "class", "variant");
   return (
     <div
-      class={cn(calloutVariants({ variant: local.variant }), local.class)}
+      class={cn(calloutVariants({ variant: props.variant }), props.class)}
       {...others}
     />
   );
 };
 
 const CalloutTitle: Component<ComponentProps<"h3">> = (props) => {
-  const [local, others] = splitProps(props, ["class"]);
-  return <h3 class={cn("font-semibold", local.class)} {...others} />;
+  const others = omit(props, "class");
+  return <h3 class={cn("font-semibold", props.class)} {...others} />;
 };
 
 const CalloutContent: Component<ComponentProps<"div">> = (props) => {
-  const [local, others] = splitProps(props, ["class"]);
-  return <div class={cn("mt-2", local.class)} {...others} />;
+  const others = omit(props, "class");
+  return <div class={cn("mt-2", props.class)} {...others} />;
 };
 
 export { Callout, CalloutContent, CalloutTitle };

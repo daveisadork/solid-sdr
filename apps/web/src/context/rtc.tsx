@@ -1,6 +1,6 @@
 import type { ReconnectingWebSocket } from "@solid-primitives/websocket";
 import type { Accessor, Setter } from "solid-js";
-import { createContext, useContext } from "solid-js";
+import { createContext, useContext } from "~/lib/solid2";
 
 export type RtcState = Partial<
   Pick<

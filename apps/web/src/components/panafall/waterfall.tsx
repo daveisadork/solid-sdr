@@ -1,65 +1,54 @@
 import type { VitaWaterfallPacket, WaterfallController } from "@repo/flexlib";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import {
-  batch,
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  Show,
-} from "solid-js";
-import useFlexRadio, {
-  type PanadapterState,
-  type WaterfallState,
-} from "~/context/flexradio";
+import { batch, createMemo, Show, untrack } from "solid-js";
+import type { PanadapterState, WaterfallState } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
 import { useRuntime } from "~/context/runtime";
+import { createEffect, createSignal } from "~/lib/solid2";
 import { LinearScale } from "../linear-scale";
-
-/**
- * Waterfall history buffers, keyed by waterfall stream id. Module-scoped so
- * history survives component remounts — adding or removing a panafall
- * reshapes the layout tree and remounts every cell, which must not wipe the
- * surviving panafalls' waterfalls. Entries for closed streams are pruned on
- * the next mount.
- */
-const historyBuffers = new Map<string, OffscreenCanvas>();
 
 export function Waterfall(props: {
   waterfall: WaterfallState;
   pan: PanadapterState;
   controller: WaterfallController;
 }) {
-  const { setRuntime } = useRuntime();
+  const { setRuntime, historyBuffers } = useRuntime();
   const { preferences } = usePreferences();
   const { mhzToAnchorPx } = usePanafall();
-  const { state } = useFlexRadio();
 
-  // Reclaim this stream's history buffer if it exists (cell remount), and
-  // drop buffers whose streams have closed.
-  for (const id of historyBuffers.keys()) {
-    if (!state.status.waterfall[id]) historyBuffers.delete(id);
-  }
-  const cachedOffscreen = historyBuffers.get(props.waterfall.streamId);
-  const offscreen =
-    cachedOffscreen ?? new OffscreenCanvas(1, window.screen.height);
-  if (!cachedOffscreen) {
-    historyBuffers.set(props.waterfall.streamId, offscreen);
-  }
+  // This stream's history buffer, reclaimed after a cell remount. Follows the
+  // stream id, so a different stream gets its own buffer (and history).
+  const historyBuffer = createMemo(() => {
+    const id = props.waterfall.streamId;
+    let buffer = historyBuffers.get(id);
+    if (!buffer) {
+      buffer = new OffscreenCanvas(1, window.screen.height);
+      historyBuffers.set(id, buffer);
+    }
+    return buffer;
+  });
 
-  const [canvasWidth, setCanvasWidth] = createSignal(
-    Math.max(1, offscreen.width),
+  const [canvasWidth, setCanvasWidth] = createSignal(() =>
+    Math.max(1, historyBuffer().width),
   );
   const [binBandwidth, setBinBandwidth] = createSignal(1);
   const [canvasRef, setCanvasRef] = createSignal<HTMLCanvasElement>();
   const [wrapper, setWrapper] = createSignal<HTMLDivElement>();
-  const [lastCalculatedCenter, setLastCalculatedCenter] = createSignal(0);
+  const [lastCalculatedCenter, setLastCalculatedCenter] = createSignal(
+    untrack(() => props.pan.centerFrequencyMHz * 1_000_000),
+  );
   const [lastBandwidth, setLastBandwidth] = createSignal(0);
   const [autoBlackLevel, setAutoBlackLevel] = createSignal(0);
   const [black, setBlack] = createSignal("#000000");
   const [colorMin, setColorMin] = createSignal(0);
-  const [colorMax, setColorMax] = createSignal(1);
+  const colorMax = createMemo(() => {
+    // translate the configured color gain into a colorMax value
+    const colorGain = props.waterfall.colorGain;
+    const range = 1 - colorMin();
+    const gain = (1 - colorGain / 100) ** 3;
+    return colorMin() + range * gain;
+  });
 
   // 4096 colors to stay under canvas size limits on iOS
   const paletteCanvas = new OffscreenCanvas(4096, 1);
@@ -83,79 +72,84 @@ export function Waterfall(props: {
   // Opaque mode is partly a "my device is too slow for glass" preference, so
   // it deliberately keeps the cheap panel-sized canvas and accepts that the
   // split drag erases history. Both are intentional tradeoffs.
-  const [canvasHeight, setCanvasHeight] = createSignal(
-    offscreen.width > 1 ? offscreen.height : 1,
+  const [canvasHeight, setCanvasHeight] = createSignal(() =>
+    historyBuffer().width > 1 ? historyBuffer().height : 1,
   );
 
   const frameTimes: number[] = [];
 
-  createEffect(() => {
-    // translate the configured color gain into a colorMax value
-    const colorGain = props.waterfall.colorGain;
-    const range = 1 - colorMin();
-    const gain = (1 - colorGain / 100) ** 3;
-    setColorMax(colorMin() + range * gain);
-  });
+  createEffect(
+    () => ({
+      autoBlackLevel: autoBlackLevel(),
+      autoBlackLevelEnabled: props.waterfall.autoBlackLevelEnabled,
+      blackLevel: props.waterfall.blackLevel,
+      controller: props.controller,
+    }),
+    ({ autoBlackLevel, autoBlackLevelEnabled, blackLevel, controller }) => {
+      if (autoBlackLevelEnabled) {
+        // Copy the auto black level to the waterfall black level,
+        // so the display is consistent when toggling auto black off.
+        controller.setBlackLevel(Math.round((autoBlackLevel / 0x4000) * 100));
+      }
 
-  createEffect(() => {
-    const { autoBlackLevelEnabled, blackLevel } = props.waterfall;
-    if (autoBlackLevelEnabled) {
-      // Copy the auto black level to the waterfall black level,
-      // so the display is consistent when toggling auto black off.
-      props.controller.setBlackLevel(
-        Math.round((autoBlackLevel() / 0x4000) * 100),
+      setColorMin(
+        autoBlackLevelEnabled ? autoBlackLevel / 0xffff : blackLevel / 400,
       );
-    }
+    },
+  );
 
-    setColorMin(
-      autoBlackLevelEnabled ? autoBlackLevel() / 0xffff : blackLevel / 400,
-    );
-  });
-
-  createEffect(() => {
-    const paletteCtx = paletteCanvas.getContext("2d", {
-      willReadFrequently: true,
-    });
-    if (!paletteCtx) return;
-    const { gradients } = preferences.palette;
-    const { stops } = gradients[props.waterfall.gradientIndex];
-    setBlack(stops[0].color);
-    const gradient = paletteCtx.createLinearGradient(
-      0,
-      0,
-      paletteCanvas.width,
-      paletteCanvas.height,
-    );
-    const range = colorMax() - colorMin();
-    stops.forEach(({ offset, color }) => {
-      gradient.addColorStop(offset * range + colorMin(), color);
-    });
-
-    paletteCtx.fillStyle = gradient;
-    paletteCtx.fillRect(0, 0, paletteCanvas.width, paletteCanvas.height);
-    const imageData = paletteCtx.getImageData(
-      0,
-      0,
-      paletteCanvas.width,
-      paletteCanvas.height,
-    );
-
-    // NEW: build packed 32-bit palette once per update
-    const u32 = new Uint32Array(4096);
-    for (let i = 0; i < 4096; i++) {
-      const o = i * 4;
-      u32[i] = packRGBA(
-        imageData.data[o + 0] | 0,
-        imageData.data[o + 1] | 0,
-        imageData.data[o + 2] | 0,
-        imageData.data[o + 3] | 0,
+  createEffect(
+    () => ({
+      // Copy the stops so each offset/color is read (and tracked) here.
+      stops: preferences.palette.gradients[
+        props.waterfall.gradientIndex
+      ].stops.map(({ offset, color }) => ({ offset, color })),
+      min: colorMin(),
+      max: colorMax(),
+    }),
+    ({ stops, min, max }) => {
+      const paletteCtx = paletteCanvas.getContext("2d", {
+        willReadFrequently: true,
+      });
+      if (!paletteCtx) return;
+      setBlack(stops[0].color);
+      const gradient = paletteCtx.createLinearGradient(
+        0,
+        0,
+        paletteCanvas.width,
+        paletteCanvas.height,
       );
-    }
-    setPalette32(u32);
-    // loadGradientPNG("/public/gradients/gradient.png", colorMin, colorMax)
-    //   .then(setPalette32)
-    //   .catch(console.error);
-  });
+      const range = max - min;
+      stops.forEach(({ offset, color }) => {
+        gradient.addColorStop(offset * range + min, color);
+      });
+
+      paletteCtx.fillStyle = gradient;
+      paletteCtx.fillRect(0, 0, paletteCanvas.width, paletteCanvas.height);
+      const imageData = paletteCtx.getImageData(
+        0,
+        0,
+        paletteCanvas.width,
+        paletteCanvas.height,
+      );
+
+      // NEW: build packed 32-bit palette once per update
+      const u32 = new Uint32Array(4096);
+      for (let i = 0; i < 4096; i++) {
+        const o = i * 4;
+        u32[i] = packRGBA(
+          imageData.data[o + 0] | 0,
+          imageData.data[o + 1] | 0,
+          imageData.data[o + 2] | 0,
+          imageData.data[o + 3] | 0,
+        );
+      }
+      setPalette32(u32);
+      // loadGradientPNG("/public/gradients/gradient.png", colorMin, colorMax)
+      //   .then(setPalette32)
+      //   .catch(console.error);
+    },
+  );
 
   const widthMultiplier = createMemo(
     () =>
@@ -192,6 +186,7 @@ export function Waterfall(props: {
     if (!screenCtx) return;
     screenCtx.imageSmoothingEnabled = false;
 
+    const offscreen = historyBuffer();
     const offscreenCtx = offscreen.getContext("2d");
     if (!offscreenCtx) return;
     offscreenCtx.imageSmoothingEnabled = false;
@@ -374,7 +369,9 @@ export function Waterfall(props: {
           if (frameTimes.length > 10) frameTimes.shift();
           const avgFrameTime =
             frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
-          setRuntime("fps", "W", Math.round(1000 / avgFrameTime));
+          setRuntime((draft) => {
+            draft.fps.W = Math.round(1000 / avgFrameTime);
+          });
         }
 
         batch(() => {
@@ -386,13 +383,14 @@ export function Waterfall(props: {
     };
   });
 
-  createEffect(() => {
-    const handler = onWaterfall();
-    if (!handler) return;
-    const subscription = props.controller.on("data", handler);
-    if (!subscription) return;
-    onCleanup(subscription.unsubscribe);
-  });
+  createEffect(
+    () => ({ controller: props.controller, handler: onWaterfall() }),
+    ({ handler, controller }) => {
+      if (!handler) return;
+      const subscription = controller.on("data", handler);
+      return () => subscription?.unsubscribe();
+    },
+  );
 
   const offset = createMemo(() => {
     const centerMHz = lastCalculatedCenter() / 1_000_000;

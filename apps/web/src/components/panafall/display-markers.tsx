@@ -1,9 +1,10 @@
 import { Key } from "@solid-primitives/keyed";
 import { createElementSize } from "@solid-primitives/resize-observer";
-import { createEffect, createMemo, createSignal, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import useFlexRadio, { type DisplayMarkerState } from "~/context/flexradio";
 import { usePanafall } from "~/context/panafall";
 import { usePreferences } from "~/context/preferences";
+import { createEffect } from "~/lib/solid2";
 
 const COLORS = {
   royal_blue: "rgb(64, 156, 255)",
@@ -27,10 +28,12 @@ function DisplayMarker(props: {
   const [hidden, setHidden] = createSignal(false);
   const textSize = createElementSize(textRef);
 
-  createEffect(() => {
-    const el = textRef();
-    setHidden(Boolean(textSize.width && el && el.scrollWidth > el.clientWidth));
-  });
+  createEffect(
+    () => ({ el: textRef(), width: textSize.width }),
+    ({ el, width }) => {
+      setHidden(Boolean(width && el && el.scrollWidth > el.clientWidth));
+    },
+  );
 
   const getMarkerOffset = (marker: DisplayMarkerState) =>
     props.freqToAnchorX(marker.startFrequencyMHz ?? marker.stopFrequencyMHz);

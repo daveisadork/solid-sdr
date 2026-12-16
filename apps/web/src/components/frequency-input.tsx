@@ -1,10 +1,5 @@
-import {
-  type Component,
-  createEffect,
-  createSignal,
-  type JSX,
-  splitProps,
-} from "solid-js";
+import type { Component, JSX } from "solid-js";
+import { createMemo, createSignal, omit } from "~/lib/solid2";
 
 type FrequencyInputProps = Omit<
   JSX.InputHTMLAttributes<HTMLInputElement>,
@@ -84,24 +79,16 @@ const digitIndexToCaretPosition = (
 };
 
 export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    "valueHz",
-    "onCommit",
-    "onAbort",
-    "class",
-    "classList",
-  ]);
+  const others = omit(props, "valueHz", "onCommit", "onAbort", "class");
 
-  const [editing, setEditing] = createSignal(false);
-  const [digitString, setDigitString] = createSignal(
-    canonicalDigitsFromHz(local.valueHz),
+  const [digitString, setDigitString] = createSignal(() =>
+    canonicalDigitsFromHz(props.valueHz),
   );
 
-  let baselineHz = Number.parseInt(digitString(), 10) || 0;
   let cancelCommit = false;
 
-  const formattedValue = () => formatDigits(digitString());
-  const digitsValue = () => Number.parseInt(digitString(), 10) || 0;
+  const formattedValue = createMemo(() => formatDigits(digitString()));
+  const digitsValue = createMemo(() => Number.parseInt(digitString(), 10) || 0);
 
   const updateDigits = (
     nextDigits: string,
@@ -133,15 +120,14 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
 
   const commitDigits = async () => {
     const targetHz = Math.max(0, Math.round(digitsValue()));
-    if (targetHz === baselineHz) {
+    if (targetHz === props.valueHz) {
       return;
     }
     try {
-      await local.onCommit?.(targetHz);
-      baselineHz = targetHz;
+      await props.onCommit?.(targetHz);
       setDigitString(canonicalDigitsFromHz(targetHz));
     } catch {
-      setDigitString(canonicalDigitsFromHz(baselineHz));
+      setDigitString(canonicalDigitsFromHz(props.valueHz));
     }
   };
 
@@ -239,16 +225,13 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
   };
 
   const handleFocus: JSX.EventHandler<HTMLInputElement, FocusEvent> = () => {
-    setEditing(true);
-    baselineHz = digitsValue();
     cancelCommit = false;
   };
 
   const handleEscape = (input: HTMLInputElement) => {
     cancelCommit = true;
-    updateDigits(String(baselineHz), digitString().length, input);
     queueMicrotask(() => input.blur());
-    local.onAbort?.();
+    props.onAbort?.();
   };
 
   const handleDot = (input: HTMLInputElement) => {
@@ -360,27 +343,14 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
     event,
   ) => {
     const { currentTarget } = event;
-    setEditing(false);
     if (cancelCommit) {
       cancelCommit = false;
-      setDigitString(canonicalDigitsFromHz(baselineHz));
+      setDigitString(canonicalDigitsFromHz(props.valueHz));
       return;
     }
     await commitDigits();
     currentTarget.setSelectionRange(0, 0);
   };
-
-  const valueHzEffect = () => {
-    const hz = Math.max(0, Math.round(local.valueHz ?? 0));
-    if (editing()) {
-      return;
-    }
-    const canonical = canonicalDigitsFromHz(hz);
-    setDigitString(canonical);
-    baselineHz = hz;
-  };
-
-  createEffect(valueHzEffect);
 
   return (
     <input
@@ -390,8 +360,7 @@ export const FrequencyInput: Component<FrequencyInputProps> = (props) => {
       inputMode="numeric"
       autocomplete="off"
       spellcheck={false}
-      class={local.class}
-      classList={local.classList}
+      class={props.class}
       onKeyDown={onKeyDown}
       onFocus={handleFocus}
       onBlur={handleBlur}

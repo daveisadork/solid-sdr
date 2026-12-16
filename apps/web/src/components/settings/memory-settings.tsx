@@ -5,15 +5,7 @@ import type { Radio } from "@repo/flexlib";
 import type { MemoryController } from "@repo/flexlib/flex/memory";
 import { Key } from "@solid-primitives/keyed";
 import { ReactiveSet } from "@solid-primitives/set";
-import {
-  createEffect,
-  createMemo,
-  For,
-  type JSX,
-  type Setter,
-  Show,
-  splitProps,
-} from "solid-js";
+import { createMemo, For, type JSX, type Setter, Show } from "solid-js";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
@@ -26,6 +18,7 @@ import {
 } from "~/components/ui/table";
 import useFlexRadio, { type MemoryState } from "~/context/flexradio";
 import { toneValues } from "~/lib/fm-tones";
+import { createEffect, omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import IcBaselinePlayCircleOutline from "~icons/ic/baseline-play-circle-outline";
 import { ConfirmButton } from "../ui/confirm-button";
@@ -63,9 +56,9 @@ const TextFieldCell = (
     class?: JSX.ElementClass | undefined;
   },
 ) => {
-  const [local, others] = splitProps(props, ["class"]);
+  const others = omit(props, "class");
   return (
-    <TextFieldPrimitive.Root class={cn("flex", local.class)} {...others}>
+    <TextFieldPrimitive.Root class={cn("flex", props.class)} {...others}>
       <TextFieldPrimitive.Input class="field-sizing-content min-w-full px-1" />
     </TextFieldPrimitive.Root>
   );
@@ -76,10 +69,10 @@ const NumberFieldCell = (
     class?: JSX.ElementClass | undefined;
   },
 ) => {
-  const [local, others] = splitProps(props, ["class", "onRawValueChange"]);
+  const others = omit(props, "class", "onRawValueChange");
   return (
     <NumberFieldPrimitive.Root
-      class={cn("flex", local.class)}
+      class={cn("flex", props.class)}
       format={false}
       changeOnWheel={false}
       {...others}
@@ -87,7 +80,7 @@ const NumberFieldCell = (
       // rawValue change; only forward values that differ from the prop.
       onRawValueChange={(value) => {
         if (Number.isNaN(value) || value === props.rawValue) return;
-        local.onRawValueChange?.(value);
+        props.onRawValueChange?.(value);
       }}
     >
       <NumberFieldPrimitive.Input
@@ -335,13 +328,12 @@ function MemorySettingsInner(componentProps: { radio: Radio }) {
 
   const data = createMemo(() => Object.values(state.status.memory));
 
-  createEffect(() => {
-    for (const id of selected.difference(
-      new Set(Object.keys(state.status.memory)),
-    )) {
-      selected.delete(id);
-    }
-  });
+  createEffect(
+    () => new Set(Object.keys(state.status.memory)),
+    (existing) => {
+      for (const id of selected.difference(existing)) selected.delete(id);
+    },
+  );
 
   return (
     <>

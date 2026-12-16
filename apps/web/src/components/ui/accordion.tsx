@@ -1,8 +1,7 @@
 import * as AccordionPrimitive from "@kobalte/core/accordion";
 import type { PolymorphicProps } from "@kobalte/core/polymorphic";
 import type { JSX, ValidComponent } from "solid-js";
-import { splitProps } from "solid-js";
-
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
 const Accordion = AccordionPrimitive.Root;
@@ -15,9 +14,9 @@ type AccordionItemProps<T extends ValidComponent = "div"> =
 const AccordionItem = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, AccordionItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as AccordionItemProps, ["class"]);
+  const others = omit(props as AccordionItemProps, "class");
   return (
-    <AccordionPrimitive.Item class={cn("border-b", local.class)} {...others} />
+    <AccordionPrimitive.Item class={cn("border-b", props.class)} {...others} />
   );
 };
 
@@ -30,20 +29,17 @@ type AccordionTriggerProps<T extends ValidComponent = "button"> =
 const AccordionTrigger = <T extends ValidComponent = "button">(
   props: PolymorphicProps<T, AccordionTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as AccordionTriggerProps, [
-    "class",
-    "children",
-  ]);
+  const others = omit(props as AccordionTriggerProps, "class", "children");
   return (
     <AccordionPrimitive.Header class="flex">
       <AccordionPrimitive.Trigger
         class={cn(
           "flex flex-1 items-center justify-between p-4 font-medium transition-all hover:underline [&[data-expanded]>svg]:rotate-180",
-          local.class,
+          props.class,
         )}
         {...others}
       >
-        {local.children}
+        {props.children}
         <svg
           aria-hidden="true"
           xmlns="http://www.w3.org/2000/svg"
@@ -71,19 +67,16 @@ type AccordionContentProps<T extends ValidComponent = "div"> =
 const AccordionContent = <T extends ValidComponent = "div">(
   props: PolymorphicProps<T, AccordionContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as AccordionContentProps, [
-    "class",
-    "children",
-  ]);
+  const others = omit(props as AccordionContentProps, "class", "children");
   return (
     <AccordionPrimitive.Content
       class={cn(
         "animate-accordion-up px-4 pb-4 overflow-hidden text-sm transition-all data-expanded:animate-accordion-down",
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      {local.children}
+      {props.children}
     </AccordionPrimitive.Content>
   );
 };

@@ -1,6 +1,7 @@
 import type { Component, ComponentProps } from "solid-js";
-import { Show, splitProps } from "solid-js";
+import { Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
+import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
@@ -14,15 +15,15 @@ export const LicenseGate: Component<
 > = (props) => {
   const { state } = useFlexRadio();
   const feature = () => state.status.featureLicense.features?.[props.feature];
-  const [local, others] = splitProps(props, ["class"]);
+  const others = omit(props, "class");
   return (
     <Show
       when={!feature()?.enabled}
-      fallback={<div class={local.class} {...others} />}
+      fallback={<div class={props.class} {...others} />}
     >
       <Tooltip disabled={!(feature()?.reason in REASON_DESCRIPTIONS)}>
         <TooltipTrigger as="div">
-          <div inert class={cn("inert:opacity-50", local.class)} {...others} />
+          <div inert class={cn("inert:opacity-50", props.class)} {...others} />
           <Show when={REASON_DESCRIPTIONS[feature()?.reason]}>
             {(reason) => (
               <TooltipContent>

@@ -16,6 +16,7 @@ import {
 } from "@repo/flexlib";
 import { BridgeTransport } from "@repo/flexlib/bridge";
 import { ReactiveMap } from "@solid-primitives/map";
+import { throttle } from "@solid-primitives/scheduled";
 import {
   createMemo,
   createSignal,
@@ -33,13 +34,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Timeline } from "~/components/ui/timeline";
 import { showToast } from "~/components/ui/toast";
-import {
-  createEffect,
-  createStore,
-  onFlush,
-  onSettled,
-  reconcile,
-} from "~/lib/solid2";
+import { createEffect, createStore, reconcile } from "~/lib/solid2";
 import { useDebugMode } from "./debug-mode";
 import {
   ConnectionStage,
@@ -116,7 +111,6 @@ export const FlexRadioProvider: ParentComponent = (props) => {
 
   const spots = new ReactiveMap<string, SpotState>();
   let pendingSpots: SpotStateChange[] = [];
-  let drainingSpots = false;
 
   let radioSubscriptions: Subscription[] = [];
 
@@ -205,39 +199,23 @@ export const FlexRadioProvider: ParentComponent = (props) => {
     radioSubscriptions = [];
   };
 
-  const handleSpotChange = () => {
-    if (drainingSpots) return;
-    drainingSpots = true;
+  const handleSpotChange = throttle(() => {
     const batch = pendingSpots;
     pendingSpots = [];
-    const updates = new Map<string, string | null>();
     setState(({ status }) => {
-      for (const change of batch) {
-        const callsign =
-          change.diff?.callsign ?? status.spot[change.id]?.callsign;
-        if (change.removed) {
-          delete status.spot[change.id];
-          updates.set(callsign, null);
+      for (const { id, diff, removed } of batch) {
+        const callsign = diff?.callsign ?? status.spot[id]?.callsign;
+        if (removed) {
+          delete status.spot[id];
+          if (spots.get(callsign)?.id === id) spots.delete(callsign);
         } else {
-          mergeInto(status.spot, change.id, change.diff);
-          updates.set(callsign, change.id);
+          mergeInto(status.spot, id, diff);
+          if (spots.get(callsign)?.id !== id)
+            spots.set(callsign, status.spot[id]);
         }
       }
     });
-    onFlush(() => {
-      for (const [callsign, id] of updates.entries()) {
-        if (!id) spots.delete(callsign);
-        else if (spots.get(callsign)?.id !== id)
-          spots.set(callsign, state.status.spot[id]);
-      }
-    });
-    drainingSpots = false;
-  };
-
-  onSettled(() => {
-    const interval = setInterval(handleSpotChange, 250);
-    return () => clearInterval(interval);
-  });
+  }, 250);
 
   const handleDisplayMarkerChange = (change: DisplayMarkerStateChange) => {
     setState(({ status }) => {
@@ -258,6 +236,7 @@ export const FlexRadioProvider: ParentComponent = (props) => {
       switch (change.entity) {
         case "spot":
           pendingSpots.push(change);
+          handleSpotChange();
           break;
         case "displayMarker":
           handleDisplayMarkerChange(change);

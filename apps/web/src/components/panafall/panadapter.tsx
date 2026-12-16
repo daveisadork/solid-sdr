@@ -236,7 +236,7 @@ export function Panadapter(props: {
           writeBuf = (writeBuf + 1) % NUM_BUFFERS;
         }
       });
-      return subscription?.unsubscribe;
+      return () => subscription?.unsubscribe();
     },
   );
 

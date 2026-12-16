@@ -388,7 +388,7 @@ export function Waterfall(props: {
     ({ handler, controller }) => {
       if (!handler) return;
       const subscription = controller.on("data", handler);
-      return subscription?.unsubscribe;
+      return () => subscription?.unsubscribe();
     },
   );
 

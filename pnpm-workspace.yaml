@@ -6,9 +6,6 @@ allowBuilds:
   "@tailwindcss/oxide": true
   esbuild: true
 
-patchedDependencies:
-  tailwindcss-animate@1.0.7: patches/tailwindcss-animate@1.0.7.patch
-
 permissions:
   tsdown:
     skills: true

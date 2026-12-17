@@ -1,10 +1,10 @@
 /** biome-ignore-all lint/style/noDescendingSpecificity: false positive for tailwind utilities */
 @import "fonts.css";
 @import "tailwindcss";
+@import "tw-animate-css";
 @custom-variant dark (
   &:where(.dark, .dark *, [data-kb-theme="dark"], [data-kb-theme="dark"] *)
 );
-@plugin "tailwindcss-animate";
 
 /* :root { */
 /*   --base03: #002b36; */
@@ -259,26 +259,6 @@
   --animate-yellow-warmup: yellow-warmup 1s ease-in-out infinite;
   --animate-blue-holdphase: blue-holdphase 1s linear infinite;
   --animate-blue-locking: blue-locking 1s ease-in-out infinite;
-
-  @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-
-    to {
-      height: var(--kb-accordion-content-height);
-    }
-  }
-
-  @keyframes accordion-up {
-    from {
-      height: var(--kb-accordion-content-height);
-    }
-
-    to {
-      height: 0;
-    }
-  }
 
   @keyframes content-show {
     from {

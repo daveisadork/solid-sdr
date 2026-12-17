@@ -1,8 +1,8 @@
 import type { Radio } from "@repo/flexlib";
-import type { JSX } from "@solidjs/web";
+import { JSX, Switch } from "@solidjs/web";
 import { Dynamic } from "@solidjs/web";
 import { unzip, zip } from "fflate";
-import { createMemo, createSignal, For, Loading, Show } from "solid-js";
+import { createMemo, createSignal, For, Loading, Match, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { createEffect, createStore, type StoreSetter } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
@@ -578,23 +578,15 @@ function ImportExportInner(props: { radio: Radio }) {
         </TabsList>
 
         <TabsContent value="export" class="flex flex-col">
-          <Loading
-            fallback={<div class="text-muted-foreground text-sm">Loading…</div>}
-          >
-            <Show when={exportMeta()}>
-              {(m) => (
-                <SelectionPanel
-                  meta={m()}
-                  sel={exportSel}
-                  setSel={setExportSel}
-                  allSelected={exportAllSelected()}
-                  anySelected={exportAnySelected()}
-                  onToggleAll={exportToggleAll}
-                  onToggleSection={exportToggleSection}
-                />
-              )}
-            </Show>
-          </Loading>
+          <SelectionPanel
+            meta={exportMeta()}
+            sel={exportSel}
+            setSel={setExportSel}
+            allSelected={exportAllSelected()}
+            anySelected={exportAnySelected()}
+            onToggleAll={exportToggleAll}
+            onToggleSection={exportToggleSection}
+          />
         </TabsContent>
 
         <TabsContent value="import" class="flex flex-col gap-2">
@@ -648,27 +640,29 @@ function ImportExportInner(props: { radio: Radio }) {
       </Tabs>
 
       <DialogFooter sticky>
-        <Show when={activeTab() === "export"}>
-          <Button
-            disabled={!exportAnySelected() || busy()}
-            onClick={() => doExport(generateDbMetaData(exportSel))}
-          >
-            <Dynamic component={exporting() ? Spinner : Download} />
-            Export
-          </Button>
-        </Show>
-        <Show when={activeTab() === "import"}>
-          <Button
-            disabled={!importAnySelected() || busy() || !importMeta()}
-            onClick={() => {
-              const payload = flexPayload();
-              if (payload) doImport(generateDbMetaData(importSel), payload);
-            }}
-          >
-            <Dynamic component={importing() ? Spinner : Upload} />
-            Import
-          </Button>
-        </Show>
+        <Switch>
+          <Match when={activeTab() === "export"}>
+            <Button
+              disabled={!exportAnySelected() || busy()}
+              onClick={() => doExport(generateDbMetaData(exportSel))}
+            >
+              <Dynamic component={exporting() ? Spinner : Download} />
+              Export
+            </Button>
+          </Match>
+          <Match when={activeTab() === "import"}>
+            <Button
+              disabled={!importAnySelected() || busy() || !importMeta()}
+              onClick={() => {
+                const payload = flexPayload();
+                if (payload) doImport(generateDbMetaData(importSel), payload);
+              }}
+            >
+              <Dynamic component={importing() ? Spinner : Upload} />
+              Import
+            </Button>
+          </Match>
+        </Switch>
       </DialogFooter>
     </>
   );
@@ -684,7 +678,13 @@ export function ImportExport() {
       </DialogHeader>
 
       <Show when={radio()} fallback={<div class="text-sm">Not Connected</div>}>
-        {(radio) => <ImportExportInner radio={radio()} />}
+        {(radio) => (
+          <Loading
+            fallback={<div class="text-muted-foreground">Loading...</div>}
+          >
+            <ImportExportInner radio={radio()} />
+          </Loading>
+        )}
       </Show>
     </DialogContent>
   );

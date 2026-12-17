@@ -77,7 +77,7 @@ const DialogOverlay = <T extends ValidComponent = "div">(
   return (
     <DialogPrimitive.Overlay
       class={cn(
-        "fixed inset-0 z-50 bg-background/80 data-expanded:animate-in data-closed:animate-out data-closed:fade-out-0 data-expanded:fade-in-0",
+        "fixed inset-0 z-50 bg-background/80 data-expanded:animate-in data-closed:animate-out fade-in fade-out",
         props.class,
       )}
       {...rest}
@@ -86,26 +86,26 @@ const DialogOverlay = <T extends ValidComponent = "div">(
 };
 
 const contentVariants = cva(
-  "relative flex flex-col z-50 bg-background max-h-screen min-h-0 overflow-clip shadow-lg data-expanded:animate-in data-closed:animate-out text-sm",
+  "relative flex flex-col z-50 bg-background max-h-screen min-h-0 overflow-clip shadow-lg data-expanded:animate-in data-closed:animate-out fill-mode-forwards text-sm",
   {
     variants: {
       variant: {
         dialog: cn(
-          "sm:max-h-[95vh] border rounded-lg transition-none data-closed:duration-300 data-expanded:duration-300 data-closed:fade-out-0 data-expanded:fade-in-0",
-          "data-closed:zoom-out-95 data-expanded:zoom-in-95",
-          "data-anchored:data-closed:zoom-out-0 data-anchored:data-expanded:zoom-in-0",
+          "sm:max-h-[95vh] border rounded-lg transition-none data-closed:duration-300 data-expanded:duration-300 fade-out fade-in",
+          "zoom-out-95 zoom-in-95",
+          "data-anchored:zoom-out data-anchored:zoom-in",
         ),
         sheet:
           "transition ease-in-out data-closed:duration-300 data-expanded:duration-500 w-full",
       },
       position: {
         center: "w-full max-w-sm sm:max-w-lg",
-        top: "inset-x-0 top-0 border-b data-closed:slide-out-to-top data-expanded:slide-in-from-top",
+        top: "inset-x-0 top-0 border-b slide-out-to-top slide-in-from-top",
         bottom:
-          "inset-x-0 bottom-0 border-t data-closed:slide-out-to-bottom data-expanded:slide-in-from-bottom",
-        left: "inset-y-0 left-0 h-full w-3/4 border-r data-closed:slide-out-to-left data-expanded:slide-in-from-left sm:max-w-sm",
+          "inset-x-0 bottom-0 border-t slide-out-to-bottom slide-in-from-bottom",
+        left: "inset-y-0 left-0 h-full w-3/4 border-r slide-out-to-left slide-in-from-left sm:max-w-sm",
         right:
-          "inset-y-0 right-0 h-full w-3/4 border-l data-closed:slide-out-to-right data-expanded:slide-in-from-right sm:max-w-sm",
+          "inset-y-0 right-0 h-full w-3/4 border-l slide-out-to-right slide-in-from-right sm:max-w-sm",
       },
     },
     defaultVariants: { variant: "dialog", position: "center" },

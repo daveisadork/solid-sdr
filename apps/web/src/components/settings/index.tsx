@@ -263,11 +263,7 @@ export function Settings() {
               >
                 {/* Lazy tab chunks and async reads suspend here, not at an
                     app-wide boundary. */}
-                <Loading
-                  fallback={
-                    <div class="text-sm text-muted-foreground">Loading…</div>
-                  }
-                >
+                <Loading>
                   <Tab />
                 </Loading>
               </Errored>

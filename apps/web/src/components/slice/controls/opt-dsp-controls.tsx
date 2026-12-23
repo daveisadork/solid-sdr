@@ -1,6 +1,7 @@
 import type { SliceController } from "@repo/flexlib";
 import { For, Show } from "solid-js";
 import { LicenseGate } from "~/components/license-gate";
+import { Field, FieldLabel } from "~/components/ui/field";
 import {
   NumberField,
   NumberFieldDecrementTrigger,
@@ -12,12 +13,8 @@ import {
 import { Popover, PopoverTrigger } from "~/components/ui/popover";
 import {
   SegmentedControl,
-  SegmentedControlGroup,
   SegmentedControlIndicator,
   SegmentedControlItem,
-  SegmentedControlItemLabel,
-  SegmentedControlItemsList,
-  SegmentedControlLabel,
 } from "~/components/ui/segmented-control";
 import {
   Select,
@@ -54,36 +51,33 @@ export const OptDspControls = (props: {
             </span>
           </PopoverTrigger>
           <SlicePopoverContent>
-            <SegmentedControl
-              value={props.slice.fmToneMode}
-              onChange={(value) => {
-                props.controller.setFmToneMode(value);
-              }}
-            >
-              <SegmentedControlLabel>Tone Mode</SegmentedControlLabel>
-              <SegmentedControlIndicator />
-              <SegmentedControlGroup>
-                <SegmentedControlItemsList>
-                  <For
-                    each={[
-                      { label: "Off", value: "OFF" },
-                      {
-                        label: "CTCSS TX",
-                        value: "CTCSS_TX",
-                      },
-                    ]}
-                  >
-                    {({ label, value }) => (
-                      <SegmentedControlItem value={value}>
-                        <SegmentedControlItemLabel>
-                          {label}
-                        </SegmentedControlItemLabel>
-                      </SegmentedControlItem>
-                    )}
-                  </For>
-                </SegmentedControlItemsList>
-              </SegmentedControlGroup>
-            </SegmentedControl>
+            <Field>
+              <FieldLabel>Tone Mode</FieldLabel>
+              <SegmentedControl
+                value={props.slice.fmToneMode}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  props.controller.setFmToneMode(value);
+                }}
+              >
+                <SegmentedControlIndicator />
+                <For
+                  each={[
+                    { label: "Off", value: "OFF" },
+                    {
+                      label: "CTCSS TX",
+                      value: "CTCSS_TX",
+                    },
+                  ]}
+                >
+                  {({ label, value }) => (
+                    <SegmentedControlItem value={value}>
+                      {label}
+                    </SegmentedControlItem>
+                  )}
+                </For>
+              </SegmentedControl>
+            </Field>
             <Select
               class="flex flex-col gap-2 select-none"
               value={props.slice.fmToneValue}
@@ -111,28 +105,25 @@ export const OptDspControls = (props: {
               </SelectTrigger>
               <SelectContent />
             </Select>
-            <SegmentedControl
-              value={props.slice.repeaterOffsetDirection}
-              onChange={(value) => {
-                props.controller.setRepeaterOffsetDirection(value);
-              }}
-            >
-              <SegmentedControlLabel>Offset Direction</SegmentedControlLabel>
-              <SegmentedControlIndicator />
-              <SegmentedControlGroup>
-                <SegmentedControlItemsList>
-                  <For each={["DOWN", "SIMPLEX", "UP"]}>
-                    {(value) => (
-                      <SegmentedControlItem value={value}>
-                        <SegmentedControlItemLabel class="capitalize">
-                          {value.toLowerCase()}
-                        </SegmentedControlItemLabel>
-                      </SegmentedControlItem>
-                    )}
-                  </For>
-                </SegmentedControlItemsList>
-              </SegmentedControlGroup>
-            </SegmentedControl>
+            <Field>
+              <FieldLabel>Offset Direction</FieldLabel>
+              <SegmentedControl
+                value={props.slice.repeaterOffsetDirection}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  props.controller.setRepeaterOffsetDirection(value);
+                }}
+              >
+                <SegmentedControlIndicator />
+                <For each={["DOWN", "SIMPLEX", "UP"]}>
+                  {(value) => (
+                    <SegmentedControlItem value={value} class="capitalize">
+                      {value.toLowerCase()}
+                    </SegmentedControlItem>
+                  )}
+                </For>
+              </SegmentedControl>
+            </Field>
             <NumberField
               class="flex flex-col gap-2 select-none"
               rawValue={rawRepeaterOffset()}

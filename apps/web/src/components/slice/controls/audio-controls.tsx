@@ -1,15 +1,12 @@
 import type { SliceController } from "@repo/flexlib";
 import { For, Show } from "solid-js";
 import { LicenseGate } from "~/components/license-gate";
+import { Field, FieldLabel } from "~/components/ui/field";
 import { Popover, PopoverTrigger } from "~/components/ui/popover";
 import {
   SegmentedControl,
-  SegmentedControlGroup,
   SegmentedControlIndicator,
   SegmentedControlItem,
-  SegmentedControlItemLabel,
-  SegmentedControlItemsList,
-  SegmentedControlLabel,
 } from "~/components/ui/segmented-control";
 import { SimpleSlider } from "~/components/ui/simple-slider";
 import { SimpleSwitch } from "~/components/ui/simple-switch";
@@ -78,35 +75,32 @@ export const AudioControls = (props: {
           }}
           fromCenter
         />
-        <SegmentedControl
-          value={props.slice.agcMode}
-          onChange={(value) => {
-            props.controller.setAgcMode(value);
-          }}
-        >
-          <SegmentedControlLabel>AGC Mode</SegmentedControlLabel>
-          <SegmentedControlIndicator />
-          <SegmentedControlGroup>
-            <SegmentedControlItemsList>
-              <For
-                each={[
-                  { label: "Off", value: "off" },
-                  { label: "Slow", value: "slow" },
-                  { label: "Med", value: "med" },
-                  { label: "Fast", value: "fast" },
-                ]}
-              >
-                {({ label, value }) => (
-                  <SegmentedControlItem value={value}>
-                    <SegmentedControlItemLabel>
-                      {label}
-                    </SegmentedControlItemLabel>
-                  </SegmentedControlItem>
-                )}
-              </For>
-            </SegmentedControlItemsList>
-          </SegmentedControlGroup>
-        </SegmentedControl>
+        <Field>
+          <FieldLabel>AGC Mode</FieldLabel>
+          <SegmentedControl
+            value={props.slice.agcMode}
+            onValueChange={(value) => {
+              if (!value) return;
+              props.controller.setAgcMode(value);
+            }}
+          >
+            <SegmentedControlIndicator />
+            <For
+              each={[
+                { label: "Off", value: "off" },
+                { label: "Slow", value: "slow" },
+                { label: "Med", value: "med" },
+                { label: "Fast", value: "fast" },
+              ]}
+            >
+              {({ label, value }) => (
+                <SegmentedControlItem value={value}>
+                  {label}
+                </SegmentedControlItem>
+              )}
+            </For>
+          </SegmentedControl>
+        </Field>
         <Slider
           class="space-y-0"
           disabled={props.slice.agcMode === "off"}

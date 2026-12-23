@@ -8,11 +8,7 @@ import Download from "~icons/material-symbols/download";
 import MaterialSymbolsLicense from "~icons/material-symbols/license";
 import Upload from "~icons/material-symbols/upload";
 import MdiGithub from "~icons/mdi/github";
-import {
-  type FillStyle,
-  type PeakStyle,
-  usePreferences,
-} from "../../context/preferences";
+import { usePreferences } from "../../context/preferences";
 import { LicenseGate } from "../license-gate";
 import { Button } from "../ui/button";
 import { Callout, CalloutContent, CalloutTitle } from "../ui/callout";
@@ -32,6 +28,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
+import { Field, FieldLabel } from "../ui/field";
 import {
   FileField,
   FileFieldDropzone,
@@ -43,12 +40,8 @@ import {
 } from "../ui/file-field";
 import {
   SegmentedControl,
-  SegmentedControlGroup,
   SegmentedControlIndicator,
   SegmentedControlItem,
-  SegmentedControlItemLabel,
-  SegmentedControlItemsList,
-  SegmentedControlLabel,
 } from "../ui/segmented-control";
 import { SimpleSlider } from "../ui/simple-slider";
 import { SimpleSwitch } from "../ui/simple-switch";
@@ -334,106 +327,90 @@ export function AppSettings() {
             }}
             label="Prevent Screensaver"
           />
-          <SegmentedControl
-            value={preferences.peakStyle}
-            onChange={(value: PeakStyle) => {
-              if (!value) return;
-              setPreferences((draft) => {
-                draft.peakStyle = value;
-              });
-            }}
-          >
-            <SegmentedControlLabel>Peak Style</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["none", "points", "line"]}>
-                  {(style) => (
-                    <SegmentedControlItem value={style}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        {style}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
-          <SegmentedControl
-            value={preferences.fillStyle}
-            onChange={(value: FillStyle) => {
-              if (!value) return;
-              setPreferences((draft) => {
-                draft.fillStyle = value;
-              });
-            }}
-          >
-            <SegmentedControlLabel>Fill Style</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["none", "solid", "gradient"]}>
-                  {(style) => (
-                    <SegmentedControlItem value={style}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        {style}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
-          <SegmentedControl
-            value={preferences.gradientStyle}
-            onChange={(value) => {
-              if (!value) return;
-              setPreferences((draft) => {
-                draft.gradientStyle = value as "color" | "classic";
-              });
-            }}
-          >
-            <SegmentedControlLabel>Gradient Style</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["color", "classic"]}>
-                  {(style) => (
-                    <SegmentedControlItem value={style}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        {style}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
-          <SegmentedControl
-            value={preferences.theme}
-            onChange={(value: "system" | "light" | "dark") => {
-              if (!value) return;
-              setPreferences((draft) => {
-                draft.theme = value;
-              });
-            }}
-          >
-            <SegmentedControlLabel>Theme</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["system", "light", "dark"]}>
-                  {(style) => (
-                    <SegmentedControlItem value={style}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        {style}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
+          <Field>
+            <FieldLabel>Peak Style</FieldLabel>
+            <SegmentedControl
+              value={preferences.peakStyle}
+              onValueChange={(value) => {
+                if (!value) return;
+                setPreferences((draft) => {
+                  draft.peakStyle = value;
+                });
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["none", "points", "line"]}>
+                {(style) => (
+                  <SegmentedControlItem value={style} class="capitalize">
+                    {style}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
+          <Field>
+            <FieldLabel>Fill Style</FieldLabel>
+            <SegmentedControl
+              value={preferences.fillStyle}
+              onValueChange={(value) => {
+                if (!value) return;
+                setPreferences((draft) => {
+                  draft.fillStyle = value;
+                });
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["none", "solid", "gradient"]}>
+                {(style) => (
+                  <SegmentedControlItem value={style} class="capitalize">
+                    {style}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
+          <Field>
+            <FieldLabel>Gradient Style</FieldLabel>
+            <SegmentedControl
+              value={preferences.gradientStyle}
+              onValueChange={(value) => {
+                if (!value) return;
+                setPreferences((draft) => {
+                  draft.gradientStyle = value as "color" | "classic";
+                });
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["color", "classic"]}>
+                {(style) => (
+                  <SegmentedControlItem value={style} class="capitalize">
+                    {style}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
+          <Field>
+            <FieldLabel>Theme</FieldLabel>
+            <SegmentedControl
+              value={preferences.theme}
+              onValueChange={(value) => {
+                if (!value) return;
+                setPreferences((draft) => {
+                  draft.theme = value;
+                });
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["system", "light", "dark"]}>
+                {(style) => (
+                  <SegmentedControlItem value={style} class="capitalize">
+                    {style}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
         </CardContent>
       </Card>
       <Card class="bg-transparent">

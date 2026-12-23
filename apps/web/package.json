@@ -58,6 +58,8 @@
     "@solid-primitives/workers": "^2.0.1",
     "@solidjs/router": "^2.0.1",
     "@solidjs/web": "^2.0.3",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/solid": "0.1.0-beta.26",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fflate": "^0.8.3",

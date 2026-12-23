@@ -50,6 +50,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
+import { Field, FieldLabel } from "../ui/field";
 import {
   NumberField,
   NumberFieldDecrementTrigger,
@@ -60,12 +61,8 @@ import {
 } from "../ui/number-field";
 import {
   SegmentedControl,
-  SegmentedControlGroup,
   SegmentedControlIndicator,
   SegmentedControlItem,
-  SegmentedControlItemLabel,
-  SegmentedControlItemsList,
-  SegmentedControlLabel,
 } from "../ui/segmented-control";
 import {
   Select,
@@ -388,23 +385,24 @@ function NetworkSettingsContent(props: { radio: Radio }) {
           }
         />
 
-        <SegmentedControl value={rawNetworkMode()} onChange={setRawNetworkMode}>
-          <SegmentedControlLabel>Network Mode</SegmentedControlLabel>
-          <SegmentedControlIndicator />
-          <SegmentedControlGroup>
-            <SegmentedControlItemsList>
-              <For each={["DHCP", "Static"]}>
-                {(mode) => (
-                  <SegmentedControlItem value={mode.toLowerCase()}>
-                    <SegmentedControlItemLabel>
-                      {mode}
-                    </SegmentedControlItemLabel>
-                  </SegmentedControlItem>
-                )}
-              </For>
-            </SegmentedControlItemsList>
-          </SegmentedControlGroup>
-        </SegmentedControl>
+        <Field>
+          <FieldLabel>Network Mode</FieldLabel>
+          <SegmentedControl
+            value={rawNetworkMode()}
+            onValueChange={(value) => {
+              if (value) setRawNetworkMode(value);
+            }}
+          >
+            <SegmentedControlIndicator />
+            <For each={["DHCP", "Static"]}>
+              {(mode) => (
+                <SegmentedControlItem value={mode.toLowerCase()}>
+                  {mode}
+                </SegmentedControlItem>
+              )}
+            </For>
+          </SegmentedControl>
+        </Field>
         <Show when={rawNetworkMode() === "static"}>
           <Card>
             <CardHeader>
@@ -806,31 +804,28 @@ function NtpSourceContent(props: {
             Address is required and must be a valid hostname or IPv4 address.
           </TextFieldErrorMessage>
         </TextField>
-        <SegmentedControl
-          disabled={saving()}
-          value={state.directive}
-          onChange={(value) =>
-            setState((draft) => {
-              draft.directive = value;
-            })
-          }
-        >
-          <SegmentedControlLabel>Type</SegmentedControlLabel>
-          <SegmentedControlIndicator />
-          <SegmentedControlGroup>
-            <SegmentedControlItemsList class="grid grid-cols-3">
-              <For each={["server", "pool", "peer"]}>
-                {(directive) => (
-                  <SegmentedControlItem value={directive}>
-                    <SegmentedControlItemLabel class="capitalize">
-                      {directive}
-                    </SegmentedControlItemLabel>
-                  </SegmentedControlItem>
-                )}
-              </For>
-            </SegmentedControlItemsList>
-          </SegmentedControlGroup>
-        </SegmentedControl>
+        <Field disabled={saving()}>
+          <FieldLabel>Type</FieldLabel>
+          <SegmentedControl
+            class="grid grid-cols-3"
+            value={state.directive}
+            onValueChange={(value) => {
+              if (!value) return;
+              setState((draft) => {
+                draft.directive = value;
+              });
+            }}
+          >
+            <SegmentedControlIndicator />
+            <For each={["server", "pool", "peer"]}>
+              {(directive) => (
+                <SegmentedControlItem value={directive} class="capitalize">
+                  {directive}
+                </SegmentedControlItem>
+              )}
+            </For>
+          </SegmentedControl>
+        </Field>
         <SimpleSwitch
           disabled={saving()}
           label="Prefer this source"
@@ -1371,56 +1366,52 @@ function RadioSettingsInner(props: { radio: Radio }) {
           <CardTitle>Interlocks</CardTitle>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
-          <SegmentedControl
-            value={
-              state.status.radio.interlockRcaTxReqPolarityHigh ? "high" : "low"
-            }
-            onChange={(value) => {
-              if (!value) return;
-              props.radio.setTxReqRcaPolarityHigh(value === "high");
-            }}
-          >
-            <SegmentedControlLabel>RCA TX Req</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["low", "high"]}>
-                  {(polarity) => (
-                    <SegmentedControlItem value={polarity}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        Active {polarity}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
-          <SegmentedControl
-            value={
-              state.status.radio.interlockAccTxReqPolarityHigh ? "high" : "low"
-            }
-            onChange={(value) => {
-              if (!value) return;
-              props.radio.setTxReqAccPolarityHigh(value === "high");
-            }}
-          >
-            <SegmentedControlLabel>Accessory TX Req</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["low", "high"]}>
-                  {(polarity) => (
-                    <SegmentedControlItem value={polarity}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        Active {polarity}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
+          <Field>
+            <FieldLabel>RCA TX Req</FieldLabel>
+            <SegmentedControl
+              value={
+                state.status.radio.interlockRcaTxReqPolarityHigh
+                  ? "high"
+                  : "low"
+              }
+              onValueChange={(value) => {
+                if (!value) return;
+                props.radio.setTxReqRcaPolarityHigh(value === "high");
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["low", "high"]}>
+                {(polarity) => (
+                  <SegmentedControlItem value={polarity} class="capitalize">
+                    Active {polarity}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
+          <Field>
+            <FieldLabel>Accessory TX Req</FieldLabel>
+            <SegmentedControl
+              value={
+                state.status.radio.interlockAccTxReqPolarityHigh
+                  ? "high"
+                  : "low"
+              }
+              onValueChange={(value) => {
+                if (!value) return;
+                props.radio.setTxReqAccPolarityHigh(value === "high");
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["low", "high"]}>
+                {(polarity) => (
+                  <SegmentedControlItem value={polarity} class="capitalize">
+                    Active {polarity}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
         </CardContent>
       </Card>
       <Card class="bg-transparent">
@@ -1446,29 +1437,25 @@ function RadioSettingsInner(props: { radio: Radio }) {
             getValueLabel={(params) => `${params.values[0]}%`}
             label="Max Power"
           />
-          <SegmentedControl
-            value={state.status.radio.tuneMode}
-            onChange={(value) => {
-              if (!value) return;
-              props.radio.setTuneMode(value);
-            }}
-          >
-            <SegmentedControlLabel>Tune Mode</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["single_tone", "two_tone"]}>
-                  {(mode) => (
-                    <SegmentedControlItem value={mode}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        {mode.replaceAll("_", " ")}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
+          <Field>
+            <FieldLabel>Tune Mode</FieldLabel>
+            <SegmentedControl
+              value={state.status.radio.tuneMode}
+              onValueChange={(value) => {
+                if (!value) return;
+                props.radio.setTuneMode(value);
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["single_tone", "two_tone"]}>
+                {(mode) => (
+                  <SegmentedControlItem value={mode} class="capitalize">
+                    {mode.replaceAll("_", " ")}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
           <SimpleSwitch
             checked={state.status.radio.showTxInWaterfall}
             onChange={(isChecked) => {
@@ -1535,52 +1522,44 @@ function RadioSettingsInner(props: { radio: Radio }) {
             label="Iambic"
           />
 
-          <SegmentedControl
-            value={state.status.radio.cwIambicMode}
-            onChange={(value) => {
-              if (!value) return;
-              props.radio.setCwIambicMode(value);
-            }}
-          >
-            <SegmentedControlLabel>Iambic Mode</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["a", "b"]}>
-                  {(mode) => (
-                    <SegmentedControlItem value={mode}>
-                      <SegmentedControlItemLabel class="capitalize">
-                        Mode {mode.replaceAll("_", " ")}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
-          <SegmentedControl
-            value={state.status.radio.cwLeftEnabled ? "cwl" : "cwu"}
-            onChange={(value) => {
-              if (!value) return;
-              props.radio.setCwLeftEnabled(value === "cwl");
-            }}
-          >
-            <SegmentedControlLabel>Sideband</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList>
-                <For each={["cwu", "cwl"]}>
-                  {(sideband) => (
-                    <SegmentedControlItem value={sideband}>
-                      <SegmentedControlItemLabel class="uppercase">
-                        {sideband}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
+          <Field>
+            <FieldLabel>Iambic Mode</FieldLabel>
+            <SegmentedControl
+              value={state.status.radio.cwIambicMode}
+              onValueChange={(value) => {
+                if (!value) return;
+                props.radio.setCwIambicMode(value);
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["a", "b"]}>
+                {(mode) => (
+                  <SegmentedControlItem value={mode} class="capitalize">
+                    Mode {mode.replaceAll("_", " ")}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
+          <Field>
+            <FieldLabel>Sideband</FieldLabel>
+            <SegmentedControl
+              value={state.status.radio.cwLeftEnabled ? "cwl" : "cwu"}
+              onValueChange={(value) => {
+                if (!value) return;
+                props.radio.setCwLeftEnabled(value === "cwl");
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={["cwu", "cwl"]}>
+                {(sideband) => (
+                  <SegmentedControlItem value={sideband} class="uppercase">
+                    {sideband}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
           <SimpleSwitch
             checked={state.status.radio.cwSwapPaddles}
             onChange={(isChecked) => {
@@ -1700,29 +1679,26 @@ function RadioSettingsInner(props: { radio: Radio }) {
           <CardTitle>10 MHz Reference</CardTitle>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
-          <SegmentedControl
-            value={state.status.radio.oscillatorSetting}
-            onChange={(value) => {
-              if (!value) return;
-              props.radio.setOscillatorSetting(value);
-            }}
-          >
-            <SegmentedControlLabel>Source</SegmentedControlLabel>
-            <SegmentedControlIndicator />
-            <SegmentedControlGroup>
-              <SegmentedControlItemsList class="grid grid-cols-4">
-                <For each={Object.entries(oscillatorSources())}>
-                  {([id, label]) => (
-                    <SegmentedControlItem value={id}>
-                      <SegmentedControlItemLabel class="px-0">
-                        {label}
-                      </SegmentedControlItemLabel>
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControlItemsList>
-            </SegmentedControlGroup>
-          </SegmentedControl>
+          <Field>
+            <FieldLabel>Source</FieldLabel>
+            <SegmentedControl
+              class="grid grid-cols-4"
+              value={state.status.radio.oscillatorSetting}
+              onValueChange={(value) => {
+                if (!value) return;
+                props.radio.setOscillatorSetting(value);
+              }}
+            >
+              <SegmentedControlIndicator />
+              <For each={Object.entries(oscillatorSources())}>
+                {([id, label]) => (
+                  <SegmentedControlItem value={id} class="px-0">
+                    {label}
+                  </SegmentedControlItem>
+                )}
+              </For>
+            </SegmentedControl>
+          </Field>
           <InfoItem
             label="Active Source"
             value={oscillatorSources()[state.status.radio.oscillatorState]}

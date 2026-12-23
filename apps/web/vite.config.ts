@@ -78,6 +78,7 @@ export default defineConfig({
       ),
     },
   },
+  optimizeDeps: { exclude: ["@ui-sdk/core"] },
   server: {
     port: 3003,
     allowedHosts: true,

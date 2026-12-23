@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/style/noDescendingSpecificity: false positive for tailwind utilities */
+@import "@ui-sdk/core/layer.css";
 @import "fonts.css";
 @import "tailwindcss";
 @import "tw-animate-css";

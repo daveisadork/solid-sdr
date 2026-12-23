@@ -34,11 +34,8 @@ import {
 } from "./ui/number-field";
 import {
   SegmentedControl,
-  SegmentedControlGroup,
   SegmentedControlIndicator,
   SegmentedControlItem,
-  SegmentedControlItemLabel,
-  SegmentedControlItemsList,
 } from "./ui/segmented-control";
 import {
   Select,
@@ -699,30 +696,23 @@ function MicSection() {
           // tooltip="Enable processing for TX output in phone modes"
         />
         <SegmentedControl
+          aria-label="Speech processor level"
           disabled={
             !state.status.radio.speechProcessorEnabled ||
             NON_VOICE_MODES.has(state.status.radio.txMode)
           }
           value={PROCESSOR_LEVELS[state.status.radio.speechProcessorLevel]}
-          onChange={(value) => {
+          onValueChange={(value) => {
             if (!value) return;
             radio()?.setSpeechProcessorLevel(PROCESSOR_LEVELS.indexOf(value));
           }}
         >
           <SegmentedControlIndicator />
-          <SegmentedControlGroup>
-            <SegmentedControlItemsList>
-              <For each={PROCESSOR_LEVELS}>
-                {(level) => (
-                  <SegmentedControlItem value={level}>
-                    <SegmentedControlItemLabel>
-                      {level}
-                    </SegmentedControlItemLabel>
-                  </SegmentedControlItem>
-                )}
-              </For>
-            </SegmentedControlItemsList>
-          </SegmentedControlGroup>
+          <For each={PROCESSOR_LEVELS}>
+            {(level) => (
+              <SegmentedControlItem value={level}>{level}</SegmentedControlItem>
+            )}
+          </For>
         </SegmentedControl>
       </div>
       <SliderToggle

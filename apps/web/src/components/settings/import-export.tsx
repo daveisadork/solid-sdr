@@ -30,7 +30,7 @@ import {
   FileFieldItemSize,
 } from "../ui/file-field";
 import { Label } from "../ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "../ui/tabs";
 import { showToast } from "../ui/toast";
 
 // --- Types ---
@@ -569,15 +569,19 @@ function ImportExportInner(props: { radio: Radio }) {
     <>
       <Tabs
         value={activeTab()}
-        onChange={setActiveTab}
+        onValueChange={(value) => value !== null && setActiveTab(value)}
         class="flex flex-col grow"
       >
-        <TabsList class="w-full grid grid-cols-2 shrink-0">
-          <TabsTrigger value="export">Export</TabsTrigger>
-          <TabsTrigger value="import">Import</TabsTrigger>
+        <TabsList
+          aria-label="Import or export"
+          class="w-full grid grid-cols-2 shrink-0"
+        >
+          <TabsTab value="export">Export</TabsTab>
+          <TabsTab value="import">Import</TabsTab>
+          <TabsIndicator />
         </TabsList>
 
-        <TabsContent value="export" class="flex flex-col">
+        <TabsPanel value="export" class="flex flex-col">
           <SelectionPanel
             meta={exportMeta()}
             sel={exportSel}
@@ -587,9 +591,9 @@ function ImportExportInner(props: { radio: Radio }) {
             onToggleAll={exportToggleAll}
             onToggleSection={exportToggleSection}
           />
-        </TabsContent>
+        </TabsPanel>
 
-        <TabsContent value="import" class="flex flex-col gap-2">
+        <TabsPanel value="import" class="flex flex-col gap-2">
           <Show when={importError()}>
             <Callout variant="error" class="flex flex-col">
               <CalloutTitle>Import Error</CalloutTitle>
@@ -636,7 +640,7 @@ function ImportExportInner(props: { radio: Radio }) {
             </FileFieldDropzone>
             <FileFieldHiddenInput />
           </FileField>
-        </TabsContent>
+        </TabsPanel>
       </Tabs>
 
       <DialogFooter sticky>

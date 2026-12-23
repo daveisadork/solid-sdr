@@ -1,25 +1,25 @@
-import type { PolymorphicProps } from "@kobalte/core/polymorphic";
-import * as TabsPrimitive from "@kobalte/core/tabs";
-import type { ValidComponent } from "@solidjs/web";
+import type { ComponentProps } from "@solidjs/web";
+import * as TabsPrimitive from "@ui-sdk/solid/tabs";
+import type { Component } from "solid-js";
 
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
-const Tabs = TabsPrimitive.Root;
+export const Tabs = TabsPrimitive.Tabs;
 
-type TabsListProps<T extends ValidComponent = "div"> =
-  TabsPrimitive.TabsListProps<T> & {
-    class?: string | undefined;
-  };
+type TabsListProps = Omit<
+  ComponentProps<typeof TabsPrimitive.TabsList>,
+  "class"
+> & {
+  class?: string | undefined;
+};
 
-const TabsList = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, TabsListProps<T>>,
-) => {
-  const others = omit(props as TabsListProps, "class");
+export const TabsList: Component<TabsListProps> = (props) => {
+  const others = omit(props, "class");
   return (
-    <TabsPrimitive.List
+    <TabsPrimitive.TabsList
       class={cn(
-        "inline-flex h-10 items-center justify-center rounded-md bg-input p-1 text-muted-foreground",
+        "relative isolate inline-flex h-10 items-center justify-center rounded-md bg-input p-1 text-muted-foreground",
         props.class,
       )}
       {...others}
@@ -27,19 +27,19 @@ const TabsList = <T extends ValidComponent = "div">(
   );
 };
 
-type TabsTriggerProps<T extends ValidComponent = "button"> =
-  TabsPrimitive.TabsTriggerProps<T> & {
-    class?: string | undefined;
-  };
+type TabsTabProps = Omit<
+  ComponentProps<typeof TabsPrimitive.TabsTab>,
+  "class"
+> & {
+  class?: string | undefined;
+};
 
-const TabsTrigger = <T extends ValidComponent = "button">(
-  props: PolymorphicProps<T, TabsTriggerProps<T>>,
-) => {
-  const others = omit(props as TabsTriggerProps, "class");
+export const TabsTab: Component<TabsTabProps> = (props) => {
+  const others = omit(props, "class");
   return (
-    <TabsPrimitive.Trigger
+    <TabsPrimitive.TabsTab
       class={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-selected:bg-primary data-selected:text-primary-foreground data-selected:shadow-sm",
+        "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-disabled:pointer-events-none data-disabled:opacity-50 data-selected:text-primary-foreground data-selected:shadow-sm",
         props.class,
       )}
       {...others}
@@ -47,17 +47,17 @@ const TabsTrigger = <T extends ValidComponent = "button">(
   );
 };
 
-type TabsContentProps<T extends ValidComponent = "div"> =
-  TabsPrimitive.TabsContentProps<T> & {
-    class?: string | undefined;
-  };
+type TabsPanelProps = Omit<
+  ComponentProps<typeof TabsPrimitive.TabsPanel>,
+  "class"
+> & {
+  class?: string | undefined;
+};
 
-const TabsContent = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, TabsContentProps<T>>,
-) => {
-  const others = omit(props as TabsContentProps, "class");
+export const TabsPanel: Component<TabsPanelProps> = (props) => {
+  const others = omit(props, "class");
   return (
-    <TabsPrimitive.Content
+    <TabsPrimitive.TabsPanel
       class={cn(
         "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         props.class,
@@ -67,19 +67,19 @@ const TabsContent = <T extends ValidComponent = "div">(
   );
 };
 
-type TabsIndicatorProps<T extends ValidComponent = "div"> =
-  TabsPrimitive.TabsIndicatorProps<T> & {
-    class?: string | undefined;
-  };
+type TabsIndicatorProps = Omit<
+  ComponentProps<typeof TabsPrimitive.TabsIndicator>,
+  "class"
+> & {
+  class?: string | undefined;
+};
 
-const TabsIndicator = <T extends ValidComponent = "div">(
-  props: PolymorphicProps<T, TabsIndicatorProps<T>>,
-) => {
-  const others = omit(props as TabsIndicatorProps, "class");
+export const TabsIndicator: Component<TabsIndicatorProps> = (props) => {
+  const others = omit(props, "class");
   return (
-    <TabsPrimitive.Indicator
+    <TabsPrimitive.TabsIndicator
       class={cn(
-        "duration-250ms absolute transition-all data-[orientation=horizontal]:-bottom-px data-[orientation=vertical]:-right-px data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5",
+        "absolute -z-1 top-(--active-tab-top) left-(--active-tab-left) w-(--active-tab-width) h-(--active-tab-height) rounded-sm bg-primary transition-all not-data-visible:hidden data-[activation-direction=none]:transition-none",
         props.class,
       )}
       {...others}
@@ -87,4 +87,3 @@ const TabsIndicator = <T extends ValidComponent = "div">(
   );
 };
 
-export { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger };

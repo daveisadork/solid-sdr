@@ -53,7 +53,7 @@ import {
   SliderValueLabel,
 } from "./ui/slider";
 import { SliderToggle } from "./ui/slider-toggle";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "./ui/tabs";
 
 const PROCESSOR_LEVELS = ["Norm", "DX", "DX+"];
 const NON_VOICE_MODES = new Set(["DIGU", "DIGL", "RTTY", "CW"]);
@@ -1146,15 +1146,16 @@ function EqSection() {
       <AccordionTrigger>Equalizer</AccordionTrigger>
       <AccordionContent>
         <Tabs defaultValue="rx">
-          <TabsList class="grid w-full grid-cols-2">
-            <TabsTrigger value="rx">RX</TabsTrigger>
-            <TabsTrigger value="tx">TX</TabsTrigger>
+          <TabsList aria-label="Equalizer" class="grid w-full grid-cols-2">
+            <TabsTab value="rx">RX</TabsTab>
+            <TabsTab value="tx">TX</TabsTab>
+            <TabsIndicator />
           </TabsList>
           <For each={Object.values(state.status.equalizer)}>
             {(eq) => (
               <Show when={radio()?.equalizer(eq.id)}>
                 {(equalizer) => (
-                  <TabsContent value={eq.id} class="flex flex-col gap-3 py-2">
+                  <TabsPanel value={eq.id} class="flex flex-col gap-3 py-2">
                     <SimpleSwitch
                       label={`Enable ${eq.id.toUpperCase()} Equalizer`}
                       checked={eq.enabled}
@@ -1214,7 +1215,7 @@ function EqSection() {
                     >
                       Reset to Flat
                     </Button>
-                  </TabsContent>
+                  </TabsPanel>
                 )}
               </Show>
             )}

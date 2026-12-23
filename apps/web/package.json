@@ -65,7 +65,7 @@
     "fflate": "^0.8.3",
     "flexlib": "workspace:*",
     "semver": "^7.8.6",
-    "solid-js": "^2.0.4",
+    "solid-js": "^2.0.6",
     "workbox-window": "^7.4.1"
   }
 }

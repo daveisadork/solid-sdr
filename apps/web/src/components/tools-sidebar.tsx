@@ -4,7 +4,7 @@ import { usePreferences } from "~/context/preferences";
 import { CwxPanel } from "./cwx-panel";
 import { DvkPanel } from "./dvk-panel";
 import { Sidebar, SidebarContent } from "./ui/sidebar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "./ui/tabs";
 
 /**
  * App-level left sidebar hosting operator tools (CWX, DVK). Mirrors
@@ -31,43 +31,44 @@ export function ToolsSidebar() {
             // A stored "dvk" outlives the radio it was set on; falling back
             // keeps the preference intact for the next licensed radio.
             value={dvk() ? preferences.toolsPanel : "cwx"}
-            onChange={(value) =>
+            onValueChange={(value) => {
+              if (value === null) return;
               setPreferences((draft) => {
                 draft.toolsPanel = value;
-              })
-            }
+              });
+            }}
             class="select-none flex min-h-0 flex-1 flex-col"
           >
             <div class="px-3">
-              <TabsList class="grid w-full grid-cols-2">
-                <TabsTrigger value="cwx">CWX</TabsTrigger>
-                <TabsTrigger disabled={!dvk()} value="dvk">
+              <TabsList aria-label="Tools" class="grid w-full grid-cols-2">
+                <TabsTab value="cwx">CWX</TabsTab>
+                <TabsTab disabled={!dvk()} value="dvk">
                   DVK
-                </TabsTrigger>
+                </TabsTab>
+                <TabsIndicator />
               </TabsList>
             </div>
-            {/* forceMount keeps inactive tool state (e.g. CWX send progress)
-                alive across tab flips; Kobalte doesn't hide unselected
-                forceMounted panes, hence not-data-selected:hidden. */}
-            <TabsContent
-              forceMount
+            {/* keepMounted keeps inactive tool state (e.g. CWX send progress)
+                alive across tab flips. */}
+            <TabsPanel
+              keepMounted
               value="cwx"
-              class="flex min-h-0 flex-1 flex-col gap-3 not-data-selected:hidden px-3"
+              class="flex min-h-0 flex-1 flex-col gap-3 px-3"
             >
               <CwxPanel />
-            </TabsContent>
+            </TabsPanel>
             <Show when={dvk()}>
-              <TabsContent
-                forceMount={dvk()}
+              <TabsPanel
+                keepMounted
                 value="dvk"
-                class="flex min-h-0 flex-1 flex-col gap-3 not-data-selected:hidden overflow-y-auto px-3"
+                class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3"
                 style={{
                   "scrollbar-gutter": "stable",
                   "scrollbar-width": "thin",
                 }}
               >
                 <DvkPanel />
-              </TabsContent>
+              </TabsPanel>
             </Show>
           </Tabs>
         </SidebarContent>

@@ -28,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "../ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "../ui/tabs";
 import { TextField, TextFieldInput, TextFieldLabel } from "../ui/text-field";
 
 type ProfileKind = "global" | "mic" | "tx" | "cw";
@@ -455,20 +455,27 @@ function ProfileSettingsInner(props: { radio: Radio }) {
       />
       <Tabs
         value={activeTab()}
-        onChange={setActiveTab}
+        onValueChange={(value) => value !== null && setActiveTab(value)}
         class="flex flex-col overflow-hidden gap-2 grow"
       >
-        <TabsList class="grid grid-cols-4">
+        <TabsList aria-label="Profile type" class="grid grid-cols-4">
           <For each={Object.entries(TABS)}>
-            {([value, label]) => (
-              <TabsTrigger value={value}>{label}</TabsTrigger>
-            )}
+            {([value, label]) => <TabsTab value={value}>{label}</TabsTab>}
           </For>
+          <TabsIndicator />
         </TabsList>
-        <TabsContent value="global" as={GlobalProfiles} radio={props.radio} />
-        <TabsContent value="tx" as={TxProfiles} radio={props.radio} />
-        <TabsContent value="mic" as={MicProfiles} radio={props.radio} />
-        <TabsContent value="cw" as={CwProfiles} radio={props.radio} />
+        <TabsPanel value="global" class="mt-0 flex min-h-0 flex-col">
+          <GlobalProfiles radio={props.radio} />
+        </TabsPanel>
+        <TabsPanel value="tx" class="mt-0 flex min-h-0 flex-col">
+          <TxProfiles radio={props.radio} />
+        </TabsPanel>
+        <TabsPanel value="mic" class="mt-0 flex min-h-0 flex-col">
+          <MicProfiles radio={props.radio} />
+        </TabsPanel>
+        <TabsPanel value="cw" class="mt-0 flex min-h-0 flex-col">
+          <CwProfiles radio={props.radio} />
+        </TabsPanel>
       </Tabs>
       <DialogFooter sticky>
         <CreateProfileDialog radio={props.radio} kind={activeTab()}>

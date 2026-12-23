@@ -23,7 +23,6 @@ import {
   ColorFieldLabel,
 } from "../ui/color-field";
 import { ConfirmButton } from "../ui/confirm-button";
-import { Field, FieldLabel } from "../ui/field";
 import {
   NumberField,
   NumberFieldDecrementTrigger,
@@ -33,11 +32,6 @@ import {
   NumberFieldLabel,
 } from "../ui/number-field";
 import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "../ui/segmented-control";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -46,6 +40,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Separator } from "../ui/separator";
+import { SimpleSegmentedControl } from "../ui/simple-segmented-control";
 import { SimpleSlider } from "../ui/simple-slider";
 import { SimpleSwitch } from "../ui/simple-switch";
 import { SliderToggle } from "../ui/slider-toggle";
@@ -111,69 +106,47 @@ function DisplaySettings(props: {
 
   return (
     <div class="text-sm flex flex-col gap-3">
-      <Field>
-        <FieldLabel>Peak Style</FieldLabel>
-        <SegmentedControl
-          value={preferences.peakStyle}
-          onValueChange={(value) => {
-            if (!value) return;
-            setPreferences((draft) => {
-              draft.peakStyle = value;
-            });
-          }}
-        >
-          <SegmentedControlIndicator />
-          <For each={["none", "points", "line"]}>
-            {(style) => (
-              <SegmentedControlItem value={style} class="capitalize">
-                {style}
-              </SegmentedControlItem>
-            )}
-          </For>
-        </SegmentedControl>
-      </Field>
-      <Field>
-        <FieldLabel>Fill Style</FieldLabel>
-        <SegmentedControl
-          value={preferences.fillStyle}
-          onValueChange={(value) => {
-            if (!value) return;
-            setPreferences((draft) => {
-              draft.fillStyle = value;
-            });
-          }}
-        >
-          <SegmentedControlIndicator />
-          <For each={["none", "solid", "gradient"]}>
-            {(style) => (
-              <SegmentedControlItem value={style} class="capitalize">
-                {style}
-              </SegmentedControlItem>
-            )}
-          </For>
-        </SegmentedControl>
-      </Field>
-      <Field>
-        <FieldLabel>Gradient Style</FieldLabel>
-        <SegmentedControl
-          value={preferences.gradientStyle}
-          onValueChange={(value) => {
-            if (!value) return;
-            setPreferences((draft) => {
-              draft.gradientStyle = value;
-            });
-          }}
-        >
-          <SegmentedControlIndicator />
-          <For each={["color", "classic"]}>
-            {(style) => (
-              <SegmentedControlItem value={style} class="capitalize">
-                {style}
-              </SegmentedControlItem>
-            )}
-          </For>
-        </SegmentedControl>
-      </Field>
+      <SimpleSegmentedControl
+        label="Peak Style"
+        value={preferences.peakStyle}
+        onValueChange={(value) => {
+          setPreferences((draft) => {
+            draft.peakStyle = value;
+          });
+        }}
+        options={[
+          { value: "none", label: "None" },
+          { value: "points", label: "Points" },
+          { value: "line", label: "Line" },
+        ]}
+      />
+      <SimpleSegmentedControl
+        label="Fill Style"
+        value={preferences.fillStyle}
+        onValueChange={(value) => {
+          setPreferences((draft) => {
+            draft.fillStyle = value;
+          });
+        }}
+        options={[
+          { value: "none", label: "None" },
+          { value: "solid", label: "Solid" },
+          { value: "gradient", label: "Gradient" },
+        ]}
+      />
+      <SimpleSegmentedControl
+        label="Gradient Style"
+        value={preferences.gradientStyle}
+        onValueChange={(value) => {
+          setPreferences((draft) => {
+            draft.gradientStyle = value;
+          });
+        }}
+        options={[
+          { value: "color", label: "Color" },
+          { value: "classic", label: "Classic" },
+        ]}
+      />
       <Select
         class="flex flex-col gap-2 select-none"
         value={props.waterfall.gradientIndex}

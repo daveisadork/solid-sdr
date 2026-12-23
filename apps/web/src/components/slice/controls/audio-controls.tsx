@@ -1,13 +1,8 @@
 import type { SliceController } from "@repo/flexlib";
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import { LicenseGate } from "~/components/license-gate";
-import { Field, FieldLabel } from "~/components/ui/field";
 import { Popover, PopoverTrigger } from "~/components/ui/popover";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "~/components/ui/segmented-control";
+import { SimpleSegmentedControl } from "~/components/ui/simple-segmented-control";
 import { SimpleSlider } from "~/components/ui/simple-slider";
 import { SimpleSwitch } from "~/components/ui/simple-switch";
 import {
@@ -75,32 +70,19 @@ export const AudioControls = (props: {
           }}
           fromCenter
         />
-        <Field>
-          <FieldLabel>AGC Mode</FieldLabel>
-          <SegmentedControl
-            value={props.slice.agcMode}
-            onValueChange={(value) => {
-              if (!value) return;
-              props.controller.setAgcMode(value);
-            }}
-          >
-            <SegmentedControlIndicator />
-            <For
-              each={[
-                { label: "Off", value: "off" },
-                { label: "Slow", value: "slow" },
-                { label: "Med", value: "med" },
-                { label: "Fast", value: "fast" },
-              ]}
-            >
-              {({ label, value }) => (
-                <SegmentedControlItem value={value}>
-                  {label}
-                </SegmentedControlItem>
-              )}
-            </For>
-          </SegmentedControl>
-        </Field>
+        <SimpleSegmentedControl
+          label="AGC Mode"
+          value={props.slice.agcMode}
+          onValueChange={(value) => {
+            props.controller.setAgcMode(value);
+          }}
+          options={[
+            { value: "off", label: "Off" },
+            { value: "slow", label: "Slow" },
+            { value: "med", label: "Med" },
+            { value: "fast", label: "Fast" },
+          ]}
+        />
         <Slider
           class="space-y-0"
           disabled={props.slice.agcMode === "off"}

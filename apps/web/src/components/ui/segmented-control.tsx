@@ -4,14 +4,14 @@ import type { Component } from "solid-js";
 import { omit } from "~/lib/solid2";
 import { cn } from "~/lib/utils";
 
-type SegmentedControlProps<TValue extends string = string> = Omit<
+export type SegmentedControlProps<TValue extends string = string> = Omit<
   Parameters<typeof SegmentedControlPrimitive.SegmentedControl<TValue>>[0],
   "class"
 > & {
   class?: string | undefined;
 };
 
-const SegmentedControl = <TValue extends string = string>(
+export const SegmentedControl = <TValue extends string = string>(
   props: SegmentedControlProps<TValue>,
 ) => {
   const others = omit(props, "class");
@@ -26,16 +26,16 @@ const SegmentedControl = <TValue extends string = string>(
   );
 };
 
-type SegmentedControlIndicatorProps = Omit<
+export type SegmentedControlIndicatorProps = Omit<
   ComponentProps<typeof SegmentedControlPrimitive.SegmentedControlIndicator>,
   "class"
 > & {
   class?: string | undefined;
 };
 
-const SegmentedControlIndicator: Component<SegmentedControlIndicatorProps> = (
-  props,
-) => {
+export const SegmentedControlIndicator: Component<
+  SegmentedControlIndicatorProps
+> = (props) => {
   const others = omit(props, "class");
   return (
     <SegmentedControlPrimitive.SegmentedControlIndicator
@@ -48,14 +48,16 @@ const SegmentedControlIndicator: Component<SegmentedControlIndicatorProps> = (
   );
 };
 
-type SegmentedControlItemProps = Omit<
+export type SegmentedControlItemProps = Omit<
   ComponentProps<typeof SegmentedControlPrimitive.SegmentedControlItem>,
   "class"
 > & {
   class?: string | undefined;
 };
 
-const SegmentedControlItem: Component<SegmentedControlItemProps> = (props) => {
+export const SegmentedControlItem: Component<SegmentedControlItemProps> = (
+  props,
+) => {
   const others = omit(props, "class");
   return (
     <SegmentedControlPrimitive.SegmentedControlItem
@@ -66,11 +68,4 @@ const SegmentedControlItem: Component<SegmentedControlItemProps> = (props) => {
       {...others}
     />
   );
-};
-
-export {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-  type SegmentedControlProps,
 };

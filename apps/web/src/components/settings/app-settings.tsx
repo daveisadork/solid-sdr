@@ -1,5 +1,5 @@
 import { useColorMode } from "@kobalte/core/color-mode";
-import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { createMemo, createSignal, onCleanup, Show } from "solid-js";
 import useFlexRadio from "~/context/flexradio";
 import { useRtc } from "~/context/rtc";
 import { createEffect, reconcile } from "~/lib/solid2";
@@ -28,7 +28,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
-import { Field, FieldLabel } from "../ui/field";
 import {
   FileField,
   FileFieldDropzone,
@@ -38,11 +37,7 @@ import {
   FileFieldItemName,
   FileFieldItemSize,
 } from "../ui/file-field";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "../ui/segmented-control";
+import { SimpleSegmentedControl } from "../ui/simple-segmented-control";
 import { SimpleSlider } from "../ui/simple-slider";
 import { SimpleSwitch } from "../ui/simple-switch";
 import {
@@ -327,90 +322,61 @@ export function AppSettings() {
             }}
             label="Prevent Screensaver"
           />
-          <Field>
-            <FieldLabel>Peak Style</FieldLabel>
-            <SegmentedControl
-              value={preferences.peakStyle}
-              onValueChange={(value) => {
-                if (!value) return;
-                setPreferences((draft) => {
-                  draft.peakStyle = value;
-                });
-              }}
-            >
-              <SegmentedControlIndicator />
-              <For each={["none", "points", "line"]}>
-                {(style) => (
-                  <SegmentedControlItem value={style} class="capitalize">
-                    {style}
-                  </SegmentedControlItem>
-                )}
-              </For>
-            </SegmentedControl>
-          </Field>
-          <Field>
-            <FieldLabel>Fill Style</FieldLabel>
-            <SegmentedControl
-              value={preferences.fillStyle}
-              onValueChange={(value) => {
-                if (!value) return;
-                setPreferences((draft) => {
-                  draft.fillStyle = value;
-                });
-              }}
-            >
-              <SegmentedControlIndicator />
-              <For each={["none", "solid", "gradient"]}>
-                {(style) => (
-                  <SegmentedControlItem value={style} class="capitalize">
-                    {style}
-                  </SegmentedControlItem>
-                )}
-              </For>
-            </SegmentedControl>
-          </Field>
-          <Field>
-            <FieldLabel>Gradient Style</FieldLabel>
-            <SegmentedControl
-              value={preferences.gradientStyle}
-              onValueChange={(value) => {
-                if (!value) return;
-                setPreferences((draft) => {
-                  draft.gradientStyle = value as "color" | "classic";
-                });
-              }}
-            >
-              <SegmentedControlIndicator />
-              <For each={["color", "classic"]}>
-                {(style) => (
-                  <SegmentedControlItem value={style} class="capitalize">
-                    {style}
-                  </SegmentedControlItem>
-                )}
-              </For>
-            </SegmentedControl>
-          </Field>
-          <Field>
-            <FieldLabel>Theme</FieldLabel>
-            <SegmentedControl
-              value={preferences.theme}
-              onValueChange={(value) => {
-                if (!value) return;
-                setPreferences((draft) => {
-                  draft.theme = value;
-                });
-              }}
-            >
-              <SegmentedControlIndicator />
-              <For each={["system", "light", "dark"]}>
-                {(style) => (
-                  <SegmentedControlItem value={style} class="capitalize">
-                    {style}
-                  </SegmentedControlItem>
-                )}
-              </For>
-            </SegmentedControl>
-          </Field>
+          <SimpleSegmentedControl
+            label="Peak Style"
+            value={preferences.peakStyle}
+            onValueChange={(value) => {
+              setPreferences((draft) => {
+                draft.peakStyle = value;
+              });
+            }}
+            options={[
+              { value: "none", label: "None" },
+              { value: "points", label: "Points" },
+              { value: "line", label: "Line" },
+            ]}
+          />
+          <SimpleSegmentedControl
+            label="Fill Style"
+            value={preferences.fillStyle}
+            onValueChange={(value) => {
+              setPreferences((draft) => {
+                draft.fillStyle = value;
+              });
+            }}
+            options={[
+              { value: "none", label: "None" },
+              { value: "solid", label: "Solid" },
+              { value: "gradient", label: "Gradient" },
+            ]}
+          />
+          <SimpleSegmentedControl
+            label="Gradient Style"
+            value={preferences.gradientStyle}
+            onValueChange={(value) => {
+              setPreferences((draft) => {
+                draft.gradientStyle = value;
+              });
+            }}
+            options={[
+              { value: "color", label: "Color" },
+              { value: "classic", label: "Classic" },
+            ]}
+          />
+          <SimpleSegmentedControl
+            label="Theme"
+            value={preferences.theme}
+            onValueChange={(value) => {
+              setPreferences((draft) => {
+                draft.theme = value;
+              });
+            }}
+            options={[
+              { value: "system", label: "System" },
+              { value: "light", label: "Light" },
+              { value: "dark", label: "Dark" },
+            ]}
+          />
         </CardContent>
       </Card>
       <Card class="bg-transparent">

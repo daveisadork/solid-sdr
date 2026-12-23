@@ -1,7 +1,6 @@
 import type { SliceController } from "@repo/flexlib";
-import { For, Show } from "solid-js";
+import { Show } from "solid-js";
 import { LicenseGate } from "~/components/license-gate";
-import { Field, FieldLabel } from "~/components/ui/field";
 import {
   NumberField,
   NumberFieldDecrementTrigger,
@@ -12,11 +11,6 @@ import {
 } from "~/components/ui/number-field";
 import { Popover, PopoverTrigger } from "~/components/ui/popover";
 import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "~/components/ui/segmented-control";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -24,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { SimpleSegmentedControl } from "~/components/ui/simple-segmented-control";
 import { SimpleSwitch } from "~/components/ui/simple-switch";
 import { SliderToggle } from "~/components/ui/slider-toggle";
 import useFlexRadio, { type SliceState } from "~/context/flexradio";
@@ -51,33 +46,17 @@ export const OptDspControls = (props: {
             </span>
           </PopoverTrigger>
           <SlicePopoverContent>
-            <Field>
-              <FieldLabel>Tone Mode</FieldLabel>
-              <SegmentedControl
-                value={props.slice.fmToneMode}
-                onValueChange={(value) => {
-                  if (!value) return;
-                  props.controller.setFmToneMode(value);
-                }}
-              >
-                <SegmentedControlIndicator />
-                <For
-                  each={[
-                    { label: "Off", value: "OFF" },
-                    {
-                      label: "CTCSS TX",
-                      value: "CTCSS_TX",
-                    },
-                  ]}
-                >
-                  {({ label, value }) => (
-                    <SegmentedControlItem value={value}>
-                      {label}
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControl>
-            </Field>
+            <SimpleSegmentedControl
+              label="Tone Mode"
+              value={props.slice.fmToneMode}
+              onValueChange={(value) => {
+                props.controller.setFmToneMode(value);
+              }}
+              options={[
+                { value: "OFF", label: "Off" },
+                { value: "CTCSS_TX", label: "CTCSS TX" },
+              ]}
+            />
             <Select
               class="flex flex-col gap-2 select-none"
               value={props.slice.fmToneValue}
@@ -105,25 +84,18 @@ export const OptDspControls = (props: {
               </SelectTrigger>
               <SelectContent />
             </Select>
-            <Field>
-              <FieldLabel>Offset Direction</FieldLabel>
-              <SegmentedControl
-                value={props.slice.repeaterOffsetDirection}
-                onValueChange={(value) => {
-                  if (!value) return;
-                  props.controller.setRepeaterOffsetDirection(value);
-                }}
-              >
-                <SegmentedControlIndicator />
-                <For each={["DOWN", "SIMPLEX", "UP"]}>
-                  {(value) => (
-                    <SegmentedControlItem value={value} class="capitalize">
-                      {value.toLowerCase()}
-                    </SegmentedControlItem>
-                  )}
-                </For>
-              </SegmentedControl>
-            </Field>
+            <SimpleSegmentedControl
+              label="Offset Direction"
+              value={props.slice.repeaterOffsetDirection}
+              onValueChange={(value) => {
+                props.controller.setRepeaterOffsetDirection(value);
+              }}
+              options={[
+                { value: "DOWN", label: "Down" },
+                { value: "SIMPLEX", label: "Simplex" },
+                { value: "UP", label: "Up" },
+              ]}
+            />
             <NumberField
               class="flex flex-col gap-2 select-none"
               rawValue={rawRepeaterOffset()}

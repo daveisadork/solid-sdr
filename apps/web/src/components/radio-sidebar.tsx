@@ -33,11 +33,6 @@ import {
   NumberFieldLabel,
 } from "./ui/number-field";
 import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "./ui/segmented-control";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -46,6 +41,7 @@ import {
   SelectValue,
 } from "./ui/select";
 import { SimpleMeter } from "./ui/simple-meter";
+import { SimpleSegmentedControl } from "./ui/simple-segmented-control";
 import { SimpleSlider } from "./ui/simple-slider";
 import { SimpleSwitch } from "./ui/simple-switch";
 import {
@@ -695,7 +691,7 @@ function MicSection() {
           }}
           // tooltip="Enable processing for TX output in phone modes"
         />
-        <SegmentedControl
+        <SimpleSegmentedControl
           aria-label="Speech processor level"
           disabled={
             !state.status.radio.speechProcessorEnabled ||
@@ -703,17 +699,10 @@ function MicSection() {
           }
           value={PROCESSOR_LEVELS[state.status.radio.speechProcessorLevel]}
           onValueChange={(value) => {
-            if (!value) return;
             radio()?.setSpeechProcessorLevel(PROCESSOR_LEVELS.indexOf(value));
           }}
-        >
-          <SegmentedControlIndicator />
-          <For each={PROCESSOR_LEVELS}>
-            {(level) => (
-              <SegmentedControlItem value={level}>{level}</SegmentedControlItem>
-            )}
-          </For>
-        </SegmentedControl>
+          options={PROCESSOR_LEVELS}
+        />
       </div>
       <SliderToggle
         label="TX Monitor"
